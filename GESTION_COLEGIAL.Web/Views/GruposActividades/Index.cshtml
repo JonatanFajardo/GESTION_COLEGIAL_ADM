@@ -1,0 +1,369 @@
+@model GESTION_COLEGIAL.UI.Models.GruposActividadesIndexViewModel
+@{
+    ViewBag.Title = "Grupos y actividades";
+    var M = Model;
+    var anioActual = M.Anios.FirstOrDefault(a => a.Ani_Id == M.AnioInicial);
+}
+
+@section Styles{
+    <link href="~/css/pages/grupos-actividades.css" rel="stylesheet" asp-append-version="true" />
+}
+
+<div class="breadcrumb-wrapper-content">
+    <nav class="breadcrumb-style-one" aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="/">Inicio</a></li>
+            <li class="breadcrumb-item">Académico</li>
+            <li class="breadcrumb-item active" aria-current="page">Grupos y actividades</li>
+        </ol>
+    </nav>
+</div>
+
+<div class="d-flex flex-wrap align-items-center justify-content-between layout-top-spacing mb-4 widget encabezado-pagina">
+    <div class="mr-3">
+        <h4 class="mb-1">@(M.SoloLosSuyos ? "Mis grupos" : "Grupos y actividades")</h4>
+        <p class="text-muted mb-0">
+            @(M.SoloLosSuyos
+                ? "Los clubes, equipos y comités que usted dirige: quién participa y quién puede salir a una actividad."
+                : "Clubes, equipos, bandas y comités del año: quién los dirige, quién participa y quién puede salir a una actividad.")
+        </p>
+    </div>
+    @if (M.PuedeEditar)
+    {
+        <div class="mt-2 mt-md-0">
+            <button type="button" class="btn btn-outline-primary mr-2" id="gru-copiar"><i class="bi bi-files mr-1" aria-hidden="true"></i> Copiar al año siguiente</button>
+            <button type="button" class="btn btn-primary" id="gru-nuevo"><i class="bi bi-plus-lg mr-1" aria-hidden="true"></i> Nuevo grupo</button>
+        </div>
+    }
+</div>
+
+<div id="gru-app" data-anio="@M.AnioInicial" data-editar="@(M.PuedeEditar ? "1" : "0")" data-miembros="@(M.PuedeMiembros ? "1" : "0")"
+     data-url-list="@Url.Action("ListAsync")" data-url-detalle="@Url.Action("DetalleAsync")" data-url-buscar="@Url.Action("BuscarAlumnosAsync")"
+     data-url-empleados="@Url.Action("EmpleadosAsync")" data-url-guardar="@Url.Action("GuardarAsync")" data-url-eliminar="@Url.Action("EliminarAsync")"
+     data-url-copiar="@Url.Action("CopiarAsync")" data-url-agregar="@Url.Action("AgregarMiembroAsync")"
+     data-url-papel="@Url.Action("CambiarPapelAsync")" data-url-quitar="@Url.Action("QuitarMiembroAsync")">
+
+    <section class="statbox widget box box-shadow mb-4" aria-label="Filtros">
+        <div class="widget-content widget-content-area">
+            <div class="d-flex flex-wrap align-items-end">
+                <div class="form-group mb-2 mr-3">
+                    <label for="gru-anio" class="mb-1 small text-muted">Año lectivo</label>
+                    <select id="gru-anio" class="custom-select gru-filtro">
+                        @foreach (var a in M.Anios)
+                        {
+                            <option value="@a.Ani_Id" selected="@(a.Ani_Id == M.AnioInicial)">@a.Ani_Anio@(a.EsActivo ? " (año en curso)" : "")</option>
+                        }
+                    </select>
+                </div>
+                <div class="form-group mb-2 mr-3">
+                    <label for="gru-tipo" class="mb-1 small text-muted">Tipo</label>
+                    <select id="gru-tipo" class="custom-select gru-filtro">
+                        <option value="">Todos los tipos</option>
+                        <option value="club">Clubes</option>
+                        <option value="deporte">Equipos deportivos</option>
+                        <option value="arte">Banda y arte</option>
+                        <option value="comite">Comités</option>
+                        <option value="otro">Otros</option>
+                    </select>
+                </div>
+                <div class="form-group mb-2 mr-3">
+                    <label for="gru-buscar" class="mb-1 small text-muted">Buscar</label>
+                    <input type="search" id="gru-buscar" class="form-control gru-filtro" placeholder="Nombre o responsable" autocomplete="off" />
+                </div>
+                @if (!M.SoloLosSuyos && M.TieneEmpleado)
+                {
+                    <div class="custom-control custom-checkbox mb-3 mr-3">
+                        <input type="checkbox" class="custom-control-input" id="gru-mios" />
+                        <label class="custom-control-label" for="gru-mios">Solo los que dirijo</label>
+                    </div>
+                }
+                <div class="custom-control custom-checkbox mb-3">
+                    <input type="checkbox" class="custom-control-input" id="gru-cerrados" />
+                    <label class="custom-control-label" for="gru-cerrados">Mostrar cerrados</label>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div class="row" id="gru-kpis">
+        <div class="col-xl-3 col-md-6 col-12 layout-spacing">
+            <div class="widget widget-card-four gru-kpi gru-kpi-indigo h-100">
+                <div class="widget-content">
+                    <div class="w-content">
+                        <div class="w-info"><h6 class="value" id="kpi-grupos">—</h6><p>Grupos abiertos</p></div>
+                        <div><div class="w-icon"><i class="bi bi-people" aria-hidden="true"></i></div></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6 col-12 layout-spacing">
+            <div class="widget widget-card-four gru-kpi gru-kpi-esmeralda h-100">
+                <div class="widget-content">
+                    <div class="w-content">
+                        <div class="w-info"><h6 class="value" id="kpi-miembros">—</h6><p>Participaciones</p></div>
+                        <div><div class="w-icon"><i class="bi bi-person-check" aria-hidden="true"></i></div></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6 col-12 layout-spacing">
+            <div class="widget widget-card-four gru-kpi gru-kpi-ambar h-100">
+                <div class="widget-content">
+                    <div class="w-content">
+                        <div class="w-info"><h6 class="value" id="kpi-noelegibles">—</h6><p>No pueden salir hoy</p></div>
+                        <div><div class="w-icon"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i></div></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6 col-12 layout-spacing">
+            <div class="widget widget-card-four gru-kpi gru-kpi-cian h-100">
+                <div class="widget-content">
+                    <div class="w-content">
+                        <div class="w-info"><h6 class="value" id="kpi-sinresp">—</h6><p>Sin responsable</p></div>
+                        <div><div class="w-icon"><i class="bi bi-person-dash" aria-hidden="true"></i></div></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <p class="text-muted small mb-2" id="gru-contador" aria-live="polite"></p>
+    <div class="row" id="gru-lista" aria-live="polite"></div>
+
+    @* ── Detalle de un grupo ── *@
+    <div class="modal fade" id="gru-modal-detalle" tabindex="-1" role="dialog" aria-labelledby="gru-det-titulo" aria-hidden="true">
+        <div class="modal-dialog modal-xl modal-dialog-scrollable" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <div class="mr-3 gru-min0">
+                        <h5 class="modal-title" id="gru-det-titulo">Grupo</h5>
+                        <div class="text-muted small" id="gru-det-sub"></div>
+                    </div>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+                </div>
+                <div class="modal-body">
+                    <div id="gru-det-info" class="mb-3"></div>
+                    <ul class="nav nav-tabs mb-3" role="tablist">
+                        <li class="nav-item"><a class="nav-link active" id="gru-tab-miembros" data-toggle="tab" href="#gru-pane-miembros" role="tab" aria-controls="gru-pane-miembros" aria-selected="true"><i class="bi bi-people mr-1" aria-hidden="true"></i> Miembros <span class="badge badge-primary ml-1" id="gru-n-miembros">0</span></a></li>
+                        <li class="nav-item"><a class="nav-link" id="gru-tab-elegibilidad" data-toggle="tab" href="#gru-pane-elegibilidad" role="tab" aria-controls="gru-pane-elegibilidad" aria-selected="false"><i class="bi bi-shield-check mr-1" aria-hidden="true"></i> Quién puede salir</a></li>
+                        <li class="nav-item"><a class="nav-link" id="gru-tab-historial" data-toggle="tab" href="#gru-pane-historial" role="tab" aria-controls="gru-pane-historial" aria-selected="false"><i class="bi bi-clock-history mr-1" aria-hidden="true"></i> Historial</a></li>
+                    </ul>
+                    <div class="tab-content">
+                        <div class="tab-pane fade show active" id="gru-pane-miembros" role="tabpanel" aria-labelledby="gru-tab-miembros">
+                            <div id="gru-agregar" class="gru-agregar mb-3" hidden>
+                                <div class="form-row align-items-end">
+                                    <div class="form-group col-lg-5 mb-2">
+                                        <label for="gru-alu-buscar" class="small text-muted mb-1">Agregar alumno</label>
+                                        <input type="search" id="gru-alu-buscar" class="form-control" placeholder="Nombre o identidad (mínimo 2 letras)" autocomplete="off" />
+                                    </div>
+                                    <div class="form-group col-6 col-lg-2 mb-2">
+                                        <label for="gru-alu-papel" class="small text-muted mb-1">Papel</label>
+                                        <select id="gru-alu-papel" class="custom-select">
+                                            <option value="miembro">Miembro</option>
+                                            <option value="capitan">Capitán</option>
+                                            <option value="suplente">Suplente</option>
+                                            <option value="otro">Otro</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group col-6 col-lg-3 mb-2">
+                                        <label for="gru-alu-fecha" class="small text-muted mb-1">Entra el</label>
+                                        <input type="date" id="gru-alu-fecha" class="form-control" />
+                                    </div>
+                                </div>
+                                <div class="list-group gru-resultados" id="gru-alu-resultados" role="listbox" aria-label="Alumnos encontrados"></div>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table table-bordered gru-tabla" id="gru-tabla-miembros">
+                                    <thead><tr><th>Alumno</th><th>Grado y sección</th><th>Papel</th><th>Desde</th><th>Puede salir</th><th class="text-right gru-col-acc"><span class="sr-only">Acciones</span></th></tr></thead>
+                                    <tbody></tbody>
+                                </table>
+                            </div>
+                        </div>
+                        <div class="tab-pane fade" id="gru-pane-elegibilidad" role="tabpanel" aria-labelledby="gru-tab-elegibilidad">
+                            <div id="gru-eleg-resumen"></div>
+                        </div>
+                        <div class="tab-pane fade" id="gru-pane-historial" role="tabpanel" aria-labelledby="gru-tab-historial">
+                            <div class="table-responsive">
+                                <table class="table table-bordered gru-tabla" id="gru-tabla-historial">
+                                    <thead><tr><th>Alumno</th><th>Papel</th><th>Entró</th><th>Salió</th><th>Motivo</th></tr></thead>
+                                    <tbody></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                    <p class="text-danger small mt-2 mb-0" id="gru-det-error" role="alert" hidden></p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn" data-dismiss="modal">Cerrar</button>
+                    @if (M.PuedeEditar)
+                    {
+                        <button type="button" class="btn btn-outline-danger mr-auto" id="gru-eliminar" hidden><i class="bi bi-trash mr-1" aria-hidden="true"></i> Borrar grupo</button>
+                        <button type="button" class="btn btn-outline-primary" id="gru-editar" hidden><i class="bi bi-pencil mr-1" aria-hidden="true"></i> Editar grupo</button>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @if (M.PuedeEditar)
+    {
+        @* ── Crear / editar grupo ── *@
+        <div class="modal fade" id="gru-modal-form" tabindex="-1" role="dialog" aria-labelledby="gru-form-titulo" aria-hidden="true">
+            <div class="modal-dialog modal-lg modal-dialog-scrollable" role="document">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="gru-form-titulo">Nuevo grupo</h5>
+                        <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="form-row">
+                            <div class="form-group col-md-8">
+                                <label for="gru-f-nombre">Nombre</label>
+                                <input type="text" id="gru-f-nombre" class="form-control" maxlength="100" placeholder="Ej.: Club de robótica" />
+                            </div>
+                            <div class="form-group col-md-4">
+                                <label for="gru-f-tipo">Tipo</label>
+                                <select id="gru-f-tipo" class="custom-select">
+                                    <option value="club">Club</option>
+                                    <option value="deporte">Equipo deportivo</option>
+                                    <option value="arte">Banda o arte</option>
+                                    <option value="comite">Comité</option>
+                                    <option value="otro">Otro</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group col-md-4" id="gru-f-anio-grupo">
+                                <label for="gru-f-anio">Año lectivo</label>
+                                <select id="gru-f-anio" class="custom-select">
+                                    @foreach (var a in M.Anios.Where(a => a.Ani_Estado < 5))
+                                    {
+                                        <option value="@a.Ani_Id">@a.Ani_Anio</option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="form-group col-md-8">
+                                <label for="gru-f-resp">Responsable</label>
+                                <select id="gru-f-resp" class="custom-select"><option value="">Sin responsable por ahora</option></select>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="gru-f-desc">Descripción <span class="text-muted">(opcional)</span></label>
+                            <textarea id="gru-f-desc" class="form-control" rows="2" maxlength="500" placeholder="Qué hace el grupo y a quién está dirigido"></textarea>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group col-md-5">
+                                <label for="gru-f-horario">Días y hora <span class="text-muted">(opcional)</span></label>
+                                <input type="text" id="gru-f-horario" class="form-control" maxlength="150" placeholder="Ej.: martes y jueves, 3:00 a 4:30 p. m." />
+                            </div>
+                            <div class="form-group col-md-4">
+                                <label for="gru-f-lugar">Lugar <span class="text-muted">(opcional)</span></label>
+                                <input type="text" id="gru-f-lugar" class="form-control" maxlength="100" placeholder="Ej.: Cancha, aula 4" />
+                            </div>
+                            <div class="form-group col-md-3">
+                                <label for="gru-f-cupo">Cupo <span class="text-muted">(opcional)</span></label>
+                                <input type="number" id="gru-f-cupo" class="form-control" min="1" max="500" placeholder="Sin límite" />
+                            </div>
+                        </div>
+                        <div class="d-flex flex-wrap mb-3">
+                            <div class="custom-control custom-switch mr-4">
+                                <input type="checkbox" class="custom-control-input" id="gru-f-restringido" />
+                                <label class="custom-control-label" for="gru-f-restringido">Restringido (reservado)</label>
+                            </div>
+                            <div class="custom-control custom-switch" id="gru-f-activo-grupo">
+                                <input type="checkbox" class="custom-control-input" id="gru-f-activo" checked />
+                                <label class="custom-control-label" for="gru-f-activo">Abierto (activo)</label>
+                            </div>
+                        </div>
+                        <p class="text-muted small mb-3">
+                            Un grupo restringido solo lo ven Dirección, el responsable y quien tenga ese permiso, y no aparece en el portal de padres.
+                            Un grupo cerrado conserva su historial pero ya no recibe alumnos.
+                        </p>
+                        <fieldset class="gru-reglas">
+                            <legend class="gru-reglas-titulo">Para salir a una actividad <span class="text-muted font-weight-normal">(reglas opcionales)</span></legend>
+                            <div class="custom-control custom-checkbox mb-2">
+                                <input type="checkbox" class="custom-control-input" id="gru-f-rep" />
+                                <label class="custom-control-label" for="gru-f-rep">Sin materias reprobadas en el último parcial publicado</label>
+                            </div>
+                            <div class="form-inline mb-2">
+                                <div class="custom-control custom-checkbox mr-2">
+                                    <input type="checkbox" class="custom-control-input" id="gru-f-prom-usar" />
+                                    <label class="custom-control-label" for="gru-f-prom-usar">Promedio mínimo de</label>
+                                </div>
+                                <input type="number" id="gru-f-prom" class="form-control form-control-sm gru-prom" min="1" max="100" step="0.5" value="70" disabled aria-label="Promedio mínimo" />
+                            </div>
+                            <div class="custom-control custom-checkbox mb-0">
+                                <input type="checkbox" class="custom-control-input" id="gru-f-dis" />
+                                <label class="custom-control-label" for="gru-f-dis">Sin casos de disciplina abiertos</label>
+                            </div>
+                        </fieldset>
+                        <p class="text-danger small mt-3 mb-0" id="gru-form-error" role="alert" hidden></p>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn" data-dismiss="modal">Cancelar</button>
+                        <button type="button" class="btn btn-primary" id="gru-form-guardar"><i class="bi bi-check2 mr-1" aria-hidden="true"></i> Guardar</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        @* ── Copiar al año siguiente ── *@
+        <div class="modal fade" id="gru-modal-copiar" tabindex="-1" role="dialog" aria-labelledby="gru-copiar-titulo" aria-hidden="true">
+            <div class="modal-dialog" role="document">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="gru-copiar-titulo">Copiar grupos a otro año</h5>
+                        <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+                    </div>
+                    <div class="modal-body">
+                        <p class="mb-3">Se copian los grupos abiertos de <strong id="gru-copiar-origen"></strong> con su responsable, horario, cupo y reglas. Los alumnos no se copian.</p>
+                        <div class="form-group mb-0">
+                            <label for="gru-copiar-destino">Copiar al año</label>
+                            <select id="gru-copiar-destino" class="custom-select"></select>
+                        </div>
+                        <p class="text-danger small mt-2 mb-0" id="gru-copiar-error" role="alert" hidden></p>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn" data-dismiss="modal">Cancelar</button>
+                        <button type="button" class="btn btn-primary" id="gru-copiar-ok"><i class="bi bi-files mr-1" aria-hidden="true"></i> Copiar grupos</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+
+    @* ── Confirmar (quitar alumno / borrar grupo) ── *@
+    <div class="modal fade" id="gru-modal-confirmar" tabindex="-1" role="dialog" aria-labelledby="gru-confirmar-titulo" aria-hidden="true">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="gru-confirmar-titulo">Confirmar</h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+                </div>
+                <div class="modal-body">
+                    <p id="gru-confirmar-texto" class="mb-3"></p>
+                    <div id="gru-confirmar-extra">
+                        <div class="form-group">
+                            <label for="gru-confirmar-fecha">Sale el</label>
+                            <input type="date" id="gru-confirmar-fecha" class="form-control" />
+                        </div>
+                        <div class="form-group mb-0">
+                            <label for="gru-confirmar-motivo">Motivo <span class="text-muted">(opcional)</span></label>
+                            <textarea id="gru-confirmar-motivo" class="form-control" rows="2" maxlength="300"></textarea>
+                        </div>
+                    </div>
+                    <p class="text-danger small mt-2 mb-0" id="gru-confirmar-error" role="alert" hidden></p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn" data-dismiss="modal">Volver</button>
+                    <button type="button" class="btn btn-danger" id="gru-confirmar-ok">Confirmar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts{
+    <script src="~/Content/js/pages/grupos-actividades.js" asp-append-version="true"></script>
+}

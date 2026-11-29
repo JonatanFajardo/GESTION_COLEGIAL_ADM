@@ -24,13 +24,14 @@ window.AlumnoFicha = (function () {
         pagos:       '/Alumnos/GetPagosAsync',
         familia:     '/Alumnos/GetFamiliaAsync',
         salud:       '/FichasSalud/TabAsync',   // solo existe si el usuario tiene "Fichas de salud"
+        grupos:      '/GruposActividades/TabAsync',   // solo existe si el usuario tiene "Grupos y actividades"
         documentos:  '/Alumnos/GetDocumentosAsync',
         historial:   '/Alumnos/GetHistorialAsync'
     };
 
     // Tabs que se cargan de forma perezosa (excepto 'datos' que ya está
     // en el HTML server-side, y 'resumen' que se carga como default).
-    var LAZY_TABS = ['resumen', 'academico', 'asistencia', 'pagos', 'familia', 'salud', 'documentos', 'historial'];
+    var LAZY_TABS = ['resumen', 'academico', 'asistencia', 'pagos', 'familia', 'salud', 'grupos', 'documentos', 'historial'];
 
     // --------------------------------------------------
     // Estado del módulo

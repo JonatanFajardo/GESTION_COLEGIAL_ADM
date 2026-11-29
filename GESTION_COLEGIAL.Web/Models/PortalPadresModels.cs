@@ -18,6 +18,7 @@ namespace GESTION_COLEGIAL.UI.Models
         public List<PortalEventoViewModel> Eventos { get; set; } = new();
         public List<PortalAnuncioViewModel> Anuncios { get; set; } = new();
         public List<PortalSolicitudViewModel> Solicitudes { get; set; } = new();
+        public List<GrupoPortalViewModel> Actividades { get; set; } = new();
 
         /// <summary>Primer día del mes que muestra el calendario.</summary>
         public DateTime Mes { get; set; }

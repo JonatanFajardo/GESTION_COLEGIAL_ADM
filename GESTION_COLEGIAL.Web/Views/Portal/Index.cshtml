@@ -13,6 +13,7 @@
         ("asistencia", "Asistencia", "bi-calendar-check", "Asistencia"),
         ("cuenta", "Estado de cuenta", "bi-wallet2", "Cuenta"),
         ("calendario", "Calendario", "bi-calendar3", "Calendario"),
+        ("actividades", "Actividades", "bi-trophy", "Actividades"),
         ("anuncios", "Anuncios", "bi-megaphone", "Anuncios"),
         ("solicitudes", "Solicitudes", "bi-chat-left-text", "Solicitudes")
     };
@@ -26,6 +27,7 @@
         "asistencia" => "Asistencia",
         "cuenta" => "Estado de cuenta",
         "calendario" => "Calendario",
+        "actividades" => "Clubes y actividades",
         "anuncios" => "Anuncios del colegio",
         "solicitudes" => "Solicitudes al colegio",
         _ => "Hola" + (string.IsNullOrEmpty(M.Encargado?.Enc_PrimerNombre) ? "" : ", " + M.Encargado.Enc_PrimerNombre)
@@ -36,6 +38,7 @@
         "asistencia" => "Clases registradas este año: faltas, tardanzas y justificadas.",
         "cuenta" => "Cargos del año y lo que falta pagar. Para pagar, acérquese a caja.",
         "calendario" => "Actividades del colegio, de su sección y las de su hijo.",
+        "actividades" => "Clubes, equipos, banda y comités en los que participa su hijo.",
         "anuncios" => "Avisos vigentes del colegio.",
         "solicitudes" => "Justifique una falta, pida una cita o una constancia, y vea la respuesta aquí.",
         _ => "Así van sus hijos hoy."
@@ -114,6 +117,7 @@ else
             case "asistencia": <partial name="_Asistencia" model="M" /> break;
             case "cuenta": <partial name="_Cuenta" model="M" /> break;
             case "calendario": <partial name="_Calendario" model="M" /> break;
+            case "actividades": <partial name="_Actividades" model="M" /> break;
             case "anuncios": <partial name="_Anuncios" model="M" /> break;
             case "solicitudes": <partial name="_Solicitudes" model="M" /> break;
             default: <partial name="_Inicio" model="M" /> break;
