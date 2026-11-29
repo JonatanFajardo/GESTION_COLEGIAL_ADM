@@ -1,0 +1,22 @@
+/* Preferencias de avisos: dos columnas de interruptores a la derecha de cada tipo. */
+.preferencias-avisos .preferencias-col {
+    display: inline-block;
+    width: 96px;
+    text-align: center;
+}
+
+.preferencias-avisos .preferencias-columnas .preferencias-col {
+    font-size: 11px;
+    letter-spacing: .03em;
+}
+
+@media (max-width: 575.98px) {
+    .preferencias-avisos .preferencias-col {
+        width: 72px;
+    }
+}
+
+/* Resumen del colegio (Centro de anuncios): barra de quienes silenciaron cada tipo. */
+.resumen-avisos .progress {
+    height: 8px;
+}

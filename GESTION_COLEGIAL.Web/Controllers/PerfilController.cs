@@ -9,12 +9,27 @@ namespace GESTION_COLEGIAL.UI.Controllers
     {
         private readonly PerfilService _service = new PerfilService();
         private readonly AccountService _cuenta = new AccountService();
+        private readonly PreferenciasAvisosService _avisos = new PreferenciasAvisosService();
 
         public async Task<ActionResult> Index()
         {
             int usuId = GetUsuarioId();
             var perfil = await _service.FindAsync(usuId);
+            ViewBag.Preferencias = await _avisos.ListAsync(usuId);
+            ViewBag.AvisoGuardado = TempData["PerfilAviso"] as string;
+            ViewBag.AvisoError = TempData["PerfilError"] as string;
             return View(perfil);
+        }
+
+        /// <summary>Guarda qué tipos de aviso quiere ver el usuario en sesión (solo las suyas).</summary>
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<ActionResult> GuardarAvisos(string[] recibir)
+        {
+            var r = await _avisos.GuardarDesdeFormularioAsync(GetUsuarioId(), recibir);
+            if (r.Ok) TempData["PerfilAviso"] = "Listo, guardamos sus preferencias de avisos.";
+            else TempData["PerfilError"] = r.Mensaje ?? "No se pudieron guardar sus preferencias.";
+            return Redirect(Url.Action("Index", "Perfil") + "#avisos");
         }
 
         /// <summary>

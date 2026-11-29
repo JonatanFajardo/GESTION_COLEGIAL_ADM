@@ -1,0 +1,56 @@
+@using GESTION_COLEGIAL.Business.Models
+@* Formulario "qué avisos quiero ver": lo comparten el portal de padres y Mi perfil.
+   ViewData: Accion, Controlador, Alumno (opcional), Introduccion (texto sobre la lista). *@
+@model List<PreferenciaAvisoViewModel>
+@{
+    string accion = ViewData["Accion"] as string;
+    string controlador = ViewData["Controlador"] as string;
+    object alumno = ViewData["Alumno"];
+}
+@if (Model == null || Model.Count == 0)
+{
+    <div class="alert alert-light-info mb-0">No se pudieron cargar los tipos de aviso. Intente de nuevo en un momento.</div>
+}
+else
+{
+    <form method="post" action="@Url.Action(accion, controlador, alumno == null ? null : new { alumno })" class="preferencias-avisos">
+        @Html.AntiForgeryToken()
+        <p class="text-muted mb-3">@ViewData["Introduccion"]</p>
+        <div class="alert alert-light-primary mb-3" role="note">
+            <i class="bi bi-exclamation-circle mr-1" aria-hidden="true"></i>
+            Los avisos <strong>urgentes</strong> del colegio le llegan siempre, aunque apague su tipo.
+        </div>
+        <div class="d-flex justify-content-end preferencias-columnas text-muted small text-uppercase mb-1">
+            <span class="preferencias-col">En el sistema</span>
+            <span class="preferencias-col">Por correo</span>
+        </div>
+        @foreach (var t in Model)
+        {
+            <div class="d-flex align-items-center justify-content-between py-3 border-top preferencia-fila">
+                <div class="pr-3">
+                    <label class="mb-0 font-weight-bold" for="aviso-@t.Tav_Codigo">@t.Tav_Nombre</label>
+                    <div class="text-muted small">@t.Tav_Descripcion</div>
+                </div>
+                <div class="d-flex flex-shrink-0">
+                    <span class="preferencias-col">
+                        <label class="switch s-outline s-outline-primary mb-0">
+                            <input type="checkbox" id="aviso-@t.Tav_Codigo" name="recibir" value="@t.Tav_Codigo" @(t.Pre_EnApp ? "checked" : null) />
+                            <span class="slider round"></span>
+                        </label>
+                    </span>
+                    <span class="preferencias-col">
+                        <label class="switch s-outline s-outline-secondary mb-0" title="Cuando el colegio active el envío de correos">
+                            <input type="checkbox" disabled aria-label="Por correo: @t.Tav_Nombre (todavía no disponible)" />
+                            <span class="slider round"></span>
+                        </label>
+                    </span>
+                </div>
+            </div>
+        }
+        <p class="text-muted small border-top pt-3 mb-3">
+            <i class="bi bi-envelope mr-1" aria-hidden="true"></i>
+            El envío por correo se podrá elegir cuando el colegio active el envío de correos. Por ahora los avisos se ven dentro del sistema.
+        </p>
+        <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg mr-1" aria-hidden="true"></i>Guardar mis preferencias</button>
+    </form>
+}

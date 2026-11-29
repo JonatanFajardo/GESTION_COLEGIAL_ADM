@@ -15,6 +15,7 @@ namespace GESTION_COLEGIAL.UI.Controllers
     public class PortalController : BaseController
     {
         private readonly PortalPadresService _service = new PortalPadresService();
+        private readonly PreferenciasAvisosService _avisos = new PreferenciasAvisosService();
 
         private int UsuId() => int.TryParse(Session[SesionUsuario.UserId]?.ToString(), out int v) && v > 0 ? v : 0;
 
@@ -42,7 +43,10 @@ namespace GESTION_COLEGIAL.UI.Controllers
         public async Task<IActionResult> Index(int? alumno)
         {
             var modelo = await Pagina("inicio", alumno);
-            modelo.Anuncios = (await _service.AnunciosAsync()).Take(3).ToList();
+            // Lo urgente llega siempre; el resto según lo que la familia eligió en "Mis avisos"
+            var todos = await _service.AnunciosAsync(UsuId(), true);
+            modelo.AvisosOcultos = todos.Count(a => a.Silenciado);
+            modelo.Anuncios = todos.Where(a => !a.Silenciado).Take(3).ToList();
             return View("Index", modelo);
         }
 
@@ -81,11 +85,34 @@ namespace GESTION_COLEGIAL.UI.Controllers
             return View("Index", modelo);
         }
 
-        public async Task<IActionResult> Anuncios(int? alumno)
+        public async Task<IActionResult> Anuncios(int? alumno, bool todos = false)
         {
             var modelo = await Pagina("anuncios", alumno);
-            modelo.Anuncios = await _service.AnunciosAsync();
+            var lista = await _service.AnunciosAsync(UsuId(), true);
+            modelo.AvisosOcultos = lista.Count(a => a.Silenciado);
+            modelo.VerTodos = todos;
+            modelo.Anuncios = todos ? lista : lista.Where(a => !a.Silenciado).ToList();
             return View("Index", modelo);
+        }
+
+        /// <summary>Mis avisos: qué tipos de aviso quiere ver esta familia (el resto se oculta; lo urgente llega siempre).</summary>
+        public async Task<IActionResult> Avisos(int? alumno)
+        {
+            var modelo = await Pagina("avisos", alumno);
+            modelo.Preferencias = await _avisos.ListAsync(UsuId());
+            return View("Index", modelo);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> GuardarAvisos(string[] recibir, int? alumno)
+        {
+            var r = await _avisos.GuardarDesdeFormularioAsync(UsuId(), recibir);
+            if (r.Ok)
+                TempData["PortalAviso"] = "Listo, guardamos sus preferencias de avisos.";
+            else
+                TempData["PortalError"] = r.Mensaje ?? "No se pudieron guardar sus preferencias.";
+            return RedirectToAction("Avisos", new { alumno });
         }
 
         public async Task<IActionResult> Solicitudes(int? alumno, string tipo, DateTime? fecha)

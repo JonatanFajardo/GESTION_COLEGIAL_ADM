@@ -20,12 +20,18 @@
         <h4 class="mb-1">Notificaciones</h4>
         <p class="text-muted mb-0">Bandeja de notificaciones del usuario</p>
     </div>
-    <div class="d-flex align-items-center mt-2 mt-md-0">
+    <div class="d-flex flex-wrap align-items-center mt-2 mt-md-0">
         <label class="switch s-outline s-outline-primary mb-0 mr-2">
             <input type="checkbox" id="chk-solo-no-leidas" />
             <span class="slider round"></span>
         </label>
-        <label class="mb-0" for="chk-solo-no-leidas">Solo no leídas</label>
+        <label class="mb-0 mr-4" for="chk-solo-no-leidas">Solo no leídas</label>
+        <label class="switch s-outline s-outline-secondary mb-0 mr-2">
+            <input type="checkbox" id="chk-silenciadas" />
+            <span class="slider round"></span>
+        </label>
+        <label class="mb-0 mr-4" for="chk-silenciadas">Ver también las silenciadas</label>
+        <a class="btn btn-outline-primary btn-sm" href="@Url.Action("Index", "Perfil")#avisos"><i class="bi bi-sliders mr-1"></i>Qué avisos recibo</a>
     </div>
 </div>
 

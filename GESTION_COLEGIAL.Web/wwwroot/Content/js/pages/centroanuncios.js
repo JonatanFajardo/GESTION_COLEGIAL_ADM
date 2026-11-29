@@ -1,17 +1,21 @@
 var CentroAnuncios = (function () {
     var obj = {};
-    var urlList, urlCreate, urlDelete, urlOpciones;
+    var urlList, urlCreate, urlDelete, urlOpciones, urlResumen;
+    var tiposAviso = [];
     var todosLosAnuncios = [];
     var filtroActivo = "todos";
 
-    obj.init = function (ul, uc, ud, uo) {
+    obj.init = function (ul, uc, ud, uo, ur) {
         urlOpciones = uo;
+        urlResumen = ur;
         urlList   = ul;
         urlCreate = uc;
         urlDelete = ud;
 
         cargarAnuncios();
         iniciarPublico();
+        cargarResumen();
+        $("#anu-publico").on("change", llenarTipos);
 
         $(document).on("click", "#tabs-anuncios .nav-link", function () {
             $("#tabs-anuncios .nav-link").removeClass("active");
@@ -33,6 +37,7 @@ var CentroAnuncios = (function () {
                     $("#modal-nuevo").modal("hide");
                     $("#form-nuevo")[0].reset();
                     reiniciarPublico();
+                    llenarTipos();
                     cargarAnuncios();
                 }
             });
@@ -87,6 +92,38 @@ var CentroAnuncios = (function () {
             if (!v) return;
             llenar($("#anu-seccion"), "seccion", v, "Todas las secciones", function () { $("#anu-seccion").prop("disabled", false); });
         });
+    }
+
+    // Resumen de avisos silenciados y tipos del formulario (salen de la misma lista)
+    function cargarResumen() {
+        $.getJSON(urlResumen, function (res) {
+            var filas = res.data || [];
+            tiposAviso = filas;
+            llenarTipos();
+            var html = "";
+            filas.forEach(function (f) {
+                var pct = f.Total > 0 ? Math.round(100 * f.Silenciaron / f.Total) : 0;
+                html += '<tr><td>' + escapeHtml(f.Tav_Nombre) + '</td>'
+                    + '<td>' + (f.Audiencia === "familias" ? "Familias" : "Personal") + '</td>'
+                    + '<td class="text-right">' + f.Silenciaron + ' de ' + f.Total + ' (' + pct + '%)</td>'
+                    + '<td><div class="progress"><div class="progress-bar bg-warning" style="width:' + pct + '%"></div></div></td></tr>';
+            });
+            $("#resumen-avisos-tbody").html(html || '<tr><td colspan="4" class="text-muted">Sin datos.</td></tr>');
+        });
+    }
+
+    // Tipos que aplican al público elegido (familias, personal, o cualquiera si es para todos)
+    function llenarTipos() {
+        var publico = $("#anu-publico").val();
+        var vistos = {}, opciones = [];
+        tiposAviso.forEach(function (f) {
+            var aplica = publico === "todos" || (publico === "familias" && f.Audiencia === "familias") || (publico === "personal" && f.Audiencia === "personal");
+            if (aplica && !vistos[f.Tav_Codigo]) { vistos[f.Tav_Codigo] = 1; opciones.push(f); }
+        });
+        var $t = $("#anu-tipo"), actual = $t.val();
+        $t.empty();
+        opciones.forEach(function (o) { $t.append($("<option>").val(o.Tav_Codigo).text(o.Tav_Nombre)); });
+        if (actual && vistos[actual]) $t.val(actual);
     }
 
     function insigniaPublico(a) {
@@ -155,7 +192,10 @@ var CentroAnuncios = (function () {
                 +         '<i class="fa-solid fa-bullhorn ' + (esVigente ? 'text-primary' : 'text-muted') + ' h4 mb-0"></i>'
                 +         badge
                 +       '</div>'
-                +       '<div class="mb-2">' + insigniaPublico(a) + '</div>'
+                +       '<div class="mb-2">' + insigniaPublico(a)
+                +         (a.Anu_EsUrgente ? ' <span class="badge badge-danger">Urgente</span>' : '')
+                +         (a.TipoNombre ? ' <span class="badge outline-badge-primary">' + escapeHtml(a.TipoNombre) + '</span>' : '')
+                +       '</div>'
                 +       '<h5 class="card-title">' + escapeHtml(a.Anu_Titulo) + '</h5>'
                 +       '<p class="card-text text-muted flex-grow-1">' + escapeHtml(a.Anu_Contenido) + '</p>'
                 +       '<hr class="my-2">'

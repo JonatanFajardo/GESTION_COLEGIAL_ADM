@@ -17,6 +17,10 @@ namespace GESTION_COLEGIAL.UI.Models
         public List<PortalCargoViewModel> Cargos { get; set; } = new();
         public List<PortalEventoViewModel> Eventos { get; set; } = new();
         public List<PortalAnuncioViewModel> Anuncios { get; set; } = new();
+        public List<PreferenciaAvisoViewModel> Preferencias { get; set; } = new();
+        /// <summary>Anuncios vigentes que no se muestran porque la familia silenció su tipo.</summary>
+        public int AvisosOcultos { get; set; }
+        public bool VerTodos { get; set; }
         public List<PortalSolicitudViewModel> Solicitudes { get; set; } = new();
 
         /// <summary>Primer día del mes que muestra el calendario.</summary>

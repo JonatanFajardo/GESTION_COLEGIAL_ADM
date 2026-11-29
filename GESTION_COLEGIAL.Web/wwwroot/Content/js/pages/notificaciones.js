@@ -16,7 +16,7 @@ var Notificaciones = (function () {
 
         _cargarNotificaciones();
 
-        $("#chk-solo-no-leidas").on("change", function () {
+        $("#chk-solo-no-leidas, #chk-silenciadas").on("change", function () {
             _cargarNotificaciones();
         });
     };
@@ -29,7 +29,7 @@ var Notificaciones = (function () {
         $.ajax({
             url: urlList,
             type: "GET",
-            data: { soloNoLeidas: soloNoLeidas },
+            data: { soloNoLeidas: soloNoLeidas, incluirSilenciados: $("#chk-silenciadas").is(":checked") },
             success: function (resp) {
                 var items = resp.data || [];
                 _renderNotificaciones(items);
@@ -45,7 +45,7 @@ var Notificaciones = (function () {
         var tbody = $("#notificaciones-tbody");
 
         if (!items || items.length === 0) {
-            tbody.html('<tr><td colspan="6" class="text-center text-muted"><i class="fa-solid fa-bell-slash mr-2"></i>No hay notificaciones.</td></tr>');
+            tbody.html('<tr><td colspan="6" class="text-center text-muted"><i class="fa-solid fa-bell-slash mr-2"></i>No hay notificaciones. Si apagó algún tipo de aviso, use «Ver también las silenciadas».</td></tr>');
             return;
         }
 
@@ -63,7 +63,9 @@ var Notificaciones = (function () {
 
             html += '<tr class="' + rowClass + '">';
             html += '<td><span class="badge ' + tipoInfo.clase + '">' + _escapeHtml(tipoInfo.label) + '</span></td>';
-            html += '<td>' + _escapeHtml(item.Not_Titulo) + '</td>';
+            var silenciada = item.Silenciada ? ' <span class="badge badge-secondary">Silenciada</span>' : '';
+            var categoria = item.CategoriaNombre ? ' <span class="badge outline-badge-primary">' + _escapeHtml(item.CategoriaNombre) + '</span>' : '';
+            html += '<td>' + _escapeHtml(item.Not_Titulo) + categoria + silenciada + '</td>';
             html += '<td>' + _escapeHtml(item.Not_Mensaje || "—") + '</td>';
             html += '<td>' + fecha + '</td>';
             html += '<td>' + estadoBadge + '</td>';

@@ -14,6 +14,7 @@
         ("cuenta", "Estado de cuenta", "bi-wallet2", "Cuenta"),
         ("calendario", "Calendario", "bi-calendar3", "Calendario"),
         ("anuncios", "Anuncios", "bi-megaphone", "Anuncios"),
+        ("avisos", "Mis avisos", "bi-bell", "Avisos"),
         ("solicitudes", "Solicitudes", "bi-chat-left-text", "Solicitudes")
     };
     var actual = secciones.FirstOrDefault(s => s.Item1 == M.Seccion);
@@ -27,6 +28,7 @@
         "cuenta" => "Estado de cuenta",
         "calendario" => "Calendario",
         "anuncios" => "Anuncios del colegio",
+        "avisos" => "Mis avisos",
         "solicitudes" => "Solicitudes al colegio",
         _ => "Hola" + (string.IsNullOrEmpty(M.Encargado?.Enc_PrimerNombre) ? "" : ", " + M.Encargado.Enc_PrimerNombre)
     };
@@ -37,6 +39,7 @@
         "cuenta" => "Cargos del año y lo que falta pagar. Para pagar, acérquese a caja.",
         "calendario" => "Actividades del colegio, de su sección y las de su hijo.",
         "anuncios" => "Avisos vigentes del colegio.",
+        "avisos" => "Elija qué tipos de aviso quiere ver. Lo urgente le llega siempre.",
         "solicitudes" => "Justifique una falta, pida una cita o una constancia, y vea la respuesta aquí.",
         _ => "Así van sus hijos hoy."
     };
@@ -115,6 +118,7 @@ else
             case "cuenta": <partial name="_Cuenta" model="M" /> break;
             case "calendario": <partial name="_Calendario" model="M" /> break;
             case "anuncios": <partial name="_Anuncios" model="M" /> break;
+            case "avisos": <partial name="_Avisos" model="M" /> break;
             case "solicitudes": <partial name="_Solicitudes" model="M" /> break;
             default: <partial name="_Inicio" model="M" /> break;
         }
