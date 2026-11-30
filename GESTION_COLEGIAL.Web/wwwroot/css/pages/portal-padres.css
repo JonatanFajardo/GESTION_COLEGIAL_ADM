@@ -185,3 +185,43 @@ body.portal-padres {
 .portal-retirar {
     margin-top: 4px;
 }
+
+/* Horario del hijo: una franja por clase o elemento fijo (recreo, almuerzo...). */
+.portal-franja {
+    display: flex;
+    align-items: flex-start;
+    padding: 10px 0;
+}
+
+.portal-franja + .portal-franja {
+    border-top: 1px solid #e0e6ed;
+}
+
+.portal-franja-hora {
+    flex: 0 0 82px;
+    margin-right: 12px;
+    font-weight: 600;
+    color: #3b3f5c;
+}
+
+.portal-franja-elemento {
+    border: 0;
+    border-radius: 6px;
+    padding: 10px 12px;
+    margin: 6px -12px;
+}
+
+.portal-semana th,
+.portal-semana td {
+    vertical-align: top;
+    min-width: 120px;
+}
+
+.portal-semana td.alert-light-warning,
+.portal-semana td.alert-light-info,
+.portal-semana td.alert-light-success,
+.portal-semana td.alert-light-primary,
+.portal-semana td.alert-light-danger,
+.portal-semana td.alert-light-dark {
+    border: 1px solid #e0e6ed;
+}

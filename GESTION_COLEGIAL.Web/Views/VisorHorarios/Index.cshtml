@@ -1,4 +1,4 @@
-@{
+﻿@{
     ViewBag.Title = "Visor de Horarios";
     Layout = "~/Views/Shared/_Layout.cshtml";
     bool esDocente = ViewBag.EsDocente != null && (bool)ViewBag.EsDocente;
@@ -189,7 +189,8 @@
                         <div class="text-muted small" id="vhModalSubtitulo"></div>
                     </div>
                 </div>
-                <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button>
+                <button type="button" class="btn btn-sm btn-outline-primary ml-auto mr-2" id="vhImprimir"><i class="bi bi-printer mr-1" aria-hidden="true"></i> Imprimir</button>
+                <button type="button" class="close ml-0" data-dismiss="modal" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button>
             </div>
             <div class="modal-body" id="vhModalBody"></div>
         </div>

@@ -1,4 +1,4 @@
-using GESTION_COLEGIAL.Business.Models;
+﻿using GESTION_COLEGIAL.Business.Models;
 using GESTION_COLEGIAL.Business.Services;
 using GESTION_COLEGIAL.UI.Filters;
 using GESTION_COLEGIAL.UI.Models;
@@ -59,6 +59,16 @@ namespace GESTION_COLEGIAL.UI.Controllers
             var modelo = await Pagina("asistencia", alumno);
             if (modelo.Hijo != null)
                 modelo.Asistencia = await _service.AsistenciaAsync(UsuId(), modelo.Hijo.Alu_Id, null);
+            return View("Index", modelo);
+        }
+
+        public async Task<IActionResult> Horario(int? alumno, int? dia)
+        {
+            var modelo = await Pagina("horario", alumno);
+            int hoy = (int)DateTime.Today.DayOfWeek; // 0 = domingo
+            modelo.Dia = dia is >= 1 and <= 7 ? dia.Value : (hoy is >= 1 and <= 5 ? hoy : 1);
+            if (modelo.Hijo != null)
+                modelo.Horario = await _service.HorarioAsync(UsuId(), modelo.Hijo.Alu_Id);
             return View("Index", modelo);
         }
 

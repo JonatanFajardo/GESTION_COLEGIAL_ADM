@@ -1,0 +1,179 @@
+﻿@* Elementos fijos del horario (recreo, almuerzo, formación, acto cívico), por año lectivo. *@
+<div class="statbox widget box box-shadow mb-4">
+    <div class="widget-header">
+        <div class="d-flex flex-wrap align-items-center justify-content-between px-3 py-2">
+            <div class="mr-3">
+                <h4 class="mb-0">Recreos y actos fijos</h4>
+                <p class="text-muted small mb-0">Se ven en «Consultar horarios», la impresión y el portal de padres. No admiten clases encima.</p>
+            </div>
+            <div class="d-flex align-items-center ml-auto mt-2 mt-md-0">
+                <label for="elh-anio" class="mb-0 mr-2 small font-weight-bold">Año lectivo</label>
+                <select id="elh-anio" class="custom-select custom-select-sm mr-3 elh-anio-select"></select>
+                @if (ViewBag.PuedeEditarElementos == true)
+                {
+                    <button type="button" class="btn btn-primary btn-sm" id="elh-nuevo"><i class="bi bi-plus-lg mr-1" aria-hidden="true"></i> Nuevo elemento</button>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="widget-content widget-content-area">
+        <div class="table-responsive">
+            <table class="table table-hover" id="elh-tabla">
+                <thead>
+                    <tr><th>Elemento</th><th>Días</th><th>Hora</th><th>A quién aplica</th><th>Estado</th><th class="text-right">Acciones</th></tr>
+                </thead>
+                <tbody id="elh-cuerpo"></tbody>
+            </table>
+        </div>
+        <p class="text-muted text-center py-4 mb-0" id="elh-vacio" hidden>Este año todavía no tiene recreos ni actos fijos.</p>
+    </div>
+</div>
+
+@if (ViewBag.PuedeEditarElementos == true)
+{
+<div class="modal fade" id="elh-modal" tabindex="-1" role="dialog" data-backdrop="static" aria-labelledby="elh-modal-titulo">
+    <div class="modal-dialog modal-dialog-centered modal-lg" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <h5 class="modal-title" id="elh-modal-titulo">Nuevo elemento del horario</h5>
+                    <p class="text-muted small mb-0">Recreo, almuerzo, formación o acto cívico.</p>
+                </div>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button>
+            </div>
+            <div class="modal-body">
+                <div class="form-row">
+                    <div class="col-md-5 form-group">
+                        <label for="elh-nombre">Nombre <span class="text-danger">*</span></label>
+                        <input type="text" id="elh-nombre" class="form-control" maxlength="80" placeholder="Recreo" />
+                    </div>
+                    <div class="col-md-3 form-group">
+                        <label for="elh-tipo">Tipo <span class="text-danger">*</span></label>
+                        <select id="elh-tipo" class="custom-select">
+                            <option value="recreo">Recreo</option>
+                            <option value="almuerzo">Almuerzo</option>
+                            <option value="formacion">Formación</option>
+                            <option value="acto">Acto cívico</option>
+                            <option value="otro">Otro</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4 form-group">
+                        <label for="elh-anio-modal">Año lectivo</label>
+                        <select id="elh-anio-modal" class="custom-select"></select>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="col-md-12 form-group">
+                        <label class="d-block">Días <span class="text-danger">*</span></label>
+                        <div id="elh-dias" role="group" aria-label="Días de la semana">
+                            @foreach (var d in new[] { (1, "Lun"), (2, "Mar"), (3, "Mié"), (4, "Jue"), (5, "Vie"), (6, "Sáb"), (7, "Dom") })
+                            {
+                                <div class="custom-control custom-checkbox custom-control-inline">
+                                    <input type="checkbox" class="custom-control-input elh-dia" id="elh-dia-@d.Item1" value="@d.Item1" />
+                                    <label class="custom-control-label" for="elh-dia-@d.Item1">@d.Item2</label>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="col-md-3 form-group">
+                        <label for="elh-inicio">Hora de inicio <span class="text-danger">*</span></label>
+                        <input type="time" id="elh-inicio" class="form-control" />
+                    </div>
+                    <div class="col-md-3 form-group">
+                        <label for="elh-fin">Hora de fin <span class="text-danger">*</span></label>
+                        <input type="time" id="elh-fin" class="form-control" />
+                    </div>
+                    <div class="col-md-3 form-group">
+                        <label for="elh-color">Color</label>
+                        <select id="elh-color" class="custom-select">
+                            <option value="primary">Azul</option>
+                            <option value="success">Verde</option>
+                            <option value="warning">Ámbar</option>
+                            <option value="info">Celeste</option>
+                            <option value="danger">Rojo</option>
+                            <option value="secondary">Gris</option>
+                            <option value="dark">Oscuro</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3 form-group">
+                        <label for="elh-icono">Ícono</label>
+                        <select id="elh-icono" class="custom-select">
+                            <option value="bi-cup-hot">Taza</option>
+                            <option value="bi-egg-fried">Comida</option>
+                            <option value="bi-flag">Bandera</option>
+                            <option value="bi-megaphone">Megáfono</option>
+                            <option value="bi-music-note-beamed">Música</option>
+                            <option value="bi-bell">Campana</option>
+                            <option value="bi-book">Libro</option>
+                            <option value="bi-people">Personas</option>
+                            <option value="bi-trophy">Trofeo</option>
+                            <option value="bi-star">Estrella</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="col-md-4 form-group">
+                        <label for="elh-alcance">Aplica a <span class="text-danger">*</span></label>
+                        <select id="elh-alcance" class="custom-select">
+                            <option value="colegio">Todo el colegio</option>
+                            <option value="nivel">Un nivel</option>
+                            <option value="seccion">Una sección</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4 form-group" id="elh-g-turno">
+                        <label for="elh-turno">Turno</label>
+                        <select id="elh-turno" class="custom-select"></select>
+                    </div>
+                </div>
+                <div class="form-row" id="elh-cascada" hidden>
+                    <div class="col-md-3 form-group">
+                        <label for="elh-nivel">Nivel educativo</label>
+                        <select id="elh-nivel" class="custom-select"></select>
+                    </div>
+                    <div class="col-md-3 form-group" id="elh-g-grado">
+                        <label for="elh-grado">Grado</label>
+                        <select id="elh-grado" class="custom-select" disabled></select>
+                    </div>
+                    <div class="col-md-3 form-group" id="elh-g-modalidad">
+                        <label for="elh-modalidad">Modalidad</label>
+                        <select id="elh-modalidad" class="custom-select" disabled></select>
+                    </div>
+                    <div class="col-md-3 form-group" id="elh-g-seccion">
+                        <label for="elh-seccion">Sección</label>
+                        <select id="elh-seccion" class="custom-select" disabled></select>
+                    </div>
+                </div>
+                <div class="custom-control custom-checkbox">
+                    <input type="checkbox" class="custom-control-input" id="elh-activo" checked />
+                    <label class="custom-control-label" for="elh-activo">Activo (se muestra en el horario)</label>
+                </div>
+                <p class="text-danger small mt-3 mb-0" id="elh-error" role="alert" hidden></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn" data-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-primary" id="elh-guardar">Guardar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="elh-borrar" tabindex="-1" role="dialog" data-backdrop="static" aria-labelledby="elh-borrar-titulo">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="elh-borrar-titulo">Quitar del horario</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-0">¿Quitar «<strong id="elh-borrar-nombre"></strong>» del horario? Dejará de verse en las consultas, la impresión y el portal.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn" data-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-danger" id="elh-borrar-ok">Quitar</button>
+            </div>
+        </div>
+    </div>
+</div>
+}

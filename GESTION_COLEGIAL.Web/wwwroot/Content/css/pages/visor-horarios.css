@@ -327,3 +327,24 @@
         width: 60px;
     }
 }
+
+/* Elementos fijos del horario (recreo, almuerzo, formación, acto): usan los colores alert-light de CORK. */
+.visor-horarios .vh-mini td.vh-mini-elemento,
+.vh-modal .vh-mini td.vh-mini-elemento {
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-align: center;
+    vertical-align: middle;
+    border: 1px solid #fff;
+}
+
+.visor-horarios .vh-mini td.vh-elemento-fila,
+.vh-modal .vh-mini td.vh-elemento-fila {
+    padding: 0;
+    height: 30px;
+    text-align: center;
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    border: 0;
+}

@@ -1,0 +1,10 @@
+/* Elementos fijos del horario: solo lo que CORK no trae. */
+.elh-anio-select {
+    width: auto;
+    min-width: 120px;
+}
+
+#elh-tabla td,
+#elh-tabla th {
+    vertical-align: middle;
+}
