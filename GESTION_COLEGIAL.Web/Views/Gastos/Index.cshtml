@@ -1,0 +1,372 @@
+@model GESTION_COLEGIAL.UI.Models.GastosIndexViewModel
+@{
+    ViewBag.Title = "Gastos";
+    var M = Model;
+}
+
+@section Styles{
+    <link href="~/css/pages/egresos.css" rel="stylesheet" asp-append-version="true" />
+}
+
+<div class="breadcrumb-wrapper-content">
+    <nav class="breadcrumb-style-one" aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="/">Inicio</a></li>
+            <li class="breadcrumb-item">Financiero</li>
+            <li class="breadcrumb-item active" aria-current="page">Gastos</li>
+        </ol>
+    </nav>
+</div>
+
+<div class="d-flex flex-wrap align-items-center justify-content-between layout-top-spacing mb-4 widget encabezado-pagina">
+    <div class="mr-3">
+        <h4 class="mb-1">Gastos</h4>
+        <p class="text-muted mb-0">Lo que sale del colegio: en qué se gastó, a quién se pagó y con qué. Un gasto no se borra: se anula con motivo.</p>
+    </div>
+    @if (M.PuedeRegistrar)
+    {
+        <div class="mt-2 mt-md-0">
+            <button type="button" class="btn btn-primary" id="gas-nuevo"><i class="bi bi-plus-lg mr-1" aria-hidden="true"></i> Registrar gasto</button>
+        </div>
+    }
+</div>
+
+<div id="gas-app" data-hoy="@M.Hoy" data-anio="@M.Anio"
+     data-puede-registrar="@(M.PuedeRegistrar ? "1" : "0")" data-puede-cerrar="@(M.PuedeCerrarMes ? "1" : "0")">
+
+    <div class="row">
+        <div class="col-xl-3 col-md-6 col-12 layout-spacing">
+            <div class="widget widget-card-four egr-kpi egr-kpi-indigo"><div class="widget-content">
+                <div class="w-content">
+                    <div class="w-info"><h6 class="value" id="k-mes">—</h6><p>Gastado este mes</p></div>
+                    <div><div class="w-icon"><i class="bi bi-calendar-event"></i></div></div>
+                </div>
+                <p class="text-muted small mb-0 mt-2" id="k-mes-nota">&nbsp;</p>
+            </div></div>
+        </div>
+        <div class="col-xl-3 col-md-6 col-12 layout-spacing">
+            <div class="widget widget-card-four egr-kpi egr-kpi-esmeralda"><div class="widget-content">
+                <div class="w-content">
+                    <div class="w-info"><h6 class="value" id="k-anio">—</h6><p>Gastado en el año</p></div>
+                    <div><div class="w-icon"><i class="bi bi-calendar3"></i></div></div>
+                </div>
+                <p class="text-muted small mb-0 mt-2">Del 1 de enero a hoy, sin anulados</p>
+            </div></div>
+        </div>
+        <div class="col-xl-3 col-md-6 col-12 layout-spacing">
+            <div class="widget widget-card-four egr-kpi egr-kpi-ambar"><div class="widget-content">
+                <div class="w-content">
+                    <div class="w-info"><h6 class="value" id="k-cat">—</h6><p>Categoría principal del año</p></div>
+                    <div><div class="w-icon"><i class="bi bi-pie-chart"></i></div></div>
+                </div>
+                <p class="text-muted small mb-0 mt-2" id="k-cat-nota">&nbsp;</p>
+            </div></div>
+        </div>
+        <div class="col-xl-3 col-md-6 col-12 layout-spacing">
+            <div class="widget widget-card-four egr-kpi egr-kpi-cian"><div class="widget-content">
+                <div class="w-content">
+                    <div class="w-info"><h6 class="value" id="k-caja">—</h6><p>Efectivo sin depositar</p></div>
+                    <div><div class="w-icon"><i class="bi bi-cash-stack"></i></div></div>
+                </div>
+                <p class="text-muted small mb-0 mt-2">Cobrado en efectivo menos gastos en efectivo y depósitos</p>
+            </div></div>
+        </div>
+    </div>
+
+    <ul class="nav nav-tabs mb-3" role="tablist">
+        <li class="nav-item"><a class="nav-link active" data-toggle="tab" href="#tab-gastos" role="tab">Gastos</a></li>
+        <li class="nav-item"><a class="nav-link" data-toggle="tab" href="#tab-categorias" role="tab" id="tab-categorias-link">Categorías</a></li>
+        <li class="nav-item"><a class="nav-link" data-toggle="tab" href="#tab-meses" role="tab" id="tab-meses-link">Cierre de meses</a></li>
+    </ul>
+
+    <div class="tab-content">
+        @* ───────────── Gastos ───────────── *@
+        <div class="tab-pane fade show active" id="tab-gastos" role="tabpanel">
+            <div class="statbox widget box box-shadow mb-4">
+                <div class="widget-content widget-content-area">
+                    <div class="form-row align-items-end">
+                        <div class="col-12 mb-2">
+                            <div class="btn-group flex-wrap" role="group" aria-label="Período" id="f-rapido">
+                                <button type="button" class="btn btn-primary" data-r="mes">Este mes</button>
+                                <button type="button" class="btn btn-outline-primary" data-r="anterior">Mes anterior</button>
+                                <button type="button" class="btn btn-outline-primary" data-r="anio">Este año</button>
+                            </div>
+                        </div>
+                        <div class="col-md-2 col-6 mb-2">
+                            <label for="f-desde">Desde</label>
+                            <input type="date" id="f-desde" class="form-control" />
+                        </div>
+                        <div class="col-md-2 col-6 mb-2">
+                            <label for="f-hasta">Hasta</label>
+                            <input type="date" id="f-hasta" class="form-control" />
+                        </div>
+                        <div class="col-md-2 col-6 mb-2">
+                            <label for="f-categoria">Categoría</label>
+                            <select id="f-categoria" class="custom-select"><option value="">Todas</option></select>
+                        </div>
+                        <div class="col-md-2 col-6 mb-2">
+                            <label for="f-forma">Forma de pago</label>
+                            <select id="f-forma" class="custom-select"><option value="">Todas</option></select>
+                        </div>
+                        <div class="col-md-auto mb-2">
+                            <button type="button" class="btn btn-outline-primary w-100" id="btn-ver"><i class="bi bi-search mr-1"></i> Ver</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="statbox widget box box-shadow mb-4">
+                <div class="widget-header">
+                    <div class="row"><div class="col-12 d-flex flex-wrap justify-content-between align-items-center">
+                        <h4 id="titulo-rango">Gastos</h4>
+                        <span class="text-muted small pr-3" id="total-rango"></span>
+                    </div></div>
+                </div>
+                <div class="widget-content widget-content-area">
+                    <div id="tabla-gastos" data-usuario="@(Session["Username"] as string ?? "anonimo")"></div>
+                </div>
+            </div>
+        </div>
+
+        @* ───────────── Categorías ───────────── *@
+        <div class="tab-pane fade" id="tab-categorias" role="tabpanel">
+            <div class="statbox widget box box-shadow mb-4">
+                <div class="widget-header">
+                    <div class="row"><div class="col-12 d-flex flex-wrap justify-content-between align-items-center">
+                        <h4>Categorías de gasto</h4>
+                        @if (M.PuedeRegistrar)
+                        {
+                            <button type="button" class="btn btn-outline-primary btn-sm mr-3" id="cat-nueva"><i class="bi bi-plus-lg mr-1"></i> Nueva categoría</button>
+                        }
+                    </div></div>
+                </div>
+                <div class="widget-content widget-content-area">
+                    <p class="text-muted small">Una categoría con gastos no se borra: se desactiva y deja de aparecer al registrar.</p>
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead><tr><th>Código</th><th>Categoría</th><th class="text-right">Gastos @M.Anio</th><th class="text-right">Monto @M.Anio</th><th>Estado</th>@if (M.PuedeRegistrar){<th class="text-center">Acciones</th>}</tr></thead>
+                            <tbody id="cat-filas"><tr><td colspan="6" class="text-center text-muted py-4">Cargando…</td></tr></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        @* ───────────── Cierre de meses ───────────── *@
+        <div class="tab-pane fade" id="tab-meses" role="tabpanel">
+            <div class="statbox widget box box-shadow mb-4">
+                <div class="widget-header">
+                    <div class="row"><div class="col-12 d-flex flex-wrap justify-content-between align-items-center">
+                        <h4>Cierre de meses</h4>
+                        <div class="form-inline pr-3 py-2">
+                            <label for="mes-anio" class="mr-2">Año</label>
+                            <input type="number" id="mes-anio" class="form-control form-control-sm" min="2000" max="2100" value="@M.Anio" />
+                        </div>
+                    </div></div>
+                </div>
+                <div class="widget-content widget-content-area">
+                    <p class="text-muted small">
+                        En un mes cerrado no se registran, corrigen ni anulan gastos ni depósitos con esa fecha.
+                        Solo se cierra un mes que ya terminó; para reabrirlo hay que escribir el motivo.
+                        @if (!M.PuedeCerrarMes) { <span>Cerrar o reabrir lo hace la administración.</span> }
+                    </p>
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0 egr-meses">
+                            <thead><tr><th>Mes</th><th class="egr-num">Gastos</th><th class="egr-num">Depositado</th><th>Estado</th>@if (M.PuedeCerrarMes){<th class="text-center">Acción</th>}</tr></thead>
+                            <tbody id="mes-filas"><tr><td colspan="5" class="text-center text-muted py-4">Cargando…</td></tr></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@* ───────────── Registrar / corregir gasto ───────────── *@
+<div class="modal fade" id="gas-modal" tabindex="-1" role="dialog" aria-labelledby="gas-modal-titulo" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="gas-modal-titulo">Registrar gasto</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="gas-id" value="0" />
+                <div class="form-group">
+                    <label for="gas-descripcion">Qué se compró o pagó <span class="text-danger">*</span></label>
+                    <input type="text" id="gas-descripcion" class="form-control" maxlength="255" placeholder="Ej.: recibo de energía de octubre" />
+                </div>
+                <div class="form-row">
+                    <div class="form-group col-md-4">
+                        <label for="gas-fecha">Fecha <span class="text-danger">*</span></label>
+                        <input type="date" id="gas-fecha" class="form-control" max="@M.Hoy" />
+                    </div>
+                    <div class="form-group col-md-4">
+                        <label for="gas-monto">Monto (L) <span class="text-danger">*</span></label>
+                        <input type="number" id="gas-monto" class="form-control text-right" step="0.01" min="0.01" inputmode="decimal" placeholder="0.00" />
+                    </div>
+                    <div class="form-group col-md-4">
+                        <label for="gas-forma">Pagado con <span class="text-danger">*</span></label>
+                        <select id="gas-forma" class="custom-select"></select>
+                    </div>
+                </div>
+                <dl class="egr-caja mb-3" id="gas-caja" hidden>
+                    <div><dt>Efectivo sin depositar</dt><dd id="gas-caja-hay">—</dd></div>
+                    <div><dt>Queda después de este gasto</dt><dd id="gas-caja-queda">—</dd></div>
+                </dl>
+                <div class="form-row">
+                    <div class="form-group col-md-6">
+                        <label for="gas-categoria">En qué se gastó <span class="text-danger">*</span></label>
+                        <select id="gas-categoria" class="custom-select"></select>
+                        @if (M.VeNomina)
+                        {
+                            <small class="form-text text-muted" id="gas-ayuda-salarios" hidden>
+                                El total de la planilla de docentes está en <a href="@Url.Action("Index", "NominaDocentes")" target="_blank">Nómina docentes</a>.
+                            </small>
+                        }
+                    </div>
+                    <div class="form-group col-md-6">
+                        <label for="gas-proveedor">A quién se pagó</label>
+                        <input type="text" id="gas-proveedor" class="form-control" maxlength="150" placeholder="Proveedor o persona (opcional)" />
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group col-md-6">
+                        <label for="gas-factura">N.º de factura o recibo</label>
+                        <input type="text" id="gas-factura" class="form-control" maxlength="50" placeholder="Opcional" />
+                    </div>
+                    <div class="form-group col-md-6">
+                        <label for="gas-referencia">Referencia del pago <span class="text-danger" id="gas-ref-req" hidden>*</span></label>
+                        <input type="text" id="gas-referencia" class="form-control" maxlength="100" />
+                        <small class="form-text text-muted" id="gas-ref-ayuda">Número de cheque, transferencia o voucher.</small>
+                    </div>
+                </div>
+                <div class="form-group mb-2">
+                    <label for="gas-nota">Nota</label>
+                    <textarea id="gas-nota" class="form-control" rows="2" maxlength="2000" placeholder="Opcional"></textarea>
+                </div>
+                <div class="custom-control custom-checkbox mt-2" id="gas-confirmar-box" hidden>
+                    <input type="checkbox" class="custom-control-input" id="gas-confirmar" />
+                    <label class="custom-control-label" for="gas-confirmar">El monto es correcto</label>
+                </div>
+                <p class="text-danger small mb-0 mt-2" id="gas-error" hidden></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn" data-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-primary" id="gas-guardar">Registrar gasto</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@* ───────────── Detalle e historial ───────────── *@
+<div class="modal fade" id="gas-modal-detalle" tabindex="-1" role="dialog" aria-labelledby="gas-detalle-titulo" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="gas-detalle-titulo">Gasto</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button>
+            </div>
+            <div class="modal-body">
+                <dl class="egr-datos mb-4" id="gas-detalle-datos"></dl>
+                <h6 class="font-weight-bold">Historial</h6>
+                <ul class="egr-historial" id="gas-detalle-historial"></ul>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn" data-dismiss="modal">Cerrar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@* ───────────── Anular ───────────── *@
+<div class="modal fade" id="gas-modal-anular" tabindex="-1" role="dialog" aria-labelledby="gas-anular-titulo" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="gas-anular-titulo">Anular gasto</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button>
+            </div>
+            <div class="modal-body">
+                <p id="gas-anular-texto" class="mb-3"></p>
+                <div class="form-group mb-0">
+                    <label for="gas-anular-motivo">Motivo <span class="text-danger">*</span></label>
+                    <textarea id="gas-anular-motivo" class="form-control" rows="2" maxlength="300" placeholder="Ej.: se registró dos veces"></textarea>
+                </div>
+                <p class="text-danger small mb-0 mt-2" id="gas-anular-error" hidden></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn" data-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-danger" id="gas-anular-ok">Anular gasto</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@* ───────────── Categoría ───────────── *@
+<div class="modal fade" id="cat-modal" tabindex="-1" role="dialog" aria-labelledby="cat-modal-titulo" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="cat-modal-titulo">Nueva categoría</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="cat-id" value="0" />
+                <div class="form-row">
+                    <div class="form-group col-4">
+                        <label for="cat-codigo">Código</label>
+                        <input type="text" id="cat-codigo" class="form-control" maxlength="10" placeholder="6100" />
+                    </div>
+                    <div class="form-group col-8">
+                        <label for="cat-nombre">Nombre <span class="text-danger">*</span></label>
+                        <input type="text" id="cat-nombre" class="form-control" maxlength="80" />
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="cat-descripcion">Qué incluye</label>
+                    <input type="text" id="cat-descripcion" class="form-control" maxlength="200" />
+                </div>
+                <div class="custom-control custom-checkbox">
+                    <input type="checkbox" class="custom-control-input" id="cat-activa" checked />
+                    <label class="custom-control-label" for="cat-activa">Activa (aparece al registrar gastos)</label>
+                </div>
+                <p class="text-danger small mb-0 mt-2" id="cat-error" hidden></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn" data-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-primary" id="cat-guardar">Guardar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@* ───────────── Reabrir mes ───────────── *@
+<div class="modal fade" id="mes-modal" tabindex="-1" role="dialog" aria-labelledby="mes-modal-titulo" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="mes-modal-titulo">Reabrir mes</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-3">Al reabrir el mes se podrán registrar, corregir y anular gastos y depósitos con esa fecha.</p>
+                <div class="form-group mb-0">
+                    <label for="mes-motivo">Motivo <span class="text-danger">*</span></label>
+                    <textarea id="mes-motivo" class="form-control" rows="2" maxlength="300"></textarea>
+                </div>
+                <p class="text-danger small mb-0 mt-2" id="mes-error" hidden></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn" data-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-primary" id="mes-reabrir-ok">Reabrir mes</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts{
+    <partial name="_GcTabla" />
+    <script src="~/Content/js/pages/caja-comun.js" asp-append-version="true"></script>
+    <script src="~/Content/js/pages/gastos.js" asp-append-version="true"></script>
+}

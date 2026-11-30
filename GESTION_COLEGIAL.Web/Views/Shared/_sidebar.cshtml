@@ -451,7 +451,7 @@
                 </li>
             }
 
-            @if (tiene("Listado de pagos") || tiene("Listado de cuentas por cobrar") || tiene("Reportes financieros") || tiene("Pagos del Día") || tiene("Pendientes por Cobrar") || tiene("Historial de Transacciones") || tiene("Conciliación Rápida") || tiene("Flujo de Caja") || tiene("Estado de Resultados") || tiene("Análisis Ingresos vs Egresos") || tiene("Comparativo de Años") || tiene("KPIs Financieros") || tiene("Nomina Docentes") || tiene("Cartera"))
+            @if (tiene("Listado de pagos") || tiene("Listado de cuentas por cobrar") || tiene("Reportes financieros") || tiene("Pagos del Día") || tiene("Pendientes por Cobrar") || tiene("Historial de Transacciones") || tiene("Conciliación Rápida") || tiene("Flujo de Caja") || tiene("Estado de Resultados") || tiene("Análisis Ingresos vs Egresos") || tiene("Comparativo de Años") || tiene("KPIs Financieros") || tiene("Nomina Docentes") || tiene("Cartera") || tiene("Gastos") || tiene("Depósitos al banco") || tiene("Presupuesto"))
             {
                 <li class="menu">
                     <a href="#Financiero" data-toggle="collapse" aria-expanded="false" class="dropdown-toggle">
@@ -522,6 +522,13 @@
                         @if (tiene("Estado de Resultados"))             { <li>@Html.ActionLink("Estado de resultados", "Index", "EstadoResultados")</li> }
                         @if (tiene("Análisis Ingresos vs Egresos"))     { <li>@Html.ActionLink("Análisis de ingresos",    "Index", "AnalisisIngresos")</li> }
                         @if (tiene("Comparativo de Años"))              { <li>@Html.ActionLink("Comparativo por año",  "Index", "ComparativoAnios")</li> } *@
+                        @if (tiene("Gastos") || tiene("Depósitos al banco") || tiene("Presupuesto"))
+                        {
+                            <li class="submenu-header">Egresos</li>
+                        }
+                        @if (tiene("Gastos"))             { <li>@Html.ActionLink("Gastos",             "Index", "Gastos")</li> }
+                        @if (tiene("Depósitos al banco")) { <li>@Html.ActionLink("Depósitos al banco", "Index", "DepositosBanco")</li> }
+                        @if (tiene("Presupuesto"))        { <li>@Html.ActionLink("Presupuesto",        "Index", "Presupuesto")</li> }
                         @if (tiene("Pagos del Día") || tiene("Conciliación Rápida"))
                         {
                             <li class="submenu-header">Operativo</li>

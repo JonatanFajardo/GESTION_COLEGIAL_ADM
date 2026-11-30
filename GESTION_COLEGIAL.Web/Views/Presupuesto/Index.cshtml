@@ -1,0 +1,170 @@
+@model GESTION_COLEGIAL.UI.Models.PresupuestoIndexViewModel
+@{
+    ViewBag.Title = "Presupuesto";
+    var M = Model;
+}
+
+@section Styles{
+    <link href="~/css/pages/egresos.css" rel="stylesheet" asp-append-version="true" />
+}
+
+<div class="breadcrumb-wrapper-content">
+    <nav class="breadcrumb-style-one" aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="/">Inicio</a></li>
+            <li class="breadcrumb-item">Financiero</li>
+            <li class="breadcrumb-item active" aria-current="page">Presupuesto</li>
+        </ol>
+    </nav>
+</div>
+
+<div class="d-flex flex-wrap align-items-center justify-content-between layout-top-spacing mb-4 widget encabezado-pagina">
+    <div class="mr-3">
+        <h4 class="mb-1">Presupuesto del año</h4>
+        <p class="text-muted mb-0">Cuánto se planeó gastar y cobrar, al lado de lo que de verdad pasó. Lo que se pasa del plan sale primero.</p>
+    </div>
+    <div class="mt-2 mt-md-0 d-flex align-items-center text-nowrap">
+        <label for="pre-anio" class="mb-0 mr-2">Año</label>
+        <select id="pre-anio" class="custom-select w-auto mr-2">
+            @for (int a = Math.Max(M.Anio, M.AnioActual + 1); a >= Math.Min(M.Anio, M.AnioActual - 3); a--)
+            {
+                <option value="@a" selected="@(a == M.Anio)">@a</option>
+            }
+        </select>
+        @if (M.PuedeEditar)
+        {
+            <button type="button" class="btn btn-primary text-nowrap" id="pre-nuevo"><i class="bi bi-plus-lg mr-1" aria-hidden="true"></i> Agregar o cambiar monto</button>
+        }
+    </div>
+</div>
+
+<div id="pre-app" data-anio="@M.Anio" data-puede-editar="@(M.PuedeEditar ? "1" : "0")" data-ve-gastos="@(M.VeGastos ? "1" : "0")">
+    <div class="row">
+        <div class="col-xl-3 col-md-6 col-12 layout-spacing">
+            <div class="widget widget-card-four egr-kpi egr-kpi-indigo"><div class="widget-content">
+                <div class="w-content">
+                    <div class="w-info"><h6 class="value" id="k-plan">—</h6><p>Gasto presupuestado</p></div>
+                    <div><div class="w-icon"><i class="bi bi-clipboard-data"></i></div></div>
+                </div>
+                <p class="text-muted small mb-0 mt-2" id="k-plan-nota">&nbsp;</p>
+            </div></div>
+        </div>
+        <div class="col-xl-3 col-md-6 col-12 layout-spacing">
+            <div class="widget widget-card-four egr-kpi egr-kpi-esmeralda"><div class="widget-content">
+                <div class="w-content">
+                    <div class="w-info"><h6 class="value" id="k-gastado">—</h6><p>Gastado</p></div>
+                    <div><div class="w-icon"><i class="bi bi-receipt"></i></div></div>
+                </div>
+                <div class="progress mt-2 mb-1"><div class="progress-bar bg-gradient-primary" id="k-gastado-barra" role="progressbar"></div></div>
+                <p class="text-muted small mb-0" id="k-gastado-nota">&nbsp;</p>
+            </div></div>
+        </div>
+        <div class="col-xl-3 col-md-6 col-12 layout-spacing">
+            <div class="widget widget-card-four egr-kpi egr-kpi-cian"><div class="widget-content">
+                <div class="w-content">
+                    <div class="w-info"><h6 class="value" id="k-cobrado">—</h6><p>Ingresos cobrados</p></div>
+                    <div><div class="w-icon"><i class="bi bi-cash-coin"></i></div></div>
+                </div>
+                <p class="text-muted small mb-0 mt-2" id="k-cobrado-nota">&nbsp;</p>
+            </div></div>
+        </div>
+        <div class="col-xl-3 col-md-6 col-12 layout-spacing">
+            <div class="widget widget-card-four egr-kpi egr-kpi-ambar"><div class="widget-content">
+                <div class="w-content">
+                    <div class="w-info"><h6 class="value" id="k-alerta">—</h6><p>Categorías en alerta</p></div>
+                    <div><div class="w-icon"><i class="bi bi-exclamation-triangle"></i></div></div>
+                </div>
+                <p class="text-muted small mb-0 mt-2" id="k-alerta-nota">&nbsp;</p>
+            </div></div>
+        </div>
+    </div>
+
+    <div class="statbox widget box box-shadow mb-4">
+        <div class="widget-header"><div class="row"><div class="col-12"><h4>Gastos: presupuesto vs real</h4></div></div></div>
+        <div class="widget-content widget-content-area">
+            <p class="text-muted small">Gastos registrados del 1 de enero al 31 de diciembre, sin anulados. Alerta al llegar al 90 %; excedido al pasar del 100 %.</p>
+            <div class="table-responsive">
+                <table class="table table-hover mb-0 egr-ejecucion">
+                    <thead><tr><th>Categoría</th><th class="egr-num">Presupuesto</th><th class="egr-num">Gastado</th><th class="egr-num">Disponible</th><th>Avance</th><th>Estado</th><th class="text-center">Acciones</th></tr></thead>
+                    <tbody id="pre-gastos"><tr><td colspan="7" class="text-center text-muted py-4">Cargando…</td></tr></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="statbox widget box box-shadow mb-4">
+        <div class="widget-header"><div class="row"><div class="col-12"><h4>Ingresos: presupuesto vs cobrado</h4></div></div></div>
+        <div class="widget-content widget-content-area">
+            <p class="text-muted small">Lo cobrado en el año por cada concepto de pago (pagos no anulados).</p>
+            <div class="table-responsive">
+                <table class="table table-hover mb-0 egr-ejecucion">
+                    <thead><tr><th>Concepto</th><th class="egr-num">Presupuesto</th><th class="egr-num">Cobrado</th><th class="egr-num">Falta</th><th>Avance</th><th>Estado</th><th class="text-center">Acciones</th></tr></thead>
+                    <tbody id="pre-ingresos"><tr><td colspan="7" class="text-center text-muted py-4">Cargando…</td></tr></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@* ───────────── Escribir o revisar un monto ───────────── *@
+<div class="modal fade" id="pre-modal" tabindex="-1" role="dialog" aria-labelledby="pre-modal-titulo" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="pre-modal-titulo">Monto del presupuesto</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="d-block">Es un monto de</label>
+                    <div class="custom-control custom-radio custom-control-inline">
+                        <input type="radio" id="pre-tipo-g" name="pre-tipo" value="G" class="custom-control-input" checked />
+                        <label class="custom-control-label" for="pre-tipo-g">Gasto</label>
+                    </div>
+                    <div class="custom-control custom-radio custom-control-inline">
+                        <input type="radio" id="pre-tipo-i" name="pre-tipo" value="I" class="custom-control-input" />
+                        <label class="custom-control-label" for="pre-tipo-i">Ingreso</label>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="pre-ref" id="pre-ref-label">Categoría de gasto <span class="text-danger">*</span></label>
+                    <select id="pre-ref" class="custom-select"></select>
+                </div>
+                <div class="form-group">
+                    <label for="pre-monto">Monto para todo el año (L) <span class="text-danger">*</span></label>
+                    <input type="number" id="pre-monto" class="form-control text-right" step="0.01" min="0" inputmode="decimal" placeholder="0.00" />
+                    <small class="form-text text-muted" id="pre-actual"></small>
+                </div>
+                <div class="form-group mb-0">
+                    <label for="pre-nota">Nota</label>
+                    <input type="text" id="pre-nota" class="form-control" maxlength="1000" placeholder="Opcional" />
+                </div>
+                <p class="text-muted small mt-3 mb-0">Si esa categoría o concepto ya tiene monto en el año, se cambia (no se duplica) y queda en el historial.</p>
+                <p class="text-danger small mb-0 mt-2" id="pre-error" hidden></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn" data-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-primary" id="pre-guardar">Guardar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@* ───────────── Historial ───────────── *@
+<div class="modal fade" id="pre-modal-historial" tabindex="-1" role="dialog" aria-labelledby="pre-historial-titulo" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="pre-historial-titulo">Historial</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button>
+            </div>
+            <div class="modal-body"><ul class="egr-historial" id="pre-historial"></ul></div>
+            <div class="modal-footer"><button type="button" class="btn" data-dismiss="modal">Cerrar</button></div>
+        </div>
+    </div>
+</div>
+
+@section Scripts{
+    <script src="~/Content/js/pages/caja-comun.js" asp-append-version="true"></script>
+    <script src="~/Content/js/pages/presupuesto.js" asp-append-version="true"></script>
+}
