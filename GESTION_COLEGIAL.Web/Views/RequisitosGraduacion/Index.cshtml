@@ -22,7 +22,7 @@
 <div class="d-flex flex-wrap align-items-center justify-content-between layout-top-spacing mb-4 widget encabezado-pagina">
     <div class="mr-3">
         <h4 class="mb-1">Planes de graduación</h4>
-        <p class="text-muted mb-0">Lo que cada carrera pide para graduarse además de notas y pagos: materias, horas de TES o práctica, documentos y requisitos que marca Secretaría.</p>
+        <p class="text-muted mb-0">Lo que cada carrera pide para graduarse además de notas y pagos.</p>
     </div>
     <div class="mt-2 mt-md-0">
         @if (M.VeAvance)
@@ -57,10 +57,8 @@
                         <tr>
                             <th>Plan</th>
                             <th>Carrera</th>
-                            <th>Regla</th>
                             <th class="text-center">Requisitos</th>
                             <th>Candidatos que lo cumplen</th>
-                            <th>Estado</th>
                             <th class="text-right">Acciones</th>
                         </tr>
                     </thead>
@@ -72,14 +70,15 @@
                             <tr>
                                 <td>
                                     <a class="font-weight-bold" href="@Url.Action("Plan", new { id = p.Pgr_Id })">@p.Pgr_Nombre</a>
+                                    @if (p.Pgr_EsActivo) {<span class="badge badge-success ml-1">Activo</span>} else {<span class="badge badge-secondary ml-1">Inactivo</span>}
+                                    <div class="text-muted small">@GraduacionTextos.Regla(p.Pgr_Operador, p.Pgr_Cantidad, p.Pgr_CreditosRequeridos)</div>
                                     @if (!string.IsNullOrEmpty(p.Pgr_Descripcion))
                                     {
                                         <div class="text-muted small text-truncate rg-desc">@p.Pgr_Descripcion</div>
                                     }
                                 </td>
                                 <td>@p.Cur_Nombre</td>
-                                <td>@GraduacionTextos.Regla(p.Pgr_Operador, p.Pgr_Cantidad, p.Pgr_CreditosRequeridos)</td>
-                                <td class="text-center">@p.Requisitos<span class="text-muted small">@(p.Etapas > 0 ? $" · {p.Etapas} etapas" : "")</span></td>
+                                <td class="text-center">@p.Requisitos<span class="text-muted small">@(p.Etapas > 0 ? $" · {p.Etapas} {(p.Etapas == 1 ? "etapa" : "etapas")}" : "")</span></td>
                                 <td class="rg-avance">
                                     @if (cand == 0)
                                     {
@@ -91,14 +90,7 @@
                                         <div class="progress mb-0"><div class="progress-bar bg-gradient-success" role="progressbar" style="width:@(pct)%" aria-valuenow="@pct" aria-valuemin="0" aria-valuemax="100"></div></div>
                                     }
                                 </td>
-                                <td>
-                                    @if (p.Pgr_EsActivo)
-                                    {<span class="badge badge-success">Activo</span>}
-                                    else
-                                    {<span class="badge badge-secondary">Inactivo</span>}
-                                </td>
                                 <td class="text-right text-nowrap">
-                                    <a class="btn btn-sm btn-outline-primary" href="@Url.Action("Plan", new { id = p.Pgr_Id })">Abrir</a>
                                     @if (M.PuedeEditar)
                                     {
                                         <button type="button" class="btn btn-sm btn-outline-primary rg-copiar" data-id="@p.Pgr_Id" data-nombre="@p.Pgr_Nombre">Copiar</button>
@@ -135,7 +127,7 @@
                         <i class="bi bi-hourglass-split mr-1 text-muted"></i>@c.Chg_Nombre
                         @if (!c.Chg_EsActivo)
                         {<span class="badge badge-secondary ml-1">Inactivo</span>}
-                        <span class="text-muted small ml-2">@c.Requisitos requisitos · @c.Alumnos alumnos con horas</span>
+                        <span class="text-muted small ml-2">@c.Requisitos @(c.Requisitos == 1 ? "requisito" : "requisitos") · @c.Alumnos @(c.Alumnos == 1 ? "alumno" : "alumnos") con horas</span>
                     </span>
                     @if (M.PuedeEditar)
                     {
