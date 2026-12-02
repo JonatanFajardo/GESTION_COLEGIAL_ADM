@@ -56,6 +56,9 @@ namespace GESTION_COLEGIAL.Business.Services
         public Task<List<PortalAsistenciaViewModel>> AsistenciaAsync(int usuId, int aluId, int? anio) =>
             Lista<PortalAsistenciaViewModel>($"{Base}AsistenciaAsync?aluId={aluId}&usuId={usuId}" + (anio.HasValue ? "&anio=" + anio : ""));
 
+        public Task<List<PortalHorarioViewModel>> HorarioAsync(int usuId, int aluId) =>
+            Lista<PortalHorarioViewModel>($"{Base}HorarioAsync?aluId={aluId}&usuId={usuId}");
+
         public Task<List<PortalCargoViewModel>> CuentaAsync(int usuId, int aluId, int? anio) =>
             Lista<PortalCargoViewModel>($"{Base}CuentaAsync?aluId={aluId}&usuId={usuId}" + (anio.HasValue ? "&anio=" + anio : ""));
 

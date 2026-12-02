@@ -1,0 +1,113 @@
+@model GESTION_COLEGIAL.UI.Models.PortalPaginaViewModel
+@using GESTION_COLEGIAL.Business.Models
+@{
+    var M = Model;
+    var cultura = new System.Globalization.CultureInfo("es-HN");
+    string[] nombresDia = { "", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo" };
+    string[] cortoDia = { "", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom" };
+    string Hora(int min) => DateTime.Today.AddMinutes(min).ToString("h:mm tt", cultura);
+
+    // Lunes a viernes siempre; sábado o domingo solo si hay algo.
+    var dias = new System.Collections.Generic.List<int> { 1, 2, 3, 4, 5 };
+    foreach (var extra in new[] { 6, 7 })
+    {
+        if (M.Horario.Any(f => f.Dia_Id == extra)) { dias.Add(extra); }
+    }
+    int diaSel = dias.Contains(M.Dia) ? M.Dia : 1;
+    var delDia = M.Horario.Where(f => f.Dia_Id == diaSel).OrderBy(f => f.MinInicio).ThenBy(f => f.MinFin).ToList();
+    int clases = M.Horario.Count(f => f.Tipo == "clase");
+    var franjas = M.Horario.Where(f => dias.Contains(f.Dia_Id))
+        .Select(f => new { f.MinInicio, f.MinFin }).Distinct().OrderBy(f => f.MinInicio).ThenBy(f => f.MinFin).ToList();
+}
+
+@if (M.Horario.Count == 0)
+{
+    <div class="alert alert-light-info mb-4">Todavía no hay horario de clases publicado para la sección de su hijo.</div>
+}
+else
+{
+    <nav class="portal-dias mb-3" aria-label="Día de la semana">
+        @foreach (var d in dias)
+        {
+            <a class="btn btn-sm btn-rounded @(d == diaSel ? "btn-primary" : "btn-outline-primary") mr-1 mb-1"
+               href="@Url.Action("Horario", "Portal", new { alumno = M.Hijo.Alu_Id, dia = d })"
+               aria-current="@(d == diaSel ? "page" : null)">@cortoDia[d]</a>
+        }
+    </nav>
+
+    @* Vista de un día: pensada para el celular *@
+    <div class="statbox widget box box-shadow mb-4 d-md-none">
+        <div class="widget-header"><div class="px-3 py-2"><h5 class="mb-0">@nombresDia[diaSel]</h5></div></div>
+        <div class="widget-content widget-content-area">
+            @if (delDia.Count == 0)
+            {
+                <p class="text-muted mb-0">No hay clases este día.</p>
+            }
+            @foreach (var f in delDia)
+            {
+                bool esElemento = f.Tipo == "elemento";
+                <div class="portal-franja @(esElemento ? "portal-franja-elemento alert alert-light-" + f.Color : "")">
+                    <div class="portal-franja-hora">
+                        <span class="d-block">@Hora(f.MinInicio)</span>
+                        <span class="d-block small text-muted">@Hora(f.MinFin)</span>
+                    </div>
+                    <div class="portal-min-w-0 flex-grow-1">
+                        <h6 class="mb-1 portal-nombre">
+                            @if (esElemento) { <i class="bi @f.Icono mr-1" aria-hidden="true"></i> }
+                            @f.Titulo
+                        </h6>
+                        @if (!esElemento)
+                        {
+                            <p class="small text-muted mb-0">
+                                @f.Detalle
+                                @if (!string.IsNullOrWhiteSpace(f.Aula)) { <span> · Aula @f.Aula</span> }
+                            </p>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+
+    @* Semana completa: pantallas grandes *@
+    <div class="statbox widget box box-shadow mb-4 d-none d-md-block">
+        <div class="widget-header"><div class="px-3 py-2"><h5 class="mb-0">Semana</h5></div></div>
+        <div class="widget-content widget-content-area">
+            <div class="table-responsive">
+                <table class="table table-bordered portal-semana mb-0">
+                    <thead>
+                        <tr>
+                            <th scope="col">Hora</th>
+                            @foreach (var d in dias) { <th scope="col">@nombresDia[d]</th> }
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var fr in franjas)
+                        {
+                            <tr>
+                                <th scope="row" class="text-nowrap">@Hora(fr.MinInicio)<span class="d-block small text-muted">@Hora(fr.MinFin)</span></th>
+                                @foreach (var d in dias)
+                                {
+                                    var celda = M.Horario.Where(f => f.Dia_Id == d && f.MinInicio == fr.MinInicio && f.MinFin == fr.MinFin).ToList();
+                                    <td class="@(celda.Count == 1 && celda[0].Tipo == "elemento" ? "alert-light-" + celda[0].Color : "")">
+                                        @foreach (var f in celda)
+                                        {
+                                            <div class="portal-nombre">
+                                                @if (f.Tipo == "elemento") { <i class="bi @f.Icono mr-1" aria-hidden="true"></i> }
+                                                <strong>@f.Titulo</strong>
+                                                @if (f.Tipo == "clase")
+                                                {
+                                                    <span class="d-block small text-muted">@f.Detalle@(string.IsNullOrWhiteSpace(f.Aula) ? "" : " · Aula " + f.Aula)</span>
+                                                }
+                                            </div>
+                                        }
+                                    </td>
+                                }
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+}

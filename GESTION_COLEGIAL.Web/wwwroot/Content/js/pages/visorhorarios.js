@@ -1,4 +1,4 @@
-/* Visor de Horarios Academicos
+﻿/* Visor de Horarios Academicos
    Renderiza los registros de tbHorarios como cards visuales agrupadas
    por Seccion, Profesor o Aula. Filtros y busqueda en cliente.            */
 
@@ -54,6 +54,10 @@
     };
 
     var state = {
+        // Elementos fijos del año (recreo, almuerzo, formación, acto) y secciones del año.
+        elem: { Elementos: [], Secciones: [] },
+        elemAnio: 0,
+        modalGrupo: null,
         all: [],
         filtered: [],
         // El docente ve su horario consolidado en una sola grilla (vista "profesor").
@@ -111,6 +115,7 @@
             state.all = data;
             inicializarFiltros();
             aplicarFiltros();
+            cargarElementos();
         }).fail(function () {
             state.all = [];
             inicializarFiltros();
@@ -118,6 +123,26 @@
         }).always(function () {
             setLoading(false);
         });
+    }
+
+    // Año que se está viendo: el filtro (admin/director) o el más reciente con clases (docente).
+    function anioVisto() {
+        var v = parseInt($("#filtroAnio").val(), 10);
+        if (v) return v;
+        var max = 0;
+        state.all.forEach(function (h) { if (h["Hor_Año"] > max) max = h["Hor_Año"]; });
+        return max;
+    }
+
+    function cargarElementos() {
+        var anio = anioVisto();
+        if (!anio || anio === state.elemAnio) return;
+        state.elemAnio = anio;
+        $.getJSON("/ElementosHorario/VisorAsync", { anio: anio }).done(function (r) {
+            var d = (r && r.data) ? r.data : {};
+            state.elem = { Elementos: d.Elementos || [], Secciones: d.Secciones || [] };
+            render();
+        }).fail(function () { state.elem = { Elementos: [], Secciones: [] }; });
     }
 
     function inicializarFiltros() {
@@ -341,6 +366,7 @@
         // Construir lista de filas canonicas en base a las modalidades presentes.
         // Cada item: { type: "bloque"|"receso", h1, h2 }
         var filas = construirFilasCanonicas(modalidadesSet);
+        filas = combinarFilas(filas, elementosDelGrupo(grupo, modalidadesSet), diasArr);
 
         // Mapa de clases por (dia, horaIni|horaFin) — normalizamos las strings
         // de hora porque tbHoras heredaba CR/LF en algunos catalogos.
@@ -380,10 +406,30 @@
                 return;
             }
 
+            if (fila.type === "elemento") {
+                var $trEl = $("<tr></tr>");
+                var primero = fila.el[diasArr[0]];
+                var todos = primero && diasArr.every(function (d) { return fila.el[d] && fila.el[d][0] === primero[0]; });
+                if (todos) {
+                    var e0 = primero[0];
+                    $trEl.append('<td colspan="' + colSpan + '" class="vh-elemento-fila alert-light-' + escapeHtml(e0.Hel_Color) + '"><i class="bi ' +
+                        escapeHtml(e0.Hel_Icono) + '" aria-hidden="true"></i> ' + escapeHtml(e0.Hel_Nombre.toUpperCase()) + '  ' +
+                        escapeHtml(e0.Hel_HoraInicio) + ' – ' + escapeHtml(e0.Hel_HoraFin) + '</td>');
+                } else {
+                    $trEl.append('<td class="vh-mini-hora-cel"><span>' + escapeHtml(fila.h1) + '</span><small>' + escapeHtml(fila.h2) + '</small></td>');
+                    diasArr.forEach(function (d) {
+                        $trEl.append(fila.el[d] ? celdaElemento(fila.el[d]) : '<td class="vh-mini-vacio"></td>');
+                    });
+                }
+                $tbody.append($trEl);
+                return;
+            }
+
             var h = fila.h1 + "|" + fila.h2;
             var $tr = $("<tr></tr>");
             $tr.append('<td class="vh-mini-hora-cel"><span>' + escapeHtml(fila.h1) + '</span><small>' + escapeHtml(fila.h2) + '</small></td>');
             diasArr.forEach(function (d) {
+                if (fila.el && fila.el[d]) { $tr.append(celdaElemento(fila.el[d])); return; }
                 var k = d + "_" + h;
                 var items = mapa[k];
                 if (!items || items.length === 0) {
@@ -444,13 +490,87 @@
             if (!def) return;
             def.forEach(function (b) {
                 if (b[0] === "RECESO") {
-                    filas.push({ type: "receso", h1: b[1], h2: b[2] });
+                    filas.push({ type: "receso", h1: b[1], h2: b[2], ini: minDe(b[1], mda), fin: minDe(b[2], mda) });
                 } else {
-                    filas.push({ type: "bloque", h1: b[0], h2: b[1] });
+                    filas.push({ type: "bloque", h1: b[0], h2: b[1], ini: minDe(b[0], mda), fin: minDe(b[1], mda) });
                 }
             });
         });
         return filas;
+    }
+
+    /* ------------------------------------------------------------ */
+    /* Elementos fijos (recreo, almuerzo, formacion, acto)           */
+    /* ------------------------------------------------------------ */
+
+    // "HH:MM" del catalogo de horas a minutos del dia: vespertina y nocturna guardan la tarde como 01:00..09:00.
+    function minDe(hhmm, mda) {
+        var p = String(hhmm).split(":");
+        var h = parseInt(p[0], 10), m = parseInt(p[1], 10) || 0;
+        if ((mda === 2 || mda === 3) && h < 12) h += 12;
+        return h * 60 + m;
+    }
+
+    function fmtMin(min) {
+        var h = Math.floor(min / 60), m = min % 60;
+        return (h < 10 ? "0" : "") + h + ":" + (m < 10 ? "0" : "") + m;
+    }
+
+    // Elementos que le tocan al grupo: segun las secciones de sus clases (todo el colegio, su nivel o su seccion).
+    function elementosDelGrupo(grupo, modalidadesSet) {
+        var seas = [];
+        var vistos = {};
+        grupo.items.forEach(function (h) {
+            var k = h.Cun_Id + "-" + h.Sec_Id + "-" + (h.Mda_Id || 0);
+            if (vistos[k]) return;
+            vistos[k] = true;
+            state.elem.Secciones.forEach(function (s) {
+                if (s.Cun_Id === h.Cun_Id && s.Sec_Id === h.Sec_Id && s.Mda_Id === h.Mda_Id) seas.push(s);
+            });
+        });
+        return state.elem.Elementos.filter(function (e) {
+            if (e.Mda_Id && !modalidadesSet[e.Mda_Id]) return false;
+            if (e.Hel_Alcance === "colegio") return true;
+            if (e.Hel_Alcance === "nivel") return seas.some(function (s) { return s.Niv_Id === e.Niv_Id; });
+            return seas.some(function (s) { return s.Sea_Id === e.Sea_Id; });
+        });
+    }
+
+    // Pone los elementos en las filas: sobre los bloques que cubren, o como fila propia si caen entre bloques.
+    // Un receso fijo del catalogo se reemplaza por el elemento que lo cubre todos los dias.
+    function combinarFilas(filas, elems, dias) {
+        var res = filas.slice();
+        res.forEach(function (f) { f.el = {}; });
+        elems.forEach(function (e) {
+            var dEl = String(e.Hel_Dias).split(",").map(Number).filter(function (d) { return dias.indexOf(d) >= 0; });
+            if (!dEl.length) return;
+            var cubierto = false;
+            res.forEach(function (f) {
+                if (f.type === "bloque" && f.ini < e.MinFin && f.fin > e.MinInicio) {
+                    cubierto = true;
+                    dEl.forEach(function (d) { (f.el[d] = f.el[d] || []).push(e); });
+                }
+            });
+            if (dEl.length === dias.length) {
+                res = res.filter(function (f) { return !(f.type === "receso" && f.ini < e.MinFin && f.fin > e.MinInicio); });
+            }
+            if (!cubierto) {
+                var fila = { type: "elemento", ini: e.MinInicio, fin: e.MinFin, h1: fmtMin(e.MinInicio), h2: fmtMin(e.MinFin), el: {} };
+                dEl.forEach(function (d) { fila.el[d] = [e]; });
+                res.push(fila);
+            }
+        });
+        return res.map(function (f, i) { return { f: f, i: i }; })
+            .sort(function (a, b) { return a.f.ini - b.f.ini || a.i - b.i; })
+            .map(function (x) { return x.f; });
+    }
+
+    function celdaElemento(lista) {
+        var e = lista[0];
+        var nombres = lista.map(function (x) { return x.Hel_Nombre; }).join(" / ");
+        return '<td class="vh-mini-elemento alert-light-' + escapeHtml(e.Hel_Color) + '" title="' + escapeHtml(nombres + " " + e.Hel_HoraInicio + " - " + e.Hel_HoraFin) + '">' +
+            '<i class="bi ' + escapeHtml(e.Hel_Icono) + '" aria-hidden="true"></i> ' + escapeHtml(truncar(nombres, 24)) +
+            '<small class="d-block">' + escapeHtml(e.Hel_HoraInicio) + ' – ' + escapeHtml(e.Hel_HoraFin) + '</small></td>';
     }
 
     function truncar(s, n) {
@@ -461,6 +581,7 @@
     /* Modal grande con horario completo de la sección/profesor/aula
        Si recibe (dia, hora, items) opcionales, abre con esa clase pre-seleccionada. */
     function abrirCardModal(grupo, diaInicial, horaInicial, itemsIniciales) {
+        state.modalGrupo = grupo;
         $("#vhModalIcon").html(ICON_MAP[state.vista]);
         $("#vhModalTitulo").text(grupo.titulo);
         $("#vhModalSubtitulo").text(grupo.subtitulo);
@@ -518,7 +639,25 @@
     /* Eventos                                                       */
     /* ------------------------------------------------------------ */
 
+    // Impresion: el horario del grupo con clases y elementos fijos, en una ventana aparte.
+    function imprimirModal() {
+        var tabla = $("#vhModalBody .vh-mini")[0];
+        if (!tabla) return;
+        var w = window.open("", "_blank");
+        if (!w) { return; }
+        var estilos = ["/Content/plugins/bootstrap/css/bootstrap.css", "/Content/css/main.css", "/Content/css/elements/alert.css", "/Content/css/pages/visor-horarios.css"];
+        var html = "<!DOCTYPE html><html lang='es'><head><meta charset='utf-8'><title>" + escapeHtml($("#vhModalTitulo").text()) + "</title>" +
+            estilos.map(function (u) { return "<link rel='stylesheet' href='" + u + "'>"; }).join("") +
+            "<link rel='stylesheet' href='https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css'>" +
+            "<style>body{background:#fff;padding:24px;color:#3b3f5c}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}</style></head><body>" +
+            "<h4 class='mb-1'>" + escapeHtml($("#vhModalTitulo").text()) + "</h4><p class='text-muted mb-3'>" + escapeHtml($("#vhModalSubtitulo").text()) + "</p>" +
+            "<div class='visor-horarios vh-modal'>" + tabla.outerHTML + "</div></body></html>";
+        w.document.open(); w.document.write(html); w.document.close();
+        setTimeout(function () { w.focus(); w.print(); }, 700);
+    }
+
     function bindEventos() {
+        $("#vhImprimir").on("click", imprimirModal);
         $(".vh-toggle-btn").on("click", function () {
             $(".vh-toggle-btn").removeClass("btn-primary").addClass("btn-outline-primary");
             $(this).removeClass("btn-outline-primary").addClass("btn-primary");
@@ -526,7 +665,7 @@
             render();
         });
 
-        $("#filtroAnio, #filtroSemestre, #filtroModalidad").on("change", aplicarFiltros);
+        $("#filtroAnio, #filtroSemestre, #filtroModalidad").on("change", function () { aplicarFiltros(); cargarElementos(); });
 
         var debounce;
         $("#filtroBusqueda").on("input", function () {
