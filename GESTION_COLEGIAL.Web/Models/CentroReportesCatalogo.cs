@@ -314,10 +314,10 @@ namespace GESTION_COLEGIAL.UI.Models
             {
                 Clave = "estado-resultados", Area = Finanzas, Icono = "bi bi-clipboard-data",
                 Titulo = "Estado de resultados del mes",
-                Descripcion = "Total cobrado, descuentos, ingresos netos, cuentas pendientes y morosos de un mes.",
+                Descripcion = "Ingresos cobrados por concepto, gastos registrados por categoría y el resultado del mes; como referencia, descuentos, saldo pendiente y morosos.",
                 Origen = "Estado de resultados", Pantallas = new[] { "Estado de resultados mensual", "Estado de Resultados" },
                 Parametros = { Anio(), P("mes", "Mes", "mes", true, "mesActual") },
-                Columnas = { C("Concepto", "Concepto"), C("Monto", "Monto", "dinero") },
+                Columnas = { C("Concepto", "Concepto"), C("Monto", "Monto", "dinero"), C("Tipo", "Tipo") },
                 Ejecutar = c => Api.FilasAsync($"EstadoResultados/FindAsync?Anio={c.Entero("anio")}&Mes={c.Entero("mes")}")
             },
             new ReporteDefinicion
@@ -353,6 +353,85 @@ namespace GESTION_COLEGIAL.UI.Models
                 Columnas = { C("NombreMes", "Mes"), C("Pendiente", "Ya cargado", "dinero", true),
                              C("EstimadoPorGenerar", "Por generar", "dinero", true), C("TotalEsperado", "Total por cobrar", "dinero", true) },
                 Ejecutar = c => Api.FilasAsync($"CentroReportes/ProyeccionCobrosAsync?anio={c.Entero("anio")}&mesDesde={c.Entero("mesDesde")}")
+            },
+            // Gastos, depósitos al banco y presupuesto (pantallas Gastos, Depósitos al banco y Presupuesto).
+            new ReporteDefinicion
+            {
+                Clave = "ingresos-egresos", Area = Finanzas, Icono = "bi bi-arrow-left-right",
+                Titulo = "Ingresos vs egresos del año",
+                Descripcion = "Mes a mes: lo cobrado, lo gastado (gastos registrados, sin anulados), el resultado, el acumulado y el margen.",
+                Origen = "Análisis de ingresos", Pantallas = new[] { "Gastos", "Analisis ingresos vs egresos", "Estado de resultados mensual" },
+                Parametros = { Anio() },
+                Columnas = { C("NombreMes", "Mes"), C("Ingresos", "Ingresos", "dinero", true), C("Egresos", "Gastos", "dinero", true),
+                             C("Resultado", "Resultado", "dinero", true), C("ResultadoAcumulado", "Acumulado", "dinero"), C("Margen", "Margen", "porcentaje") },
+                Ejecutar = c => Api.FilasAsync($"Egresos/IngresosEgresosAsync?anio={c.Entero("anio")}")
+            },
+            new ReporteDefinicion
+            {
+                Clave = "gastos-categoria", Area = Finanzas, Icono = "bi bi-pie-chart-fill",
+                Titulo = "Gastos por categoría",
+                Descripcion = "En un rango de fechas, cuánto se gastó en cada categoría, cuántos gastos, el mayor y su % del total.",
+                Origen = "Gastos", Pantallas = new[] { "Gastos" },
+                Parametros = { Desde("inicioMes"), Hasta() },
+                Columnas = { C("Codigo", "Código"), C("Categoria", "Categoría"), C("Cantidad", "Gastos", "entero", true), C("Total", "Total", "dinero", true),
+                             C("MayorGasto", "Mayor gasto", "dinero"), C("Porcentaje", "% del total", "porcentaje") },
+                Ejecutar = c => Api.FilasAsync($"Egresos/GastosPorCategoriaAsync?desde={c.Iso("desde")}&hasta={c.Iso("hasta")}")
+            },
+            new ReporteDefinicion
+            {
+                Clave = "gastos-detalle", Area = Finanzas, Icono = "bi bi-receipt-cutoff",
+                Titulo = "Gastos del período (detalle)",
+                Descripcion = "Cada gasto de un rango con su categoría, proveedor, forma de pago, factura y referencia. Los anulados no aparecen.",
+                Origen = "Gastos", Pantallas = new[] { "Gastos" },
+                Parametros = { Desde("inicioMes"), Hasta() },
+                Columnas = { C("Gas_Fecha", "Fecha", "fecha"), C("Categoria", "Categoría"), C("Gas_Descripcion", "Descripción"), C("Gas_Proveedor", "Proveedor"),
+                             C("FormaPago", "Pagado con"), C("Gas_Factura", "Factura"), C("Gas_Referencia", "Referencia"), C("Gas_Monto", "Monto", "dinero", true) },
+                Agrupar = { "Categoria", "FormaPago" },
+                Ejecutar = async c => Filtrar(await Api.FilasAsync($"Egresos/GastosAsync?desde={c.Iso("desde")}&hasta={c.Iso("hasta")}"),
+                                              f => (bool?)f["Gas_EsAnulado"] != true)
+            },
+            new ReporteDefinicion
+            {
+                Clave = "presupuesto-real", Area = Finanzas, Icono = "bi bi-clipboard-check",
+                Titulo = "Presupuesto vs real",
+                Descripcion = "Por categoría de gasto y por concepto de pago: lo presupuestado en el año, lo gastado o cobrado, la diferencia y el % usado (alerta desde 90 %).",
+                Origen = "Presupuesto", Pantallas = new[] { "Presupuesto" },
+                Parametros = { Anio() },
+                Columnas = { C("TipoTexto", "Tipo"), C("Nombre", "Categoría o concepto"), C("Presupuestado", "Presupuesto", "dinero"),
+                             C("RealMonto", "Gastado o cobrado", "dinero"), C("Diferencia", "Diferencia", "dinero"), C("PorcentajeUsado", "% usado", "porcentaje"),
+                             C("EstadoTexto", "Estado") },
+                Agrupar = { "TipoTexto", "EstadoTexto" },
+                Ejecutar = async c =>
+                {
+                    var filas = await Api.FilasAsync($"Egresos/PresupuestoAsync?anio={c.Entero("anio")}");
+                    filas?.ForEach(f =>
+                    {
+                        f["TipoTexto"] = (string)f["Pre_Tipo"] == "G" ? "Gasto" : "Ingreso";
+                        f["EstadoTexto"] = (string)f["Estado"] switch
+                        {
+                            "excedido" => "Excedido",
+                            "alerta" => "Cerca del límite",
+                            "ok" => "Dentro del plan",
+                            "cumplido" => "Meta cumplida",
+                            "en-curso" => "En curso",
+                            "sin-presupuesto" => "Sin presupuesto",
+                            string otro => otro,
+                            _ => ""
+                        };
+                    });
+                    return filas;
+                }
+            },
+            new ReporteDefinicion
+            {
+                Clave = "depositos-efectivo", Area = Finanzas, Icono = "bi bi-bank",
+                Titulo = "Depósitos vs efectivo cobrado",
+                Descripcion = "Por día o por mes: efectivo cobrado, gastos pagados en efectivo, lo depositado y cuánto queda por depositar.",
+                Origen = "Depósitos al banco", Pantallas = new[] { "Depósitos al banco" },
+                Parametros = { Desde("inicioMes"), Hasta(), Opcion("agrupar", "Ver", "dia", ("dia", "Por día"), ("mes", "Por mes")) },
+                Columnas = { C("Etiqueta", "Fecha o mes"), C("EfectivoCobrado", "Efectivo cobrado", "dinero", true), C("GastosEfectivo", "Gastos en efectivo", "dinero", true),
+                             C("Depositado", "Depositado", "dinero", true), C("Diferencia", "Diferencia", "dinero", true), C("PorDepositar", "Por depositar", "dinero") },
+                Ejecutar = c => Api.FilasAsync($"Egresos/ConciliacionAsync?desde={c.Iso("desde")}&hasta={c.Iso("hasta")}&agrupar={c.Texto("agrupar")}")
             },
 
             // ───────────────────────────── Recursos humanos ─────────────────────────────

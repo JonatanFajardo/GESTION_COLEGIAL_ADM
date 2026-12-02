@@ -1,0 +1,63 @@
+/* Gastos, Depósitos al banco y Presupuesto: color de cada indicador (paleta aprobada), franja de efectivo
+   del formulario, barra de ejecución del presupuesto y meses del año. Colores explícitos en cada capa para
+   el contraste en tema claro, azul y oscuro. */
+
+/* ── Indicadores: indigo / esmeralda / ámbar / cian ── */
+.egr-kpi { height: 100%; }
+.egr-kpi .w-icon { justify-content: center; }
+.egr-kpi .value { word-break: break-word; }
+.egr-kpi-indigo .w-icon { color: #4f46e5; background: #eef2ff; }
+.egr-kpi-esmeralda .w-icon { color: #047857; background: #d1fae5; }
+.egr-kpi-ambar .w-icon { color: #b45309; background: #fef3c7; }
+.egr-kpi-cian .w-icon { color: #0e7490; background: #cffafe; }
+
+html.gc-theme-blue .egr-kpi-indigo .w-icon { color: #4f46e5; background: #eef2ff; }
+html.gc-theme-blue .egr-kpi-esmeralda .w-icon { color: #047857; background: #d1fae5; }
+html.gc-theme-blue .egr-kpi-ambar .w-icon { color: #b45309; background: #fef3c7; }
+html.gc-theme-blue .egr-kpi-cian .w-icon { color: #0e7490; background: #cffafe; }
+
+html.gc-dark .egr-kpi-indigo .w-icon { color: #a5b4fc; background: rgba(79, 70, 229, 0.22); }
+html.gc-dark .egr-kpi-esmeralda .w-icon { color: #6ee7b7; background: rgba(16, 185, 129, 0.22); }
+html.gc-dark .egr-kpi-ambar .w-icon { color: #fcd34d; background: rgba(245, 158, 11, 0.22); }
+html.gc-dark .egr-kpi-cian .w-icon { color: #67e8f9; background: rgba(6, 182, 212, 0.22); }
+
+/* ── Franja "efectivo sin depositar / queda después" del formulario (como el resumen de Skuul) ── */
+.egr-caja {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    padding: 12px 14px;
+    border: 1px solid #e0e6ed;
+    border-radius: 6px;
+    background: #f8fafc;
+    color: #3b3f5c;
+}
+.egr-caja dt { font-weight: normal; font-size: 12px; color: #6c757d; margin: 0; }
+.egr-caja dd { font-size: 16px; font-weight: 600; margin: 0; color: #3b3f5c; }
+.egr-caja dd.egr-negativo { color: #b91c1c; }
+html.gc-dark .egr-caja { background: #1b2e4b; border-color: #3b4a63; color: #e0e6ed; }
+html.gc-dark .egr-caja dt { color: #a3aec4; }
+html.gc-dark .egr-caja dd { color: #e0e6ed; }
+html.gc-dark .egr-caja dd.egr-negativo { color: #fca5a5; }
+
+/* ── Ejecución del presupuesto ── */
+.egr-ejecucion td, .egr-ejecucion th { vertical-align: middle; }
+.egr-ejecucion .egr-num { text-align: right; white-space: nowrap; }
+.egr-ejecucion .egr-barra { min-width: 140px; }
+.egr-ejecucion .progress { height: 8px; margin-bottom: 4px; }
+
+/* ── Meses del año (cierre de meses) ── */
+.egr-meses td, .egr-meses th { vertical-align: middle; }
+.egr-meses .egr-num { text-align: right; white-space: nowrap; }
+
+/* ── Historial dentro de la ventana de detalle ── */
+.egr-historial { list-style: none; padding: 0; margin: 0; }
+.egr-historial li { padding: 8px 0; border-bottom: 1px solid #e0e6ed; }
+.egr-historial li:last-child { border-bottom: 0; }
+html.gc-dark .egr-historial li { border-bottom-color: #3b4a63; }
+
+/* ── Pares etiqueta / valor del detalle ── */
+.egr-datos { display: grid; grid-template-columns: minmax(120px, 34%) 1fr; gap: 6px 12px; margin: 0; }
+.egr-datos dt { font-weight: normal; color: #6c757d; }
+.egr-datos dd { margin: 0; word-break: break-word; }
+html.gc-dark .egr-datos dt { color: #a3aec4; }
