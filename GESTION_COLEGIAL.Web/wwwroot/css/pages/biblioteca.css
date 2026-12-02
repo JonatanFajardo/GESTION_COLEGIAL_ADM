@@ -34,5 +34,5 @@ html.gc-dark .bib-lectores .list-group-item { background: #0e1726; border-color:
 html.gc-dark .bib-lectores .bib-lector-nombre { color: #e0e6ed; }
 
 /* Celdas de GcTabla con dos líneas (título y autor, persona y sección) */
-.tabulator .tabulator-cell.bib-celda-varias { white-space: normal; line-height: 1.35; }
-.tabulator .tabulator-cell.bib-celda-varias div { display: block; white-space: normal; }
+.tabulator .tabulator-cell.bib-celda-varias { white-space: normal; line-height: 1.35; flex-direction: column; align-items: flex-start !important; justify-content: center; }
+.tabulator .tabulator-cell.bib-celda-varias > div { display: block; white-space: normal; }

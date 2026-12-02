@@ -24,8 +24,8 @@
     <div class="mr-3">
         <h4 class="mb-1">Mostrador de préstamos</h4>
         <p class="text-muted mb-0">
-            Prestar, recibir y renovar libros. Alumnos: @R.Brg_DiasAlumno días · empleados: @R.Brg_DiasEmpleado días ·
-            @(R.Brg_MultaDia > 0 ? $"multa de L {R.Brg_MultaDia:N2} por día de atraso (solo alumnos)" : "sin multa por atraso").
+            Alumnos @R.Brg_DiasAlumno días · empleados @R.Brg_DiasEmpleado días ·
+            @(R.Brg_MultaDia > 0 ? $"multa L {R.Brg_MultaDia:N2} por día (alumnos)" : "sin multa por atraso").
         </p>
     </div>
     <div class="mt-2 mt-md-0">

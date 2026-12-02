@@ -59,22 +59,30 @@
         }
         else
         {
-            <ul class="list-unstyled mb-0">
-                @foreach (var r in reservas)
-                {
-                    <li class="d-flex flex-wrap justify-content-between align-items-center py-2 border-bottom">
-                        <span class="mr-3">@r.Titulo</span>
-                        @if (r.EstadoReserva == "apartado")
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead><tr><th>Libro</th><th>Desde</th><th>Estado</th></tr></thead>
+                    <tbody>
+                        @foreach (var r in reservas)
                         {
-                            <span class="badge badge-success">Listo para retirar hasta el @F(r.FechaLimite)</span>
+                            <tr>
+                                <td>@r.Titulo</td>
+                                <td class="text-nowrap">@F(r.Fecha)</td>
+                                <td>
+                                    @if (r.EstadoReserva == "apartado")
+                                    {
+                                        <span class="badge badge-success">Listo para retirar hasta el @F(r.FechaLimite)</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge badge-warning">En espera · lugar @r.Posicion en la cola</span>
+                                    }
+                                </td>
+                            </tr>
                         }
-                        else
-                        {
-                            <span class="badge badge-warning">En espera · lugar @r.Posicion en la cola</span>
-                        }
-                    </li>
-                }
-            </ul>
+                    </tbody>
+                </table>
+            </div>
         }
     </div>
 </section>
