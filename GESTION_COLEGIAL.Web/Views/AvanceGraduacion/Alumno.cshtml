@@ -1,0 +1,215 @@
+@model GESTION_COLEGIAL.Business.Models.GraduacionAlumnoPaginaViewModel
+@using GESTION_COLEGIAL.UI.Models
+@{
+    var M = Model;
+    var a = M.Alumno;
+    ViewBag.Title = a.Alumno + " · Avance de graduación";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    var (texto, clase) = GraduacionTextos.EstadoAlumno(a.Estado);
+}
+@section Styles{
+    <link href="~/css/pages/requisitos-graduacion.css" rel="stylesheet" asp-append-version="true" />
+}
+
+<div class="breadcrumb-wrapper-content">
+    <nav class="breadcrumb-style-one" aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="/">Inicio</a></li>
+            <li class="breadcrumb-item"><a href="@Url.Action("Index", new { curId = a.Cur_Id })">Avance de graduación</a></li>
+            <li class="breadcrumb-item active" aria-current="page">@a.Alumno</li>
+        </ol>
+    </nav>
+</div>
+
+<div class="d-flex flex-wrap align-items-center justify-content-between layout-top-spacing mb-4 widget encabezado-pagina">
+    <div class="mr-3">
+        <h4 class="mb-1">@a.Alumno <span class="badge @clase ml-1 align-middle">@texto</span></h4>
+        <p class="text-muted mb-0">@a.Carrera · @a.Grado @a.Seccion · @a.Est_Descripcion@(a.EsCandidato ? " · candidato a graduarse" : "")</p>
+    </div>
+    <div class="mt-2 mt-md-0">
+        <a class="btn btn-outline-primary mr-2" href="@Url.Action("Detalle", "Alumnos", new { id = a.Alu_Id })"><i class="bi bi-person mr-1"></i>Ficha del alumno</a>
+        @if (M.PuedeAvance && M.Conceptos.Count > 0)
+        {
+            <button type="button" class="btn btn-primary ag-horas" data-concepto=""><i class="bi bi-plus-lg mr-1"></i>Registrar horas</button>
+        }
+    </div>
+</div>
+
+@if (!a.CarreraGradua)
+{
+    <div class="alert alert-light-info mb-4">Su carrera no termina en un grado de graduación: los planes de graduación no le aplican.</div>
+}
+else
+{
+    @if (a.Estado == "incompleto" && !string.IsNullOrEmpty(a.Faltantes))
+    {
+        <div class="alert alert-light-warning mb-4"><i class="bi bi-exclamation-triangle mr-1"></i><strong>Le falta:</strong> @a.Faltantes</div>
+    }
+    @if (a.Est_Id != 1)
+    {
+        <div class="alert alert-light-info mb-4">El alumno no está activo: su avance queda solo para consulta.</div>
+    }
+
+    <div class="statbox widget box box-shadow mb-4">
+        <div class="widget-header"><div class="row"><div class="col-12"><h4>Requisitos de su carrera</h4></div></div></div>
+        <div class="widget-content widget-content-area">
+            <partial name="_GraduacionLineas" model="new GraduacionLineasParcial { AluId = a.Alu_Id, Lineas = M.Lineas, PuedeAvance = M.PuedeAvance, PuedeEximir = M.PuedeEximir }" />
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12">
+            <div class="statbox widget box box-shadow mb-4">
+                <div class="widget-header"><div class="row"><div class="col-12"><h4>Horas registradas</h4></div></div></div>
+                <div class="widget-content widget-content-area">
+                    @if (M.Horas.Count == 0)
+                    {
+                        <p class="text-muted mb-0">Sin horas registradas.</p>
+                    }
+                    else
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-sm mb-0">
+                                <thead><tr><th>Fecha</th><th class="text-right">Horas</th><th>Actividad</th><th></th></tr></thead>
+                                <tbody>
+                                    @foreach (var h in M.Horas)
+                                    {
+                                        <tr>
+                                            <td class="text-nowrap">@h.Hrg_Fecha.ToString("dd/MM/yyyy")</td>
+                                            <td class="text-right">@GraduacionTextos.Numero(h.Hrg_Horas)</td>
+                                            <td class="rg-falta">@h.Hrg_Detalle<div class="text-muted small">@h.Chg_Nombre · registró @h.Usuario</div></td>
+                                            <td class="text-right">
+                                                @if (M.PuedeAvance)
+                                                {<button type="button" class="btn btn-sm btn-link text-danger ag-quitar-horas" data-id="@h.Hrg_Id">Quitar</button>}
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+        <div class="col-12">
+            <div class="statbox widget box box-shadow mb-4">
+                <div class="widget-header"><div class="row"><div class="col-12"><h4>Historial</h4></div></div></div>
+                <div class="widget-content widget-content-area">
+                    @if (M.Historial.Count == 0)
+                    {
+                        <p class="text-muted mb-0">Sin cambios registrados.</p>
+                    }
+                    else
+                    {
+                        <ul class="list-unstyled mb-0 small">
+                            @foreach (var h in M.Historial)
+                            {
+                                <li class="mb-2"><span class="font-weight-bold">@h.Pgh_Accion</span> · @h.Pgh_Detalle<div class="text-muted">@h.Pgh_Fecha.ToString("dd/MM/yyyy HH:mm") · @h.Usuario</div></li>
+                            }
+                        </ul>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@if (M.PuedeAvance)
+{
+    <div class="modal fade" id="modal-horas" tabindex="-1" role="dialog" aria-hidden="true">
+        <div class="modal-dialog" role="document">
+            <form class="modal-content" id="form-horas" novalidate>
+                <div class="modal-header">
+                    <h5 class="modal-title">Registrar horas</h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button>
+                </div>
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label for="horas-concepto">Tipo de horas</label>
+                        <select class="custom-select" id="horas-concepto" name="Chg_Id">
+                            @foreach (var c in M.Conceptos)
+                            {<option value="@c.Id">@c.Texto</option>}
+                        </select>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group col-6">
+                            <label for="horas-fecha">Fecha</label>
+                            <input type="date" class="form-control" id="horas-fecha" name="Fecha" max="@DateTime.Today.ToString("yyyy-MM-dd")" value="@DateTime.Today.ToString("yyyy-MM-dd")" required />
+                        </div>
+                        <div class="form-group col-6">
+                            <label for="horas-cantidad">Horas</label>
+                            <input type="number" class="form-control" id="horas-cantidad" name="Horas" min="0.5" max="500" step="0.5" required />
+                        </div>
+                    </div>
+                    <div class="form-group mb-0">
+                        <label for="horas-detalle">Actividad o lugar</label>
+                        <input type="text" class="form-control" id="horas-detalle" name="Texto" maxlength="300" required placeholder="Jornada de reforestación, Cruz Roja…" />
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn" data-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Registrar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="modal fade" id="modal-marcar" tabindex="-1" role="dialog" aria-hidden="true">
+        <div class="modal-dialog" role="document">
+            <form class="modal-content" id="form-marcar" novalidate>
+                <div class="modal-header">
+                    <h5 class="modal-title">Marcar cumplido</h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button>
+                </div>
+                <div class="modal-body">
+                    <p class="font-weight-bold" id="marcar-nombre"></p>
+                    <input type="hidden" name="Rqg_Id" />
+                    <div class="form-group">
+                        <label for="marcar-fecha">Fecha</label>
+                        <input type="date" class="form-control" id="marcar-fecha" name="Fecha" max="@DateTime.Today.ToString("yyyy-MM-dd")" value="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                    </div>
+                    <div class="form-group mb-0">
+                        <label for="marcar-obs">Observación <span class="text-muted">(opcional)</span></label>
+                        <input type="text" class="form-control" id="marcar-obs" name="Texto" maxlength="500" />
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn" data-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-success">Marcar cumplido</button>
+                </div>
+            </form>
+        </div>
+    </div>
+}
+
+@if (M.PuedeEximir)
+{
+    <div class="modal fade" id="modal-eximir" tabindex="-1" role="dialog" aria-hidden="true">
+        <div class="modal-dialog" role="document">
+            <form class="modal-content" id="form-eximir" novalidate>
+                <div class="modal-header">
+                    <h5 class="modal-title">Eximir de un requisito</h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button>
+                </div>
+                <div class="modal-body">
+                    <p class="font-weight-bold" id="eximir-nombre"></p>
+                    <input type="hidden" name="Rqg_Id" />
+                    <div class="form-group mb-0">
+                        <label for="eximir-motivo">Motivo</label>
+                        <textarea class="form-control" id="eximir-motivo" name="Texto" rows="3" maxlength="500" required placeholder="Por qué se le exime"></textarea>
+                        <small class="form-text text-muted">El requisito contará como cumplido. Queda en el historial.</small>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn" data-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Eximir</button>
+                </div>
+            </form>
+        </div>
+    </div>
+}
+
+@section Scripts{
+    <script>window.AG_ALUMNO = @a.Alu_Id;</script>
+    <script src="~/Content/js/pages/avance-graduacion.js" asp-append-version="true"></script>
+}

@@ -81,6 +81,15 @@ namespace GESTION_COLEGIAL.UI.Controllers
             return View("Index", modelo);
         }
 
+        /// <summary>Avance de graduación del hijo (requisitos de su carrera, script 096).</summary>
+        public async Task<IActionResult> Graduacion(int? alumno)
+        {
+            var modelo = await Pagina("graduacion", alumno);
+            if (modelo.Hijo != null)
+                ViewData["PortalGraduacion"] = await new RequisitosGraduacionService().PortalAsync(UsuId(), modelo.Hijo.Alu_Id);
+            return View("Index", modelo);
+        }
+
         public async Task<IActionResult> Anuncios(int? alumno)
         {
             var modelo = await Pagina("anuncios", alumno);

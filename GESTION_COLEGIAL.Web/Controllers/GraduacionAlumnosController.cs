@@ -13,6 +13,7 @@ namespace GESTION_COLEGIAL.UI.Controllers
     {
         private readonly GraduacionService _service = new GraduacionService();
         private readonly ConfiguracionService _configuracion = new ConfiguracionService();
+        private readonly RequisitosGraduacionService _requisitos = new RequisitosGraduacionService();
 
         public ActionResult Index() => View();
 
@@ -36,7 +37,20 @@ namespace GESTION_COLEGIAL.UI.Controllers
         [HttpGet]
         public async Task<ActionResult> ListCandidatosAsync()
         {
-            var data = await _service.ListCandidatosAsync();
+            var data = (await _service.ListCandidatosAsync()).ToList();
+            // Requisitos de graduación de la carrera: quien no completa su plan queda bloqueado (el
+            // procedimiento de graduar también lo rechaza).
+            var avance = (await _requisitos.AvanceAsync(null, null, null, true)).ToDictionary(a => a.Alu_Id);
+            foreach (var c in data)
+            {
+                if (!avance.TryGetValue(c.Alu_Id, out var a)) continue;
+                c.RequisitosEstado = a.Estado;
+                c.RequisitosFaltantes = a.Faltantes;
+                if (a.Estado != "incompleto") continue;
+                c.EstadoValidacion = string.Equals(c.EstadoValidacion, "Cumple", StringComparison.OrdinalIgnoreCase)
+                    ? "Requisitos pendientes" : "Múltiples motivos";
+                c.MotivosBloqueo = (c.MotivosBloqueo ?? "") + "Requisitos de graduación: " + a.Faltantes + "; ";
+            }
             return AjaxResult(data);
         }
 

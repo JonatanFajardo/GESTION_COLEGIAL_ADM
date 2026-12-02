@@ -14,7 +14,8 @@
         ("cuenta", "Estado de cuenta", "bi-wallet2", "Cuenta"),
         ("calendario", "Calendario", "bi-calendar3", "Calendario"),
         ("anuncios", "Anuncios", "bi-megaphone", "Anuncios"),
-        ("solicitudes", "Solicitudes", "bi-chat-left-text", "Solicitudes")
+        ("solicitudes", "Solicitudes", "bi-chat-left-text", "Solicitudes"),
+        ("graduacion", "Graduación", "bi-mortarboard", "Graduacion")
     };
     var actual = secciones.FirstOrDefault(s => s.Item1 == M.Seccion);
     string accionActual = actual.Item4 ?? "Index";
@@ -28,6 +29,7 @@
         "calendario" => "Calendario",
         "anuncios" => "Anuncios del colegio",
         "solicitudes" => "Solicitudes al colegio",
+        "graduacion" => "Requisitos de graduación",
         _ => "Hola" + (string.IsNullOrEmpty(M.Encargado?.Enc_PrimerNombre) ? "" : ", " + M.Encargado.Enc_PrimerNombre)
     };
     string descripcion = M.Seccion switch
@@ -38,6 +40,7 @@
         "calendario" => "Actividades del colegio, de su sección y las de su hijo.",
         "anuncios" => "Avisos vigentes del colegio.",
         "solicitudes" => "Justifique una falta, pida una cita o una constancia, y vea la respuesta aquí.",
+        "graduacion" => "Lo que el colegio pide para graduarse en su carrera y cuánto le falta.",
         _ => "Así van sus hijos hoy."
     };
 }
@@ -116,6 +119,7 @@ else
             case "calendario": <partial name="_Calendario" model="M" /> break;
             case "anuncios": <partial name="_Anuncios" model="M" /> break;
             case "solicitudes": <partial name="_Solicitudes" model="M" /> break;
+            case "graduacion": <partial name="_Graduacion" model="M" /> break;
             default: <partial name="_Inicio" model="M" /> break;
         }
     }
