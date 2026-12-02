@@ -28,6 +28,10 @@
                      || GESTION_COLEGIAL.UI.Filters.SessionManager.TienePantalla(Session["pantallas"] as string, "Grupos y actividades");
     bool verSalud = (Session["RoleName"] as string ?? "").Equals("admin", StringComparison.OrdinalIgnoreCase)
                     || GESTION_COLEGIAL.UI.Filters.SessionManager.TienePantalla(Session["pantallas"] as string, "Fichas de salud");
+    // Pestaña "Graduación": avance en los requisitos de graduación de su carrera (script 096).
+    bool verGraduacion = (Session["RoleName"] as string ?? "").Equals("admin", StringComparison.OrdinalIgnoreCase)
+                    || GESTION_COLEGIAL.UI.Filters.SessionManager.TienePantalla(Session["pantallas"] as string, "Avance de graduación")
+                    || GESTION_COLEGIAL.UI.Filters.SessionManager.TienePantalla(Session["pantallas"] as string, "Graduación de Alumnos");
 }
 
 <div class="breadcrumb-wrapper-content">
@@ -189,6 +193,10 @@
                 <li class="nav-item"><a href="#" class="nav-link af-tab" data-tab="grupos" role="tab" aria-selected="false"><i class="bi bi-trophy mr-1"></i>Grupos</a></li>
             }
             <li class="nav-item"><a href="#" class="nav-link af-tab" data-tab="documentos" role="tab" aria-selected="false"><i class="bi bi-file-earmark-text mr-1"></i>Documentos</a></li>
+            @if (verGraduacion)
+            {
+                <li class="nav-item"><a href="#" class="nav-link af-tab" data-tab="graduacion" role="tab" aria-selected="false"><i class="bi bi-mortarboard mr-1"></i>Graduación</a></li>
+            }
             <li class="nav-item"><a href="#" class="nav-link af-tab" data-tab="historial" role="tab" aria-selected="false"><i class="bi bi-clock-history mr-1"></i>Historial</a></li>
         </ul>
     </div>
@@ -391,6 +399,10 @@
         <div class="af-tab-panel" id="af-tab-content-grupos" role="tabpanel" hidden></div>
     }
     <div class="af-tab-panel" id="af-tab-content-documentos" role="tabpanel" hidden></div>
+    @if (verGraduacion)
+    {
+        <div class="af-tab-panel" id="af-tab-content-graduacion" role="tabpanel" hidden></div>
+    }
     <div class="af-tab-panel" id="af-tab-content-historial"  role="tabpanel" hidden></div>
 
 </div>

@@ -1,0 +1,161 @@
+@model GESTION_COLEGIAL.Business.Models.GraduacionAvancePaginaViewModel
+@using GESTION_COLEGIAL.UI.Models
+@{
+    ViewBag.Title = "Avance de graduación";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    var M = Model;
+    int total = M.Alumnos.Count;
+    int cumplen = M.Alumnos.Count(a => a.Estado == "completo");
+    int falta = M.Alumnos.Count(a => a.Estado == "incompleto");
+    int sinPlan = M.Alumnos.Count(a => a.Estado == "sin_plan");
+}
+@section Styles{
+    <link href="~/css/pages/requisitos-graduacion.css" rel="stylesheet" asp-append-version="true" />
+}
+
+<div class="breadcrumb-wrapper-content">
+    <nav class="breadcrumb-style-one" aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="/">Inicio</a></li>
+            <li class="breadcrumb-item">Académico</li>
+            <li class="breadcrumb-item active" aria-current="page">Avance de graduación</li>
+        </ol>
+    </nav>
+</div>
+
+<div class="d-flex flex-wrap align-items-center justify-content-between layout-top-spacing mb-4 widget encabezado-pagina">
+    <div class="mr-3">
+        <h4 class="mb-1">Avance de graduación</h4>
+        <p class="text-muted mb-0">A quién le falta qué para graduarse según el plan de su carrera.</p>
+    </div>
+    <div class="mt-2 mt-md-0">
+        @if (M.VePlanes)
+        {
+            <a class="btn btn-outline-primary mr-2" href="@Url.Action("Index", "RequisitosGraduacion")"><i class="bi bi-diagram-3 mr-1"></i>Planes</a>
+        }
+        <a class="btn btn-primary" href="@Url.Action("Index", "GraduacionAlumnos")"><i class="bi bi-mortarboard mr-1"></i>Ir a Graduación</a>
+    </div>
+</div>
+
+<form method="get" class="statbox widget box box-shadow mb-4" id="ag-filtros">
+    <div class="widget-content widget-content-area">
+        <div class="form-row align-items-end">
+            <div class="form-group col-md-4 mb-md-0">
+                <label for="ag-carrera">Carrera</label>
+                <select class="custom-select" id="ag-carrera" name="curId">
+                    <option value="">Todas las carreras</option>
+                    @foreach (var c in M.Carreras)
+                    {<option value="@c.Id" selected="@(c.Id == M.Cur_Id)">@c.Texto</option>}
+                </select>
+            </div>
+            <div class="form-group col-md-2 mb-md-0">
+                <label for="ag-grado">Grado</label>
+                <select class="custom-select" id="ag-grado" name="cunId" disabled="@(M.Cur_Id == null)">
+                    <option value="">Todos</option>
+                    @foreach (var g in M.Grados)
+                    {<option value="@g.Id" selected="@(g.Id == M.Cun_Id)">@g.Texto</option>}
+                </select>
+            </div>
+            <div class="form-group col-md-2 mb-md-0">
+                <label for="ag-seccion">Sección</label>
+                <select class="custom-select" id="ag-seccion" name="secId" disabled="@(M.Cun_Id == null)">
+                    <option value="">Todas</option>
+                    @foreach (var s in M.Secciones)
+                    {<option value="@s.Id" selected="@(s.Id == M.Sec_Id)">@s.Texto</option>}
+                </select>
+            </div>
+            <div class="form-group col-md-4 mb-0">
+                <div class="custom-control custom-checkbox">
+                    <input type="checkbox" class="custom-control-input" id="ag-todos" name="todos" value="true" checked="@(!M.SoloCandidatos)" />
+                    <label class="custom-control-label" for="ag-todos">Incluir los grados anteriores (para registrar TES o práctica antes del último año)</label>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+
+<div class="row">
+    <div class="col-xl-3 col-md-6 col-12 layout-spacing">
+        <div class="widget widget-card-four"><div class="widget-content">
+            <div class="w-content"><div class="w-info"><h6 class="value">@total</h6><p>@(M.SoloCandidatos ? "Candidatos" : "Alumnos")</p></div><div><div class="w-icon"><i class="bi bi-people"></i></div></div></div>
+            <p class="text-muted small mb-0 mt-2">@(M.SoloCandidatos ? "Activos en el último grado de su carrera" : "Activos de carreras que gradúan")</p>
+        </div></div>
+    </div>
+    <div class="col-xl-3 col-md-6 col-12 layout-spacing">
+        <div class="widget widget-card-four"><div class="widget-content">
+            <div class="w-content"><div class="w-info"><h6 class="value">@cumplen</h6><p>Cumplen los requisitos</p></div><div><div class="w-icon"><i class="bi bi-check2-circle"></i></div></div></div>
+            <p class="text-muted small mb-0 mt-2">Todos los planes de su carrera completos</p>
+        </div></div>
+    </div>
+    <div class="col-xl-3 col-md-6 col-12 layout-spacing">
+        <div class="widget widget-card-four"><div class="widget-content">
+            <div class="w-content"><div class="w-info"><h6 class="value">@falta</h6><p>Les falta algo</p></div><div><div class="w-icon"><i class="bi bi-hourglass-split"></i></div></div></div>
+            <p class="text-muted small mb-0 mt-2">No se pueden graduar hasta completarlo o ser eximidos</p>
+        </div></div>
+    </div>
+    <div class="col-xl-3 col-md-6 col-12 layout-spacing">
+        <div class="widget widget-card-four"><div class="widget-content">
+            <div class="w-content"><div class="w-info"><h6 class="value">@sinPlan</h6><p>Sin plan</p></div><div><div class="w-icon"><i class="bi bi-dash-circle"></i></div></div></div>
+            <p class="text-muted small mb-0 mt-2">Su carrera no tiene plan activo: notas y pagos</p>
+        </div></div>
+    </div>
+</div>
+
+<div class="statbox widget box box-shadow mb-4">
+    <div class="widget-header">
+        <div class="row">
+            <div class="col-12 d-flex flex-wrap align-items-center justify-content-between">
+                <h4>Alumnos</h4>
+                <div class="d-flex align-items-center mr-3 mb-2 mb-md-0">
+                    <select class="custom-select custom-select-sm mr-2 rg-filtro-estado" id="ag-estado" aria-label="Filtrar por estado">
+                        <option value="">Todos los estados</option>
+                        <option value="incompleto">Les falta algo</option>
+                        <option value="completo">Cumplen</option>
+                        <option value="sin_plan">Sin plan</option>
+                    </select>
+                    <input type="search" class="form-control form-control-sm rg-buscar" id="ag-buscar" placeholder="Buscar alumno o identidad" aria-label="Buscar alumno" />
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="widget-content widget-content-area">
+        @if (total == 0)
+        {
+            <p class="text-muted mb-0">No hay alumnos con esos filtros.</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-hover mb-0" id="ag-tabla">
+                    <thead>
+                        <tr>
+                            <th>Alumno</th>
+                            <th>Grado</th>
+                            <th>Estado</th>
+                            <th>Le falta</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var a in M.Alumnos)
+                        {
+                            var (texto, clase) = GraduacionTextos.EstadoAlumno(a.Estado);
+                            <tr data-estado="@a.Estado" data-buscar="@((a.Alumno + " " + a.Per_Identidad).ToLowerInvariant())">
+                                <td><a href="@Url.Action("Alumno", new { id = a.Alu_Id })" class="font-weight-bold">@a.Alumno</a><div class="text-muted small">@a.Per_Identidad@(M.Cur_Id == null ? " · " + a.Carrera : "")</div></td>
+                                <td class="text-nowrap">@a.Grado @a.Seccion</td>
+                                <td class="text-nowrap">
+                                    <span class="badge @clase">@texto</span>
+                                    @if (a.Requisitos > 0) {<div class="text-muted small">@a.Cumplidos de @a.Requisitos requisitos@(a.Exenciones > 0 ? $" · {a.Exenciones} eximidos" : "")</div>}
+                                </td>
+                                <td class="small rg-falta">@a.Faltantes</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts{
+    <script src="~/Content/js/pages/avance-graduacion.js" asp-append-version="true"></script>
+}

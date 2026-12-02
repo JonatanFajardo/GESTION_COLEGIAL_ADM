@@ -329,6 +329,8 @@
                         @if (tiene("Calendario escolar") || esAdmin) { <li>@Html.ActionLink("Calendario escolar", "Index", "CalendarioEscolar")</li> }
                         @if (tiene("KPIs Académicos") || tiene("Rendimiento por Sección")) { <li>@Html.ActionLink("Analítica académica", "Index", "KPIsAcademicos")</li> }
                         @if (tiene("Graduación de Alumnos") || esAdmin) { <li>@Html.ActionLink("Graduación", "Index", "GraduacionAlumnos")</li> }
+                        @if (tiene("Planes de graduación") || esAdmin) { <li>@Html.ActionLink("Planes de graduación", "Index", "RequisitosGraduacion")</li> }
+                        @if (tiene("Avance de graduación") || esAdmin) { <li>@Html.ActionLink("Avance de graduación", "Index", "AvanceGraduacion")</li> }
                         @if (tiene("Centro de anuncios"))              { <li>@Html.ActionLink("Comunicados",   "Index", "CentroAnuncios")</li> }
                         @if (tiene("Casos de disciplina") || esAdmin)  { <li>@Html.ActionLink("Disciplina",    "Index", "Disciplina")</li> }
                         @if (tiene("Planes de apoyo") || esAdmin)      { <li>@Html.ActionLink("Planes de apoyo", "Index", "PlanesApoyo")</li> }

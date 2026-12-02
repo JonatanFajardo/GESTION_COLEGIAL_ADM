@@ -1,0 +1,66 @@
+@model List<GESTION_COLEGIAL.Business.Models.GraduacionOpcionViewModel>
+@* Ventana para crear o cambiar un plan (sin padre) o una etapa (con padre). *@
+<div class="modal fade" id="modal-plan" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog modal-lg" role="document">
+        <form class="modal-content" id="form-plan" novalidate>
+            <div class="modal-header">
+                <h5 class="modal-title" id="modal-plan-titulo">Nuevo plan</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" name="Id" value="0" />
+                <input type="hidden" name="PadreId" value="" />
+                <div class="form-row">
+                    <div class="form-group col-md-7">
+                        <label for="plan-nombre">Nombre</label>
+                        <input type="text" class="form-control" id="plan-nombre" name="Nombre" maxlength="100" required placeholder="BTP Contaduría y Finanzas" />
+                    </div>
+                    <div class="form-group col-md-5 rg-solo-plan">
+                        <label for="plan-carrera">Carrera</label>
+                        <select class="custom-select" id="plan-carrera" name="Cur_Id">
+                            <option value="">Todas las carreras (plan general)</option>
+                            @foreach (var c in Model)
+                            {<option value="@c.Id">@c.Texto</option>}
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="plan-descripcion">Qué es <span class="text-muted">(opcional)</span></label>
+                    <input type="text" class="form-control" id="plan-descripcion" name="Descripcion" maxlength="1000" />
+                </div>
+                <div class="form-row">
+                    <div class="form-group col-md-6">
+                        <label for="plan-operador">Cómo se cuenta</label>
+                        <select class="custom-select" id="plan-operador" name="Operador">
+                            <option value="todos">Todos los requisitos y etapas</option>
+                            <option value="alguno">Al menos uno</option>
+                            <option value="al_menos">Al menos una cantidad</option>
+                            <option value="al_menos_creditos">Al menos una cantidad de créditos</option>
+                        </select>
+                        <small class="form-text text-muted">Solo cuentan los requisitos obligatorios y las etapas activas.</small>
+                    </div>
+                    <div class="form-group col-md-3 rg-cantidad" hidden>
+                        <label for="plan-cantidad">¿Cuántos?</label>
+                        <input type="number" class="form-control" id="plan-cantidad" name="Cantidad" min="1" max="1000" step="1" />
+                    </div>
+                    <div class="form-group col-md-3 rg-creditos" hidden>
+                        <label for="plan-creditos">Créditos</label>
+                        <input type="number" class="form-control" id="plan-creditos" name="CreditosRequeridos" min="1" max="1000" step="1" />
+                    </div>
+                </div>
+                <div class="custom-control custom-checkbox mb-2 rg-usa-creditos">
+                    <input type="checkbox" class="custom-control-input" id="plan-usa-creditos" name="UsaCreditos" value="true" />
+                    <label class="custom-control-label" for="plan-usa-creditos">Además, pedir un mínimo de créditos</label>
+                </div>
+                <div class="custom-control custom-checkbox rg-solo-etapa" hidden>
+                    <input type="checkbox" class="custom-control-input" id="plan-negado" name="EsNegado" value="true" />
+                    <label class="custom-control-label" for="plan-negado">El alumno NO debe completar esta etapa (negación)</label>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn" data-dismiss="modal">Cancelar</button>
+                <button type="submit" class="btn btn-primary">Guardar</button>
+            </div>
+        </form>
+    </div>
+</div>

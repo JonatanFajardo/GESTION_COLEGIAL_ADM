@@ -1,0 +1,40 @@
+@model GESTION_COLEGIAL.Business.Models.GraduacionAlumnoPaginaViewModel
+@using GESTION_COLEGIAL.UI.Models
+@* Pestaña "Graduación" de la ficha del alumno: su avance en los planes de su carrera (solo lectura). *@
+<link href="~/css/pages/requisitos-graduacion.css" rel="stylesheet" asp-append-version="true" />
+<div class="statbox widget box box-shadow mb-4">
+    <div class="widget-header">
+        <div class="row">
+            <div class="col-12 d-flex flex-wrap align-items-center justify-content-between">
+                <h4>Requisitos de graduación</h4>
+                @if (Model?.Alumno?.CarreraGradua == true)
+                {
+                    <a class="btn btn-sm btn-outline-primary mr-3" href="@Url.Action("Alumno", "AvanceGraduacion", new { id = Model.Alumno.Alu_Id })">Abrir avance completo</a>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="widget-content widget-content-area">
+        @if (Model?.Alumno == null)
+        {
+            <p class="text-muted mb-0">No se pudo cargar el avance de graduación.</p>
+        }
+        else if (!Model.Alumno.CarreraGradua)
+        {
+            <p class="text-muted mb-0">Su carrera no termina en un grado de graduación: los planes de graduación no le aplican.</p>
+        }
+        else
+        {
+            var (texto, clase) = GraduacionTextos.EstadoAlumno(Model.Alumno.Estado);
+            <p class="mb-3">
+                <span class="badge @clase">@texto</span>
+                <span class="text-muted small ml-1">@(Model.Alumno.EsCandidato ? "Candidato a graduarse este año." : "Todavía no cursa el último grado de su carrera.")</span>
+            </p>
+            @if (Model.Alumno.Estado == "incompleto" && !string.IsNullOrEmpty(Model.Alumno.Faltantes))
+            {
+                <div class="alert alert-light-warning mb-3"><strong>Le falta:</strong> @Model.Alumno.Faltantes</div>
+            }
+            <partial name="_GraduacionLineas" model="new GraduacionLineasParcial { AluId = Model.Alumno.Alu_Id, Lineas = Model.Lineas }" />
+        }
+    </div>
+</div>

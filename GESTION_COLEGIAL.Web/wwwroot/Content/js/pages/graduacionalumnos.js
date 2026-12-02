@@ -99,7 +99,6 @@ var GraduacionAlumnos = (function () {
                     }
                 },
                 { data: 'NombreCompleto' },
-                { data: 'Niv_Descripcion' },
                 { data: 'Cur_Descripcion' },
                 { data: 'Sec_Descripcion' },
                 {
@@ -113,6 +112,16 @@ var GraduacionAlumnos = (function () {
                         return row.DeudaOk
                             ? '<span class="badge badge-success">L. ' + txt + '</span>'
                             : '<span class="badge badge-warning">L. ' + txt + '</span>';
+                    }
+                },
+                {
+                    // Requisitos de graduación de la carrera (planes de graduación).
+                    data: 'RequisitosEstado', defaultContent: '',
+                    render: function (v, type, row) {
+                        var url = '/AvanceGraduacion/Alumno/' + row.Alu_Id;
+                        if (v === 'completo') return '<a class="badge badge-success" href="' + url + '">Cumple</a>';
+                        if (v === 'incompleto') return '<a class="badge badge-warning" href="' + url + '">Le falta</a>';
+                        return '<span class="badge badge-secondary">Sin plan</span>';
                     }
                 },
                 {
