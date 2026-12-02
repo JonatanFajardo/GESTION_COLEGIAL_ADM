@@ -1,0 +1,24 @@
+@model GESTION_COLEGIAL.Business.Models.BibliotecaPaginaViewModel
+@* Atajos entre las pantallas de la biblioteca (solo las que la persona puede abrir). *@
+@{
+    var M = Model;
+    var paginas = new List<(string Clave, string Texto, string Icono, string Accion, bool Ver)>
+    {
+        ("catalogo", "Catálogo", "bi-book", "Index", M.PuedeVerCatalogo),
+        ("mostrador", "Mostrador", "bi-upc-scan", "Mostrador", M.PuedeMostrador),
+        ("reservas", "Cola de reservas", "bi-list-ol", "Reservas", M.PuedeMostrador),
+        ("reglas", "Reglas de préstamo", "bi-sliders", "Reglas", M.PuedeAdministrar)
+    };
+}
+@if (paginas.Count(p => p.Ver) > 1)
+{
+    <nav class="mb-4" aria-label="Pantallas de la biblioteca">
+        @foreach (var p in paginas.Where(p => p.Ver))
+        {
+            <a class="btn btn-sm btn-rounded @(p.Clave == M.Seccion ? "btn-primary" : "btn-outline-primary") mr-2 mb-2"
+               href="@Url.Action(p.Accion, "Biblioteca")" aria-current="@(p.Clave == M.Seccion ? "page" : null)">
+                <i class="bi @p.Icono mr-1" aria-hidden="true"></i>@p.Texto
+            </a>
+        }
+    </nav>
+}

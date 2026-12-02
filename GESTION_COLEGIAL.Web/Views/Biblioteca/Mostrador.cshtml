@@ -1,0 +1,217 @@
+@model GESTION_COLEGIAL.Business.Models.BibliotecaPaginaViewModel
+@{
+    ViewBag.Title = "Mostrador de la biblioteca";
+    var M = Model;
+    var R = M.Reglas;
+    string usuario = Session["Username"] as string ?? "anonimo";
+}
+
+@section Styles{
+    <link href="~/css/pages/biblioteca.css" rel="stylesheet" asp-append-version="true" />
+}
+
+<div class="breadcrumb-wrapper-content">
+    <nav class="breadcrumb-style-one" aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="/">Inicio</a></li>
+            <li class="breadcrumb-item">Biblioteca</li>
+            <li class="breadcrumb-item active" aria-current="page">Mostrador</li>
+        </ol>
+    </nav>
+</div>
+
+<div class="d-flex flex-wrap align-items-center justify-content-between layout-top-spacing mb-4 widget encabezado-pagina">
+    <div class="mr-3">
+        <h4 class="mb-1">Mostrador de préstamos</h4>
+        <p class="text-muted mb-0">
+            Alumnos @R.Brg_DiasAlumno días · empleados @R.Brg_DiasEmpleado días ·
+            @(R.Brg_MultaDia > 0 ? $"multa L {R.Brg_MultaDia:N2} por día (alumnos)" : "sin multa por atraso").
+        </p>
+    </div>
+    <div class="mt-2 mt-md-0">
+        <button type="button" class="btn btn-primary" id="bib-prestar-seccion"><i class="bi bi-people mr-1" aria-hidden="true"></i> Prestar libros de texto a una sección</button>
+    </div>
+</div>
+
+<partial name="_Nav" model="M" />
+<partial name="_Indicadores" model="M" />
+
+<div id="bib-app" data-pagina="mostrador" data-administra="@(M.PuedeAdministrar ? "1" : "0")">
+
+    <section class="statbox widget box box-shadow mb-4" aria-labelledby="bib-escanear-titulo">
+        <div class="widget-header">
+            <div class="row"><div class="col-12"><h4 id="bib-escanear-titulo">Escanear un ejemplar</h4></div></div>
+        </div>
+        <div class="widget-content widget-content-area">
+            <form id="bib-form-escanear" class="form-row align-items-end" novalidate>
+                <div class="form-group col-md-6 col-lg-4 mb-2">
+                    <label for="bib-codigo">Código del ejemplar</label>
+                    <input type="text" class="form-control bib-codigo" id="bib-codigo" maxlength="60" autocomplete="off" autofocus placeholder="Escanee o escriba el código" />
+                </div>
+                <div class="form-group col-auto mb-2">
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-search mr-1" aria-hidden="true"></i> Buscar</button>
+                    <button type="button" class="btn btn-link d-none" id="bib-limpiar">Limpiar</button>
+                </div>
+            </form>
+            <div id="bib-escaneado" class="mt-3" aria-live="polite"></div>
+        </div>
+    </section>
+
+    <ul class="nav nav-tabs mb-4" role="tablist">
+        <li class="nav-item">
+            <a class="nav-link active" id="bib-tab-prestados" data-toggle="tab" href="#bib-prestados" role="tab" aria-controls="bib-prestados" aria-selected="true">
+                <i class="bi bi-box-arrow-up-right mr-1" aria-hidden="true"></i> Prestados ahora
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" id="bib-tab-multas" data-toggle="tab" href="#bib-multas" role="tab" aria-controls="bib-multas" aria-selected="false">
+                <i class="bi bi-cash-coin mr-1" aria-hidden="true"></i> Multas
+                @if (M.Resumen.MultasPendientes > 0) { <span class="badge badge-warning ml-1">@M.Resumen.MultasPendientes</span> }
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" id="bib-tab-devueltos" data-toggle="tab" href="#bib-devueltos" role="tab" aria-controls="bib-devueltos" aria-selected="false">
+                <i class="bi bi-box-arrow-in-down-left mr-1" aria-hidden="true"></i> Devueltos (30 días)
+            </a>
+        </li>
+    </ul>
+
+    <div class="tab-content">
+        <div class="tab-pane fade show active" id="bib-prestados" role="tabpanel" aria-labelledby="bib-tab-prestados">
+            <section class="statbox widget box box-shadow mb-4" aria-label="Prestados ahora">
+                <div class="widget-content widget-content-area">
+                    <div class="custom-control custom-checkbox mb-3">
+                        <input type="checkbox" class="custom-control-input" id="bib-solo-atrasados" />
+                        <label class="custom-control-label" for="bib-solo-atrasados">Solo los atrasados</label>
+                    </div>
+                    <div id="bib-tabla-prestados" data-usuario="@usuario"></div>
+                </div>
+            </section>
+        </div>
+        <div class="tab-pane fade" id="bib-multas" role="tabpanel" aria-labelledby="bib-tab-multas">
+            <section class="statbox widget box box-shadow mb-4" aria-label="Multas">
+                <div class="widget-content widget-content-area">
+                    <p class="text-muted">
+                        Al devolver con atraso, el alumno queda con una multa. Cárguela a su estado de cuenta (concepto «Multa de biblioteca», se paga en caja)
+                        o condónela con un motivo. A los empleados no se les cobra multa.
+                    </p>
+                    <div id="bib-tabla-multas" data-usuario="@usuario"></div>
+                </div>
+            </section>
+        </div>
+        <div class="tab-pane fade" id="bib-devueltos" role="tabpanel" aria-labelledby="bib-tab-devueltos">
+            <section class="statbox widget box box-shadow mb-4" aria-label="Devueltos">
+                <div class="widget-content widget-content-area">
+                    <div id="bib-tabla-devueltos" data-usuario="@usuario"></div>
+                </div>
+            </section>
+        </div>
+    </div>
+</div>
+
+@* ───────── Recibir un ejemplar (y decidir la multa) ───────── *@
+<div class="modal fade" id="bib-modal-devolver" tabindex="-1" role="dialog" aria-labelledby="bib-devolver-titulo" aria-hidden="true">
+    <div class="modal-dialog modal-lg" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="bib-devolver-titulo">Recibir ejemplar</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button>
+            </div>
+            <div class="modal-body">
+                <div id="bib-devolver-paso1">
+                    <p id="bib-devolver-datos" class="mb-3"></p>
+                    <div class="form-group mb-0">
+                        <label for="bib-devolver-estado">¿Cómo vuelve el ejemplar?</label>
+                        <select class="custom-select" id="bib-devolver-estado">
+                            <option value="bien">En buen estado</option>
+                            <option value="danado">Dañado (pasa a reparación)</option>
+                            <option value="perdido">No vuelve: se perdió</option>
+                        </select>
+                    </div>
+                </div>
+                <div id="bib-devolver-paso2" class="d-none">
+                    <div class="alert alert-light-warning" id="bib-devolver-multa"></div>
+                    <div class="form-group">
+                        <label for="bib-devolver-motivo">Motivo para condonar <span class="text-muted">(solo si la condona)</span></label>
+                        <textarea class="form-control" id="bib-devolver-motivo" rows="2" maxlength="300"></textarea>
+                        <div class="invalid-feedback">Escriba el motivo por el que se condona la multa.</div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer" id="bib-devolver-pie1">
+                <button type="button" class="btn" data-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-primary" id="bib-devolver-confirmar"><i class="bi bi-box-arrow-in-down-left mr-1" aria-hidden="true"></i> Recibir</button>
+            </div>
+            <div class="modal-footer d-none" id="bib-devolver-pie2">
+                <button type="button" class="btn mr-auto" data-dismiss="modal">Decidir después</button>
+                <button type="button" class="btn btn-outline-secondary" id="bib-devolver-condonar">Condonar</button>
+                <button type="button" class="btn btn-success" id="bib-devolver-cargar"><i class="bi bi-wallet2 mr-1" aria-hidden="true"></i> Cargar a su cuenta</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@* ───────── Condonar una multa ───────── *@
+<div class="modal fade" id="bib-modal-condonar" tabindex="-1" role="dialog" aria-labelledby="bib-condonar-titulo" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <form class="modal-content" id="bib-form-condonar" novalidate>
+            <div class="modal-header">
+                <h5 class="modal-title" id="bib-condonar-titulo">Condonar multa</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button>
+            </div>
+            <div class="modal-body">
+                <p id="bib-condonar-datos"></p>
+                <div class="form-group mb-0">
+                    <label for="bib-condonar-motivo">Motivo <span class="text-danger">*</span></label>
+                    <textarea class="form-control" id="bib-condonar-motivo" rows="3" maxlength="300" required></textarea>
+                    <div class="invalid-feedback">Escriba el motivo por el que se condona la multa.</div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn" data-dismiss="modal">Cancelar</button>
+                <button type="submit" class="btn btn-primary">Condonar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@* ───────── Prestar un libro de texto a toda una sección ───────── *@
+<div class="modal fade" id="bib-modal-seccion" tabindex="-1" role="dialog" aria-labelledby="bib-seccion-titulo" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <form class="modal-content" id="bib-form-seccion" novalidate>
+            <div class="modal-header">
+                <h5 class="modal-title" id="bib-seccion-titulo">Prestar libros de texto a una sección</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button>
+            </div>
+            <div class="modal-body">
+                <p class="text-muted">Le da un ejemplar a cada alumno activo de la sección, hasta el fin del año escolar@(R.FinAnioEscolar.HasValue ? " (" + R.FinAnioEscolar.Value.ToString("dd/MM/yyyy") + ")" : ""). Sale el juego completo o no sale ninguno.</p>
+                <div class="form-group">
+                    <label for="bib-s-nivel">Nivel</label>
+                    <select class="custom-select" id="bib-s-nivel"><option value="">Elija el nivel</option></select>
+                </div>
+                <div class="form-group">
+                    <label for="bib-s-grado">Grado</label>
+                    <select class="custom-select" id="bib-s-grado" disabled><option value="">Elija primero el nivel</option></select>
+                </div>
+                <div class="form-group">
+                    <label for="bib-s-seccion">Sección</label>
+                    <select class="custom-select" id="bib-s-seccion" disabled><option value="">Elija primero el grado</option></select>
+                </div>
+                <div class="form-group">
+                    <label for="bib-s-titulo">Libro de texto</label>
+                    <select class="custom-select" id="bib-s-titulo"><option value="">Elija el libro</option></select>
+                </div>
+                <div id="bib-s-previa" class="alert alert-light-info mb-0 d-none" aria-live="polite"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn" data-dismiss="modal">Cancelar</button>
+                <button type="submit" class="btn btn-primary" id="bib-s-confirmar" disabled>Prestar a la sección</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts{
+    <partial name="_GcTabla" />
+    <script src="~/Content/js/pages/biblioteca.js" asp-append-version="true"></script>
+}

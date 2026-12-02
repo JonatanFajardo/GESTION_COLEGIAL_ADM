@@ -1,0 +1,32 @@
+@model GESTION_COLEGIAL.Business.Models.BibliotecaPaginaViewModel
+@* Indicadores de la biblioteca (paleta KPI: indigo, esmeralda, ámbar, cian). *@
+@{
+    var R = Model.Resumen;
+    var tarjetas = new[]
+    {
+        (Valor: R.EnEstante.ToString("N0"), Texto: "En el estante", Ayuda: $"{R.Ejemplares:N0} ejemplares de {R.Titulos:N0} títulos", Icono: "bi-book", Clase: "bib-kpi-indigo"),
+        (Valor: R.Prestados.ToString("N0"), Texto: "Prestados", Ayuda: R.Atrasados > 0 ? $"{R.Atrasados:N0} atrasado(s)" : "Ninguno atrasado", Icono: "bi-box-arrow-up-right", Clase: "bib-kpi-esmeralda"),
+        (Valor: (R.Apartados + R.EnEspera).ToString("N0"), Texto: "Reservas abiertas", Ayuda: $"{R.Apartados:N0} apartado(s) para retirar · {R.EnEspera:N0} en espera", Icono: "bi-list-ol", Clase: "bib-kpi-ambar"),
+        (Valor: "L " + R.MontoMultasPendientes.ToString("N2"), Texto: "Multas sin decidir", Ayuda: $"{R.MultasPendientes:N0} multa(s) por cargar o condonar", Icono: "bi-cash-coin", Clase: "bib-kpi-cian")
+    };
+}
+<div class="row">
+    @for (int i = 0; i < tarjetas.Length; i++)
+    {
+        var t = tarjetas[i];
+        <div class="col-xl-3 col-md-6 col-12 layout-spacing">
+            <div class="widget widget-card-four bib-kpi @t.Clase">
+                <div class="widget-content">
+                    <div class="w-content">
+                        <div class="w-info">
+                            <h6 class="value" id="bib-kpi-valor-@i">@t.Valor</h6>
+                            <p>@t.Texto</p>
+                        </div>
+                        <div><div class="w-icon"><i class="bi @t.Icono" aria-hidden="true"></i></div></div>
+                    </div>
+                    <p class="text-muted small mb-0 mt-2" id="bib-kpi-ayuda-@i">@t.Ayuda</p>
+                </div>
+            </div>
+        </div>
+    }
+</div>

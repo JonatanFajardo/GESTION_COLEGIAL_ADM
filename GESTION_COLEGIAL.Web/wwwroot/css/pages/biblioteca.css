@@ -1,0 +1,38 @@
+/* Biblioteca — solo lo que CORK no trae: color de los íconos de los indicadores (paleta aprobada),
+   la ficha del ejemplar escaneado y la lista de personas encontradas en el mostrador.
+   Colores explícitos en cada capa para el contraste en tema claro, azul y oscuro. */
+
+.bib-kpi .w-icon { justify-content: center; }
+.bib-kpi-indigo .w-icon,
+html.gc-theme-blue .bib-kpi-indigo .w-icon    { color: #4f46e5; background: #eef2ff; }
+.bib-kpi-ambar .w-icon,
+html.gc-theme-blue .bib-kpi-ambar .w-icon     { color: #b45309; background: #fef3c7; }
+.bib-kpi-cian .w-icon,
+html.gc-theme-blue .bib-kpi-cian .w-icon      { color: #0e7490; background: #cffafe; }
+.bib-kpi-esmeralda .w-icon,
+html.gc-theme-blue .bib-kpi-esmeralda .w-icon { color: #047857; background: #d1fae5; }
+html.gc-dark .bib-kpi-indigo .w-icon    { color: #a5b4fc; background: rgba(79, 70, 229, 0.22); }
+html.gc-dark .bib-kpi-ambar .w-icon     { color: #fcd34d; background: rgba(245, 158, 11, 0.22); }
+html.gc-dark .bib-kpi-cian .w-icon      { color: #67e8f9; background: rgba(6, 182, 212, 0.22); }
+html.gc-dark .bib-kpi-esmeralda .w-icon { color: #6ee7b7; background: rgba(16, 185, 129, 0.22); }
+
+/* Código del ejemplar (lo que se escanea) */
+.bib-codigo { font-family: SFMono-Regular, Menlo, Consolas, monospace; font-size: .85rem; color: #3b3f5c; }
+html.gc-dark .bib-codigo { color: #bfc9d4; }
+
+/* Ficha del ejemplar escaneado */
+.bib-ficha { border: 1px solid #e0e6ed; border-radius: 6px; padding: 1rem 1.25rem; background: #fafbfc; }
+.bib-ficha h5 { color: #0e1726; margin-bottom: .25rem; }
+html.gc-dark .bib-ficha { border-color: #1b2e4b; background: #0e1726; }
+html.gc-dark .bib-ficha h5 { color: #e0e6ed; }
+
+/* Personas encontradas al buscar a quién prestar o reservar */
+.bib-lectores { max-height: 320px; overflow-y: auto; }
+.bib-lectores .list-group-item { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+.bib-lectores .bib-lector-nombre { color: #0e1726; font-weight: 600; }
+html.gc-dark .bib-lectores .list-group-item { background: #0e1726; border-color: #1b2e4b; }
+html.gc-dark .bib-lectores .bib-lector-nombre { color: #e0e6ed; }
+
+/* Celdas de GcTabla con dos líneas (título y autor, persona y sección) */
+.tabulator .tabulator-cell.bib-celda-varias { white-space: normal; line-height: 1.35; flex-direction: column; align-items: flex-start !important; justify-content: center; }
+.tabulator .tabulator-cell.bib-celda-varias > div { display: block; white-space: normal; }

@@ -1,0 +1,16 @@
+@model GESTION_COLEGIAL.UI.Models.PortalPaginaViewModel
+@* Portal de padres · Biblioteca: lo que el hijo tiene prestado, atrasos, multas y reservas.
+   La API solo devuelve datos si el alumno es hijo del encargado de la cuenta. *@
+@{
+    var movimientos = ViewData["Biblioteca"] as List<GESTION_COLEGIAL.Business.Models.BibliotecaMovimientoViewModel>
+                      ?? new List<GESTION_COLEGIAL.Business.Models.BibliotecaMovimientoViewModel>();
+    int atrasados = movimientos.Count(m => m.Tipo == "prestamo" && m.DiasAtraso > 0);
+}
+@if (atrasados > 0)
+{
+    <div class="alert alert-light-danger mb-3" role="status">
+        <i class="bi bi-exclamation-triangle mr-1" aria-hidden="true"></i>
+        Tiene @atrasados libro(s) atrasado(s). Por favor devuélvalo(s) en la biblioteca lo antes posible: cada día de atraso puede tener multa.
+    </div>
+}
+<partial name="~/Views/Biblioteca/_Movimientos.cshtml" model="movimientos" />

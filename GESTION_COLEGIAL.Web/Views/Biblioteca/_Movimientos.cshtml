@@ -1,0 +1,127 @@
+@model List<GESTION_COLEGIAL.Business.Models.BibliotecaMovimientoViewModel>
+@* Préstamos, reservas y devoluciones de un alumno. Lo usan la ficha del alumno y el portal de padres. *@
+@{
+    var prestados = Model.Where(m => m.Tipo == "prestamo").ToList();
+    var reservas = Model.Where(m => m.Tipo == "reserva").ToList();
+    var devueltos = Model.Where(m => m.Tipo == "devuelto").ToList();
+    string F(DateTime? d) => d.HasValue ? d.Value.ToString("dd/MM/yyyy") : "—";
+}
+
+<section class="statbox widget box box-shadow mb-4" aria-labelledby="bib-mov-prestados">
+    <div class="widget-header">
+        <div class="row"><div class="col-12"><h4 id="bib-mov-prestados">Libros prestados ahora</h4></div></div>
+    </div>
+    <div class="widget-content widget-content-area">
+        @if (prestados.Count == 0)
+        {
+            <p class="text-muted mb-0">No tiene libros prestados.</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead><tr><th>Libro</th><th>Ejemplar</th><th>Prestado</th><th>Devolver a más tardar</th><th>Estado</th></tr></thead>
+                    <tbody>
+                        @foreach (var m in prestados)
+                        {
+                            <tr>
+                                <td>@m.Titulo @if (m.TipoTitulo == "texto") { <span class="badge outline-badge-info ml-1">Texto</span> }</td>
+                                <td class="text-nowrap">@m.Codigo</td>
+                                <td class="text-nowrap">@F(m.Fecha)</td>
+                                <td class="text-nowrap">@F(m.FechaLimite)</td>
+                                <td>
+                                    @if (m.DiasAtraso > 0)
+                                    {
+                                        <span class="badge badge-danger">Atrasado @m.DiasAtraso día(s)</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge badge-success">A tiempo</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</section>
+
+<section class="statbox widget box box-shadow mb-4" aria-labelledby="bib-mov-reservas">
+    <div class="widget-header">
+        <div class="row"><div class="col-12"><h4 id="bib-mov-reservas">Reservas</h4></div></div>
+    </div>
+    <div class="widget-content widget-content-area">
+        @if (reservas.Count == 0)
+        {
+            <p class="text-muted mb-0">No tiene libros reservados.</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead><tr><th>Libro</th><th>Desde</th><th>Estado</th></tr></thead>
+                    <tbody>
+                        @foreach (var r in reservas)
+                        {
+                            <tr>
+                                <td>@r.Titulo</td>
+                                <td class="text-nowrap">@F(r.Fecha)</td>
+                                <td>
+                                    @if (r.EstadoReserva == "apartado")
+                                    {
+                                        <span class="badge badge-success">Listo para retirar hasta el @F(r.FechaLimite)</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge badge-warning">En espera · lugar @r.Posicion en la cola</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</section>
+
+@if (devueltos.Count > 0)
+{
+    <section class="statbox widget box box-shadow mb-4" aria-labelledby="bib-mov-devueltos">
+        <div class="widget-header">
+            <div class="row"><div class="col-12"><h4 id="bib-mov-devueltos">Devueltos últimamente</h4></div></div>
+        </div>
+        <div class="widget-content widget-content-area">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead><tr><th>Libro</th><th>Devuelto</th><th>Atraso</th><th>Multa</th></tr></thead>
+                    <tbody>
+                        @foreach (var m in devueltos)
+                        {
+                            <tr>
+                                <td>@m.Titulo</td>
+                                <td class="text-nowrap">@F(m.FechaDevolucion)</td>
+                                <td>@(m.DiasAtraso > 0 ? m.DiasAtraso + " día(s)" : "A tiempo")</td>
+                                <td class="text-nowrap">
+                                    @if (m.Multa > 0)
+                                    {
+                                        <span>L @m.Multa.ToString("N2")</span>
+                                        <span class="badge @(m.MultaEstado == "condonada" ? "outline-badge-secondary" : m.MultaEstado == "cargada" ? "outline-badge-info" : "outline-badge-warning") ml-1">
+                                            @(m.MultaEstado == "condonada" ? "Condonada" : m.MultaEstado == "cargada" ? "En estado de cuenta" : "Pendiente")
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">—</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+}

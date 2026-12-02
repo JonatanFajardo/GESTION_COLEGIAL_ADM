@@ -32,6 +32,10 @@
     bool verGraduacion = (Session["RoleName"] as string ?? "").Equals("admin", StringComparison.OrdinalIgnoreCase)
                     || GESTION_COLEGIAL.UI.Filters.SessionManager.TienePantalla(Session["pantallas"] as string, "Avance de graduación")
                     || GESTION_COLEGIAL.UI.Filters.SessionManager.TienePantalla(Session["pantallas"] as string, "Graduación de Alumnos");
+    // Pestaña "Biblioteca": con permiso al catálogo o al mostrador de la biblioteca.
+    bool verBiblioteca = (Session["RoleName"] as string ?? "").Equals("admin", StringComparison.OrdinalIgnoreCase)
+                    || GESTION_COLEGIAL.UI.Filters.SessionManager.TienePantalla(Session["pantallas"] as string, "Catálogo de biblioteca")
+                    || GESTION_COLEGIAL.UI.Filters.SessionManager.TienePantalla(Session["pantallas"] as string, "Mostrador de biblioteca");
 }
 
 <div class="breadcrumb-wrapper-content">
@@ -191,6 +195,10 @@
             @if (verGrupos)
             {
                 <li class="nav-item"><a href="#" class="nav-link af-tab" data-tab="grupos" role="tab" aria-selected="false"><i class="bi bi-trophy mr-1"></i>Grupos</a></li>
+            }
+            @if (verBiblioteca)
+            {
+                <li class="nav-item"><a href="#" class="nav-link af-tab" data-tab="biblioteca" role="tab" aria-selected="false"><i class="bi bi-book-half mr-1"></i>Biblioteca</a></li>
             }
             <li class="nav-item"><a href="#" class="nav-link af-tab" data-tab="documentos" role="tab" aria-selected="false"><i class="bi bi-file-earmark-text mr-1"></i>Documentos</a></li>
             @if (verGraduacion)
@@ -397,6 +405,10 @@
     @if (verGrupos)
     {
         <div class="af-tab-panel" id="af-tab-content-grupos" role="tabpanel" hidden></div>
+    }
+    @if (verBiblioteca)
+    {
+        <div class="af-tab-panel" id="af-tab-content-biblioteca" role="tabpanel" hidden></div>
     }
     <div class="af-tab-panel" id="af-tab-content-documentos" role="tabpanel" hidden></div>
     @if (verGraduacion)

@@ -196,6 +196,31 @@ namespace GESTION_COLEGIAL.UI.Models
                                      + (c.EmpIdAlcance.HasValue ? $"&empId={c.EmpIdAlcance.Value}" : ""))
             },
 
+            new ReporteDefinicion
+            {
+                Clave = "biblioteca-atrasados", Area = Academico, Icono = "bi bi-book-half",
+                Titulo = "Biblioteca: préstamos atrasados",
+                Descripcion = "Libros que ya debían volver: quién los tiene, desde cuándo, cuántos días de atraso y la multa que llevan a hoy (solo alumnos).",
+                Origen = "Mostrador de la biblioteca", Pantallas = new[] { "Mostrador de biblioteca", "Catálogo de biblioteca", "Administrar biblioteca" },
+                Columnas = { C("Titulo", "Libro"), C("Codigo", "Ejemplar"), C("Lector", "Quién lo tiene"), C("TipoLector", "Tipo"),
+                             C("Detalle", "Sección o cargo"), C("FechaPrestamo", "Prestado", "fecha"), C("FechaVence", "Debía volver", "fecha"),
+                             C("DiasAtraso", "Días de atraso", "entero"), C("MultaAlDia", "Multa a hoy", "dinero", true) },
+                Agrupar = { "TipoLector" },
+                Ejecutar = c => Api.FilasAsync("Biblioteca/ReporteAtrasadosAsync")
+            },
+            new ReporteDefinicion
+            {
+                Clave = "biblioteca-mas-prestados", Area = Academico, Icono = "bi bi-bookmark-star",
+                Titulo = "Biblioteca: libros más prestados",
+                Descripcion = "Los títulos que más se prestaron en un rango de fechas, cuántas personas distintas los leyeron y cuántos ejemplares hay.",
+                Origen = "Catálogo de la biblioteca", Pantallas = new[] { "Catálogo de biblioteca", "Mostrador de biblioteca", "Administrar biblioteca" },
+                Parametros = { Desde("hace30"), Hasta() },
+                Columnas = { C("Titulo", "Libro"), C("Autores", "Autor(es)"), C("Tipo", "Tipo"), C("Materia", "Materia o categoría"),
+                             C("Prestamos", "Préstamos", "entero", true), C("Lectores", "Lectores distintos", "entero"), C("Ejemplares", "Ejemplares", "entero") },
+                Agrupar = { "Tipo" },
+                Ejecutar = c => Api.FilasAsync($"Biblioteca/ReporteMasPrestadosAsync?desde={c.Iso("desde")}&hasta={c.Iso("hasta")}")
+            },
+
             // ───────────────────────────── Finanzas ─────────────────────────────
             new ReporteDefinicion
             {

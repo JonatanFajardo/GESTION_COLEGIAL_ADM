@@ -1,0 +1,108 @@
+@model GESTION_COLEGIAL.Business.Models.BibliotecaPaginaViewModel
+@{
+    ViewBag.Title = "Reglas de préstamo";
+    var M = Model;
+    var R = M.Reglas;
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+}
+
+@section Styles{
+    <link href="~/css/pages/biblioteca.css" rel="stylesheet" asp-append-version="true" />
+}
+
+<div class="breadcrumb-wrapper-content">
+    <nav class="breadcrumb-style-one" aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="/">Inicio</a></li>
+            <li class="breadcrumb-item">Biblioteca</li>
+            <li class="breadcrumb-item active" aria-current="page">Reglas de préstamo</li>
+        </ol>
+    </nav>
+</div>
+
+<div class="d-flex flex-wrap align-items-center justify-content-between layout-top-spacing mb-4 widget encabezado-pagina">
+    <div class="mr-3">
+        <h4 class="mb-1">Reglas de préstamo</h4>
+        <p class="text-muted mb-0">
+            Cuánto tiempo se presta, cuántas veces se renueva, cuántos libros a la vez y cuánto cuesta cada día de atraso.
+            @if (R.Brg_FechaModifica.HasValue)
+            {
+                <span>Último cambio: @R.Brg_FechaModifica.Value.ToString("dd/MM/yyyy")@(string.IsNullOrEmpty(R.ModificadoPor) ? "" : " por " + R.ModificadoPor).</span>
+            }
+        </p>
+    </div>
+</div>
+
+<partial name="_Nav" model="M" />
+
+<div id="bib-app" data-pagina="reglas">
+    <form id="bib-form-reglas" novalidate>
+        <div class="row">
+            <div class="col-lg-6">
+                <section class="statbox widget box box-shadow mb-4" aria-labelledby="bib-r-lectores">
+                    <div class="widget-header"><div class="row"><div class="col-12"><h4 id="bib-r-lectores">Por tipo de lector</h4></div></div></div>
+                    <div class="widget-content widget-content-area">
+                        <div class="table-responsive">
+                            <table class="table mb-0">
+                                <thead><tr><th scope="col"><span class="sr-only">Regla</span></th><th scope="col">Alumnos</th><th scope="col">Empleados</th></tr></thead>
+                                <tbody>
+                                    <tr>
+                                        <th scope="row" class="align-middle">Días que dura un préstamo</th>
+                                        <td><input type="number" class="form-control" name="DiasAlumno" min="1" max="365" value="@R.Brg_DiasAlumno" aria-label="Días de préstamo para alumnos" required /></td>
+                                        <td><input type="number" class="form-control" name="DiasEmpleado" min="1" max="365" value="@R.Brg_DiasEmpleado" aria-label="Días de préstamo para empleados" required /></td>
+                                    </tr>
+                                    <tr>
+                                        <th scope="row" class="align-middle">Renovaciones permitidas</th>
+                                        <td><input type="number" class="form-control" name="RenovacionesAlumno" min="0" max="10" value="@R.Brg_RenovacionesAlumno" aria-label="Renovaciones para alumnos" required /></td>
+                                        <td><input type="number" class="form-control" name="RenovacionesEmpleado" min="0" max="10" value="@R.Brg_RenovacionesEmpleado" aria-label="Renovaciones para empleados" required /></td>
+                                    </tr>
+                                    <tr>
+                                        <th scope="row" class="align-middle">Libros a la vez</th>
+                                        <td><input type="number" class="form-control" name="MaxAlumno" min="1" max="100" value="@R.Brg_MaxAlumno" aria-label="Máximo de libros para alumnos" required /></td>
+                                        <td><input type="number" class="form-control" name="MaxEmpleado" min="1" max="200" value="@R.Brg_MaxEmpleado" aria-label="Máximo de libros para empleados" required /></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <small class="form-text text-muted">Cero renovaciones: el libro vuelve antes de salir otra vez. Renovar suma otro período a la fecha de devolución; no se renueva un libro atrasado ni uno que otra persona espera.</small>
+                    </div>
+                </section>
+            </div>
+            <div class="col-lg-6">
+                <section class="statbox widget box box-shadow mb-4" aria-labelledby="bib-r-multas">
+                    <div class="widget-header"><div class="row"><div class="col-12"><h4 id="bib-r-multas">Reservas y multas</h4></div></div></div>
+                    <div class="widget-content widget-content-area">
+                        <div class="form-group">
+                            <label for="bib-r-apartado">Días para retirar un libro apartado</label>
+                            <input type="number" class="form-control" id="bib-r-apartado" name="DiasApartado" min="1" max="30" value="@R.Brg_DiasApartado" required />
+                            <small class="form-text text-muted">Pasado ese tiempo, el ejemplar pasa al siguiente de la cola.</small>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group col-sm-6">
+                                <label for="bib-r-multa">Multa por día de atraso (L)</label>
+                                <input type="number" class="form-control" id="bib-r-multa" name="MultaDia" min="0" step="0.01" value="@R.Brg_MultaDia.ToString("0.00", inv)" required />
+                                <small class="form-text text-muted">Cero = no se cobran multas.</small>
+                            </div>
+                            <div class="form-group col-sm-6">
+                                <label for="bib-r-tope">Tope por atraso (L)</label>
+                                <input type="number" class="form-control" id="bib-r-tope" name="TopeMulta" min="0.01" step="0.01" value="@(R.Brg_TopeMulta.HasValue ? R.Brg_TopeMulta.Value.ToString("0.00", inv) : "")" placeholder="Sin tope" />
+                                <small class="form-text text-muted">Vacío = sin tope.</small>
+                            </div>
+                        </div>
+                        <div class="alert alert-light-info mb-0">
+                            La multa es solo para alumnos y se decide en el mostrador: se carga a su estado de cuenta o se condona con motivo.
+                            Los libros de texto se prestan hasta el fin del año escolar@(R.FinAnioEscolar.HasValue ? " (" + R.FinAnioEscolar.Value.ToString("dd/MM/yyyy") + ")" : ""), no se renuevan y no cuentan en el máximo de libros a la vez.
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </div>
+        <div class="text-right mb-4">
+            <button type="submit" class="btn btn-primary"><i class="bi bi-check2 mr-1" aria-hidden="true"></i> Guardar las reglas</button>
+        </div>
+    </form>
+</div>
+
+@section Scripts{
+    <script src="~/Content/js/pages/biblioteca.js" asp-append-version="true"></script>
+}

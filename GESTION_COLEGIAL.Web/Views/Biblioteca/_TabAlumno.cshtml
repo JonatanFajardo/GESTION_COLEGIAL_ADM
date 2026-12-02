@@ -1,0 +1,12 @@
+@model GESTION_COLEGIAL.Business.Models.BibliotecaAlumnoViewModel
+@* Pestaña "Biblioteca" de la ficha 360 del alumno: sus préstamos, reservas y multas. *@
+<div class="d-flex flex-wrap align-items-center justify-content-between mb-3">
+    <p class="text-muted mb-2 mr-3">Los libros que tiene, los que espera y las multas de sus últimas devoluciones.</p>
+    @if (Model.PuedeMostrador)
+    {
+        <a class="btn btn-outline-primary mb-2" href="@Url.Action("Mostrador", "Biblioteca")">
+            <i class="bi bi-upc-scan mr-1" aria-hidden="true"></i> Ir al mostrador
+        </a>
+    }
+</div>
+<partial name="~/Views/Biblioteca/_Movimientos.cshtml" model="Model.Movimientos" />
