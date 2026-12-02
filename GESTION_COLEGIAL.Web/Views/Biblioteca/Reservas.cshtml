@@ -1,0 +1,92 @@
+@model GESTION_COLEGIAL.Business.Models.BibliotecaPaginaViewModel
+@{
+    ViewBag.Title = "Cola de reservas";
+    var M = Model;
+}
+
+@section Styles{
+    <link href="~/css/pages/biblioteca.css" rel="stylesheet" asp-append-version="true" />
+}
+
+<div class="breadcrumb-wrapper-content">
+    <nav class="breadcrumb-style-one" aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="/">Inicio</a></li>
+            <li class="breadcrumb-item">Biblioteca</li>
+            <li class="breadcrumb-item active" aria-current="page">Cola de reservas</li>
+        </ol>
+    </nav>
+</div>
+
+<div class="d-flex flex-wrap align-items-center justify-content-between layout-top-spacing mb-4 widget encabezado-pagina">
+    <div class="mr-3">
+        <h4 class="mb-1">Cola de reservas</h4>
+        <p class="text-muted mb-0">Quién espera cada libro. Lo que vuelve se aparta @M.Reglas.Brg_DiasApartado día(s) para el primero de la cola.</p>
+    </div>
+    <div class="mt-2 mt-md-0">
+        <button type="button" class="btn btn-primary" id="bib-agregar-cola"><i class="bi bi-plus-lg mr-1" aria-hidden="true"></i> Agregar a la cola</button>
+    </div>
+</div>
+
+<partial name="_Nav" model="M" />
+
+<div id="bib-app" data-pagina="reservas" data-hoy="@M.Hoy">
+    <section class="statbox widget box box-shadow mb-4" aria-labelledby="bib-apartados-titulo">
+        <div class="widget-header">
+            <div class="row"><div class="col-12"><h4 id="bib-apartados-titulo">Apartados para retirar</h4></div></div>
+        </div>
+        <div class="widget-content widget-content-area">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead><tr><th>Libro</th><th>Para</th><th>Ejemplar</th><th>Retirar a más tardar</th><th class="text-right"><span class="sr-only">Acciones</span></th></tr></thead>
+                    <tbody id="bib-apartados"><tr><td colspan="5" class="text-muted">Cargando…</td></tr></tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <section class="statbox widget box box-shadow mb-4" aria-labelledby="bib-espera-titulo">
+        <div class="widget-header">
+            <div class="row"><div class="col-12"><h4 id="bib-espera-titulo">En espera</h4></div></div>
+        </div>
+        <div class="widget-content widget-content-area">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead><tr><th>Lugar</th><th>Libro</th><th>Quién espera</th><th>Desde</th><th>Vuelve el próximo</th><th class="text-right"><span class="sr-only">Acciones</span></th></tr></thead>
+                    <tbody id="bib-espera"><tr><td colspan="6" class="text-muted">Cargando…</td></tr></tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+</div>
+
+@* ───────── Agregar a alguien a la cola ───────── *@
+<div class="modal fade" id="bib-modal-cola" tabindex="-1" role="dialog" aria-labelledby="bib-cola-titulo" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="bib-cola-titulo">Agregar a la cola</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="bib-c-titulo">Libro</label>
+                    <select class="custom-select" id="bib-c-titulo"><option value="">Elija el libro</option></select>
+                    <small class="form-text text-muted" id="bib-c-ayuda"></small>
+                </div>
+                <div class="form-group mb-2">
+                    <label for="bib-c-buscar">Quién lo espera</label>
+                    <input type="search" class="form-control" id="bib-c-buscar" autocomplete="off" placeholder="Nombre, identidad o código de empleado" />
+                </div>
+                <div id="bib-c-lectores" class="bib-lectores" aria-live="polite"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn" data-dismiss="modal">Cerrar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts{
+    <script src="~/Content/js/pages/biblioteca.js" asp-append-version="true"></script>
+}

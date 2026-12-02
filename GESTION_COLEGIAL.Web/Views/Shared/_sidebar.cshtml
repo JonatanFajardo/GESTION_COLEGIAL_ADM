@@ -346,7 +346,7 @@
             }
 
             <!-- ·· Operación ·· -->
-            @if (tiene("Listado de empleados") || tiene("Organigrama") || tiene("Listado de modalidades") || tiene("Aging de Cuentas por Cobrar") || tiene("Listado de pagos") || tiene("Listado de usuarios"))
+            @if (tiene("Listado de empleados") || tiene("Organigrama") || tiene("Listado de modalidades") || tiene("Aging de Cuentas por Cobrar") || tiene("Listado de pagos") || tiene("Listado de usuarios") || tiene("Catálogo de biblioteca") || tiene("Mostrador de biblioteca"))
             {
                 <li class="menu menu-heading">
                     <div class="heading"><span>Operación</span></div>
@@ -376,6 +376,28 @@
                         @if (tiene("Cumpleaños Empleados"))        { <li>@Html.ActionLink("Cumpleaños",            "Index", "EmpleadosCumpleanos")</li> }
                         @if (tiene("Asistencia Empleados"))        { <li>@Html.ActionLink("Asistencia del personal",  "Index", "AsistenciaEmpleados")</li> }
                         @if (tiene("Cumplimiento de Documentos"))  { <li>@Html.ActionLink("Cumplimiento documental","Index", "CumplimientoDocumentos")</li> }
+                    </ul>
+                </li>
+            }
+
+            @* Biblioteca: catálogo, mostrador de préstamos, cola de reservas y reglas (la atiende Secretaría) *@
+            @if (tiene("Catálogo de biblioteca") || tiene("Administrar biblioteca") || tiene("Mostrador de biblioteca"))
+            {
+                <li class="menu">
+                    <a href="#Biblioteca" data-toggle="collapse" aria-expanded="false" class="dropdown-toggle">
+                        <div class="h6">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-book-open nav-icon"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>
+                            <span>Biblioteca</span>
+                        </div>
+                        <div>
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-chevron-right"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                        </div>
+                    </a>
+                    <ul class="collapse submenu list-unstyled" id="Biblioteca" data-parent="#accordionExample">
+                        <li>@Html.ActionLink("Catálogo", "Index", "Biblioteca")</li>
+                        @if (tiene("Mostrador de biblioteca"))  { <li>@Html.ActionLink("Mostrador",          "Mostrador", "Biblioteca")</li> }
+                        @if (tiene("Mostrador de biblioteca"))  { <li>@Html.ActionLink("Cola de reservas",   "Reservas",  "Biblioteca")</li> }
+                        @if (tiene("Administrar biblioteca"))   { <li>@Html.ActionLink("Reglas de préstamo", "Reglas",    "Biblioteca")</li> }
                     </ul>
                 </li>
             }

@@ -26,6 +26,10 @@
     // Pestaña "Salud": solo con el permiso "Fichas de salud" (el endpoint también lo exige).
     bool verSalud = (Session["RoleName"] as string ?? "").Equals("admin", StringComparison.OrdinalIgnoreCase)
                     || GESTION_COLEGIAL.UI.Filters.SessionManager.TienePantalla(Session["pantallas"] as string, "Fichas de salud");
+    // Pestaña "Biblioteca": con permiso al catálogo o al mostrador de la biblioteca.
+    bool verBiblioteca = (Session["RoleName"] as string ?? "").Equals("admin", StringComparison.OrdinalIgnoreCase)
+                    || GESTION_COLEGIAL.UI.Filters.SessionManager.TienePantalla(Session["pantallas"] as string, "Catálogo de biblioteca")
+                    || GESTION_COLEGIAL.UI.Filters.SessionManager.TienePantalla(Session["pantallas"] as string, "Mostrador de biblioteca");
 }
 
 <div class="breadcrumb-wrapper-content">
@@ -181,6 +185,10 @@
             @if (verSalud)
             {
                 <li class="nav-item"><a href="#" class="nav-link af-tab" data-tab="salud" role="tab" aria-selected="false"><i class="bi bi-heart-pulse mr-1"></i>Salud</a></li>
+            }
+            @if (verBiblioteca)
+            {
+                <li class="nav-item"><a href="#" class="nav-link af-tab" data-tab="biblioteca" role="tab" aria-selected="false"><i class="bi bi-book-half mr-1"></i>Biblioteca</a></li>
             }
             <li class="nav-item"><a href="#" class="nav-link af-tab" data-tab="documentos" role="tab" aria-selected="false"><i class="bi bi-file-earmark-text mr-1"></i>Documentos</a></li>
             <li class="nav-item"><a href="#" class="nav-link af-tab" data-tab="historial" role="tab" aria-selected="false"><i class="bi bi-clock-history mr-1"></i>Historial</a></li>
@@ -379,6 +387,10 @@
     @if (verSalud)
     {
         <div class="af-tab-panel" id="af-tab-content-salud"  role="tabpanel" hidden></div>
+    }
+    @if (verBiblioteca)
+    {
+        <div class="af-tab-panel" id="af-tab-content-biblioteca" role="tabpanel" hidden></div>
     }
     <div class="af-tab-panel" id="af-tab-content-documentos" role="tabpanel" hidden></div>
     <div class="af-tab-panel" id="af-tab-content-historial"  role="tabpanel" hidden></div>

@@ -70,6 +70,15 @@ namespace GESTION_COLEGIAL.UI.Controllers
             return View("Index", modelo);
         }
 
+        /// <summary>Biblioteca: libros que tiene el hijo, fechas de devolución, atrasos y reservas.</summary>
+        public async Task<IActionResult> Biblioteca(int? alumno)
+        {
+            var modelo = await Pagina("biblioteca", alumno);
+            ViewData["Biblioteca"] = modelo.Hijo == null ? new List<BibliotecaMovimientoViewModel>()
+                : await new BibliotecaService().PortalAsync(UsuId(), modelo.Hijo.Alu_Id);
+            return View("Index", modelo);
+        }
+
         public async Task<IActionResult> Calendario(int? alumno, string mes)
         {
             var modelo = await Pagina("calendario", alumno);
