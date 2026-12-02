@@ -22,6 +22,7 @@ namespace GESTION_COLEGIAL.UI.Models
         public int AvisosOcultos { get; set; }
         public bool VerTodos { get; set; }
         public List<PortalSolicitudViewModel> Solicitudes { get; set; } = new();
+        public List<GrupoPortalViewModel> Actividades { get; set; } = new();
 
         /// <summary>Primer día del mes que muestra el calendario.</summary>
         public DateTime Mes { get; set; }

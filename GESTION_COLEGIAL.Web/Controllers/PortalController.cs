@@ -85,6 +85,14 @@ namespace GESTION_COLEGIAL.UI.Controllers
             return View("Index", modelo);
         }
 
+        public async Task<IActionResult> Actividades(int? alumno)
+        {
+            var modelo = await Pagina("actividades", alumno);
+            if (modelo.Hijo != null)
+                modelo.Actividades = await new GruposActividadesService().PortalAsync(UsuId(), modelo.Hijo.Alu_Id);
+            return View("Index", modelo);
+        }
+
         public async Task<IActionResult> Anuncios(int? alumno, bool todos = false)
         {
             var modelo = await Pagina("anuncios", alumno);

@@ -1,0 +1,43 @@
+@model GESTION_COLEGIAL.UI.Models.PortalPaginaViewModel
+@* Actividades del hijo en el portal de padres: clubes, equipos, banda y comités. *@
+@{
+    var tipos = new Dictionary<string, string> { ["club"] = "Club", ["deporte"] = "Equipo deportivo", ["arte"] = "Banda y arte", ["comite"] = "Comité", ["otro"] = "Otro" };
+    var papeles = new Dictionary<string, string> { ["miembro"] = "Miembro", ["capitan"] = "Capitán", ["suplente"] = "Suplente", ["otro"] = "Otro" };
+    var vigentes = Model.Actividades.Where(a => a.Gmi_FechaBaja == null && a.Gru_EsActivo).ToList();
+    var pasadas = Model.Actividades.Except(vigentes).ToList();
+}
+@if (Model.Actividades.Count == 0)
+{
+    <div class="alert alert-light-info mb-4">Su hijo todavía no participa en ningún club, equipo o comité del colegio.</div>
+}
+else
+{
+    <div class="row">
+        @foreach (var a in vigentes)
+        {
+            <div class="col-md-6 layout-spacing">
+                <div class="widget p-4 h-100">
+                    <h5 class="mb-1">@a.Gru_Nombre</h5>
+                    <p class="mb-2"><span class="badge badge-primary">@(tipos.TryGetValue(a.Gru_Tipo ?? "", out var t) ? t : "Otro")</span> <span class="badge badge-light-secondary">@(papeles.TryGetValue(a.Gmi_Papel ?? "", out var p) ? p : a.Gmi_Papel)</span></p>
+                    @if (!string.IsNullOrEmpty(a.Gru_Descripcion)) { <p class="mb-2">@a.Gru_Descripcion</p> }
+                    <ul class="list-unstyled small mb-0">
+                        <li><i class="bi bi-person mr-1" aria-hidden="true"></i>Dirige: @a.Responsable</li>
+                        @if (!string.IsNullOrEmpty(a.Gru_Horario)) { <li><i class="bi bi-clock mr-1" aria-hidden="true"></i>@a.Gru_Horario</li> }
+                        @if (!string.IsNullOrEmpty(a.Gru_Lugar)) { <li><i class="bi bi-geo-alt mr-1" aria-hidden="true"></i>@a.Gru_Lugar</li> }
+                        <li><i class="bi bi-calendar-event mr-1" aria-hidden="true"></i>Participa desde el @a.Gmi_FechaAlta.ToString("dd/MM/yyyy")</li>
+                    </ul>
+                </div>
+            </div>
+        }
+    </div>
+    @if (pasadas.Count > 0)
+    {
+        <h6 class="mb-2">Años anteriores y actividades terminadas</h6>
+        <ul class="list-unstyled small text-muted">
+            @foreach (var a in pasadas)
+            {
+                <li>@a.Gru_Nombre (@a.Ani_Anio) · @a.Gmi_FechaAlta.ToString("dd/MM/yyyy")@(a.Gmi_FechaBaja.HasValue ? " al " + a.Gmi_FechaBaja.Value.ToString("dd/MM/yyyy") : "")</li>
+            }
+        </ul>
+    }
+}

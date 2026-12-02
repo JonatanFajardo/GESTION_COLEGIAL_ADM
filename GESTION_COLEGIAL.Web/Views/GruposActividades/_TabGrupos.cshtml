@@ -1,0 +1,49 @@
+@model System.Collections.Generic.List<GESTION_COLEGIAL.Business.Models.GrupoDeAlumnoViewModel>
+@* Pestaña "Grupos" de la ficha 360 del alumno: clubes, equipos y comités en los que participa o participó. *@
+@{
+    var papeles = new Dictionary<string, string> { ["miembro"] = "Miembro", ["capitan"] = "Capitán", ["suplente"] = "Suplente", ["otro"] = "Otro" };
+    var tipos = new Dictionary<string, string> { ["club"] = "Club", ["deporte"] = "Equipo deportivo", ["arte"] = "Banda y arte", ["comite"] = "Comité", ["otro"] = "Otro" };
+    Func<DateTime, string> F = d => d.ToString("dd/MM/yyyy");
+}
+@if (Model == null || Model.Count == 0)
+{
+    <div class="alert alert-light-info" role="status"><i class="bi bi-info-circle mr-1" aria-hidden="true"></i> Este alumno no participa en ningún grupo o actividad.</div>
+}
+else
+{
+    var activos = Model.Where(g => g.Gmi_FechaBaja == null && g.Gru_EsActivo).ToList();
+    var noPuede = activos.Where(g => g.Elegible == false).ToList();
+    @if (noPuede.Count > 0)
+    {
+        <div class="alert alert-light-warning" role="alert">
+            <i class="bi bi-exclamation-triangle mr-1" aria-hidden="true"></i>
+            No cumple las reglas para salir con: @string.Join(", ", noPuede.Select(g => g.Gru_Nombre)).
+        </div>
+    }
+    <div class="table-responsive">
+        <table class="table table-bordered">
+            <thead><tr><th>Grupo</th><th>Año</th><th>Papel</th><th>Responsable</th><th>Participa</th><th>Puede salir</th></tr></thead>
+            <tbody>
+                @foreach (var g in Model)
+                {
+                    var vigente = g.Gmi_FechaBaja == null && g.Gru_EsActivo;
+                    <tr class="@(vigente ? "" : "text-muted")">
+                        <td>
+                            @g.Gru_Nombre @if (g.Gru_Restringido) { <i class="bi bi-lock ml-1" title="Grupo restringido" aria-label="Grupo restringido"></i> }
+                            <div class="small text-muted">@(tipos.TryGetValue(g.Gru_Tipo ?? "", out var t) ? t : "Otro")@(string.IsNullOrEmpty(g.Gru_Horario) ? "" : " · " + g.Gru_Horario)</div>
+                        </td>
+                        <td>@g.Ani_Anio</td>
+                        <td>@(papeles.TryGetValue(g.Gmi_Papel ?? "", out var p) ? p : g.Gmi_Papel)</td>
+                        <td>@g.Responsable</td>
+                        <td>@F(g.Gmi_FechaAlta)@(g.Gmi_FechaBaja.HasValue ? " al " + F(g.Gmi_FechaBaja.Value) : " · vigente")</td>
+                        <td>
+                            @if (!vigente || !g.Elegible.HasValue) { <span>—</span> }
+                            else if (g.Elegible == true) { <span class="badge badge-success">Sí</span> }
+                            else { <span class="badge badge-danger">No</span> <div class="small">@g.Motivo</div> }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
