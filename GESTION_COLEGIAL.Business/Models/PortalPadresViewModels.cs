@@ -101,6 +101,11 @@ namespace GESTION_COLEGIAL.Business.Models
         public string Anu_Contenido { get; set; }
         public DateTime? Anu_FechaPublicacion { get; set; }
         public DateTime? Anu_FechaExpiracion { get; set; }
+        public string Anu_Tipo { get; set; }
+        public string TipoNombre { get; set; }
+        public bool Anu_EsUrgente { get; set; }
+        /// <summary>La familia silenció este tipo (solo llega cuando se piden también los silenciados).</summary>
+        public bool Silenciado { get; set; }
     }
 
     /// <summary>Solicitud vista por la familia.</summary>

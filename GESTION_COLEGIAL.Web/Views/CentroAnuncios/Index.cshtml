@@ -21,7 +21,22 @@
         </button>
     </div>
 </div>
+@section Styles{
+    <link href="~/css/pages/preferencias-avisos.css" rel="stylesheet" asp-append-version="true" />
+}
 <div class="fluid-container">
+    <div class="statbox widget box box-shadow resumen-avisos mb-4">
+        <div class="widget-content widget-content-area">
+            <h6 class="font-weight-bold mb-1"><i class="bi bi-bell-slash mr-1" aria-hidden="true"></i>Quién silenció cada tipo de aviso</h6>
+            <p class="text-muted small mb-3">Cada persona elige qué tipos quiere ver. Si muchos silenciaron un tipo, ese aviso no les llegará: márquelo como <strong>urgente</strong> si no se puede perder.</p>
+            <div class="table-responsive">
+                <table class="table table-sm mb-0">
+                    <thead><tr><th>Tipo de aviso</th><th>Para</th><th class="text-right">Lo silenciaron</th><th style="width:30%">&nbsp;</th></tr></thead>
+                    <tbody id="resumen-avisos-tbody"><tr><td colspan="4" class="text-muted">Cargando...</td></tr></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
     <div class="statbox widget box box-shadow">
         <div class="widget-content widget-content-area">
 
@@ -74,6 +89,19 @@
                                 <textarea name="Anu_Contenido" class="form-control" rows="4" placeholder="Descripcion del anuncio o comunicado..."></textarea>
                             </div>
                             <div class="col-md-12 form-group">
+                                <label for="anu-tipo">Tipo de aviso *</label>
+                                <select name="Anu_Tipo" id="anu-tipo" class="form-control"></select>
+                                <small class="text-muted">Cada persona puede apagar los tipos que no le interesan.</small>
+                            </div>
+                            <div class="col-md-12 form-group">
+                                <div class="n-chk">
+                                    <label class="new-control new-checkbox checkbox-danger">
+                                        <input type="checkbox" class="new-control-input" name="Anu_EsUrgente" value="true">
+                                        <span class="new-control-indicator"></span>Urgente: llega siempre, aunque apaguen su tipo
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="col-md-12 form-group">
                                 <label>¿A quién va dirigido? *</label>
                                 <select name="Anu_Publico" id="anu-publico" class="form-control">
                                     <option value="todos">Todo el colegio (personal y familias)</option>
@@ -123,7 +151,8 @@
             "@Url.Action("ListAsync")",
             "@Url.Action("CreateAsync")",
             "@Url.Action("DeleteAsync")",
-            "@Url.Action("OpcionesAsync")"
+            "@Url.Action("OpcionesAsync")",
+            "@Url.Action("ResumenAsync")"
         );
     </script>
 }

@@ -56,14 +56,17 @@ namespace GESTION_COLEGIAL.Business.Services
         public Task<List<PortalAsistenciaViewModel>> AsistenciaAsync(int usuId, int aluId, int? anio) =>
             Lista<PortalAsistenciaViewModel>($"{Base}AsistenciaAsync?aluId={aluId}&usuId={usuId}" + (anio.HasValue ? "&anio=" + anio : ""));
 
+        public Task<List<PortalHorarioViewModel>> HorarioAsync(int usuId, int aluId) =>
+            Lista<PortalHorarioViewModel>($"{Base}HorarioAsync?aluId={aluId}&usuId={usuId}");
+
         public Task<List<PortalCargoViewModel>> CuentaAsync(int usuId, int aluId, int? anio) =>
             Lista<PortalCargoViewModel>($"{Base}CuentaAsync?aluId={aluId}&usuId={usuId}" + (anio.HasValue ? "&anio=" + anio : ""));
 
         public Task<List<PortalEventoViewModel>> CalendarioAsync(int usuId, int aluId, DateTime desde, DateTime hasta) =>
             Lista<PortalEventoViewModel>($"{Base}CalendarioAsync?aluId={aluId}&usuId={usuId}&desde={desde:yyyy-MM-dd}&hasta={hasta:yyyy-MM-dd}");
 
-        public Task<List<PortalAnuncioViewModel>> AnunciosAsync() =>
-            Lista<PortalAnuncioViewModel>($"{Base}AnunciosAsync");
+        public Task<List<PortalAnuncioViewModel>> AnunciosAsync(int usuId, bool incluirSilenciados = false) =>
+            Lista<PortalAnuncioViewModel>($"{Base}AnunciosAsync?usuId={usuId}&incluirSilenciados={(incluirSilenciados ? "true" : "false")}");
 
         public Task<List<PortalSolicitudViewModel>> SolicitudesAsync(int usuId, int? aluId) =>
             Lista<PortalSolicitudViewModel>($"{Base}SolicitudesAsync?usuId={usuId}" + (aluId.HasValue ? "&aluId=" + aluId : ""));

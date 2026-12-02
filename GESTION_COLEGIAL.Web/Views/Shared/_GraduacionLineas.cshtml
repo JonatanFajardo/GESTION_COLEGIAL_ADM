@@ -1,0 +1,123 @@
+@model GESTION_COLEGIAL.UI.Models.GraduacionLineasParcial
+@using GESTION_COLEGIAL.UI.Models
+@using GESTION_COLEGIAL.Business.Models
+@* Avance de un alumno en sus planes de graduación: un recuadro por plan con sus etapas y requisitos.
+   Lo usan la página del alumno (con acciones), la pestaña de la ficha y el portal (solo lectura). *@
+@{
+    var M = Model;
+    var planes = M.Lineas.Where(l => l.Linea == "plan").ToList();
+    var etapas = M.Lineas.Where(l => l.Linea == "etapa").GroupBy(l => l.PadreId ?? 0).ToDictionary(g => g.Key, g => g.ToList());
+    var reqs = M.Lineas.Where(l => l.Linea == "requisito").GroupBy(l => l.PadreId ?? 0).ToDictionary(g => g.Key, g => g.ToList());
+    bool acciones = !M.Portal && (M.PuedeAvance || M.PuedeEximir);
+}
+@functions {
+    string Avance(GraduacionLineaViewModel r) => r.Tipo switch
+    {
+        "materia" => r.Valor.HasValue ? "Nota " + GraduacionTextos.Numero(r.Valor) + (r.Meta.HasValue ? " · mínima " + GraduacionTextos.Numero(r.Meta) : "") : "",
+        "horas" => GraduacionTextos.Numero(r.Valor ?? 0) + " de " + GraduacionTextos.Numero(r.Meta) + " horas",
+        _ => ""
+    };
+}
+@{
+    void Etapa(GraduacionLineaViewModel n)
+    {
+        var propios = reqs.TryGetValue(n.Id, out var lr) ? lr : new List<GraduacionLineaViewModel>();
+        var hijos = etapas.TryGetValue(n.Id, out var lh) ? lh : new List<GraduacionLineaViewModel>();
+        if (n.Linea == "etapa")
+        {
+            <div class="d-flex flex-wrap align-items-center mt-2 mb-1">
+                <span class="font-weight-bold mr-2"><i class="bi bi-diagram-3 mr-1 text-muted"></i>@n.Nombre</span>
+                <span class="badge outline-badge-primary mr-1">@GraduacionTextos.Regla(n.Operador, n.Cantidad, n.CreditosRequeridos)</span>
+                @if (n.EsNegado) {<span class="badge badge-danger mr-1">NO debe cumplirse</span>}
+                @if (n.Cumple) {<span class="badge badge-success">Completa</span>} else {<span class="badge badge-warning">@(n.Total > 0 ? $"{n.Logrados} de {n.Total}" : "Incompleta")</span>}
+            </div>
+        }
+        if (propios.Count > 0)
+        {
+            <ul class="list-group mb-1">
+                @foreach (var r in propios)
+                {
+                    var (texto, clase) = GraduacionTextos.Estado(r.Estado);
+                    string avance = Avance(r);
+                    bool horas = r.Tipo == "horas" && r.Meta > 0;
+                    int pct = horas ? (int)Math.Min(100, Math.Round(100 * (r.Valor ?? 0) / r.Meta.Value)) : 0;
+                    <li class="list-group-item">
+                        <div class="d-flex flex-wrap align-items-start justify-content-between">
+                            <div class="mr-2 rg-linea">
+                                <i class="bi @GraduacionTextos.Icono(r.Tipo) mr-1 text-primary" aria-hidden="true"></i>
+                                <span class="font-weight-bold">@r.Nombre</span>
+                                <span class="badge @clase ml-1">@texto</span>
+                                @if (r.EsNegado) {<span class="badge badge-danger ml-1">NO debe cumplirse</span>}
+                                @if (!r.EsObligatorio) {<span class="badge outline-badge-secondary ml-1">Opcional</span>}
+                                <div class="text-muted small">
+                                    @GraduacionTextos.Tipo(r.Tipo)@(string.IsNullOrEmpty(avance) ? "" : " · " + avance)@(string.IsNullOrEmpty(r.Detalle) ? "" : " · " + r.Detalle)
+                                    @if (!M.Portal && r.Estado == "exento" && !string.IsNullOrEmpty(r.Motivo)) {<span> · Motivo: @r.Motivo</span>}
+                                </div>
+                                @if (horas)
+                                {
+                                    <div class="progress rg-progreso mt-1 mb-0"><div class="progress-bar @(pct >= 100 ? "bg-gradient-success" : "bg-gradient-warning")" role="progressbar" style="width:@(pct)%" aria-valuenow="@pct" aria-valuemin="0" aria-valuemax="100"></div></div>
+                                }
+                            </div>
+                            @if (acciones)
+                            {
+                                <div class="text-nowrap mt-1">
+                                    @if (M.PuedeAvance && r.Tipo == "horas" && r.Estado != "exento")
+                                    {
+                                        <button type="button" class="btn btn-sm btn-outline-primary ag-horas" data-concepto="@r.RefId"><i class="bi bi-plus-lg mr-1"></i>Horas</button>
+                                    }
+                                    @if (M.PuedeAvance && r.Tipo == "manual" && r.Estado == "pendiente")
+                                    {
+                                        <button type="button" class="btn btn-sm btn-outline-success ag-marcar" data-rqg="@r.Id" data-nombre="@r.Nombre"><i class="bi bi-check2 mr-1"></i>Marcar cumplido</button>
+                                    }
+                                    @if (M.PuedeAvance && r.Tipo == "manual" && r.Estado == "cumple")
+                                    {
+                                        <button type="button" class="btn btn-sm btn-link ag-desmarcar" data-rqg="@r.Id" data-nombre="@r.Nombre">Quitar marca</button>
+                                    }
+                                    @if (r.Tipo == "documento" && r.Estado == "pendiente")
+                                    {
+                                        <a class="btn btn-sm btn-link" href="@Url.Action("Detalle", "Alumnos", new { id = M.AluId })">Ver expediente</a>
+                                    }
+                                    @if (M.PuedeEximir && r.Estado != "exento" && !r.Cumple)
+                                    {
+                                        <button type="button" class="btn btn-sm btn-link ag-eximir" data-rqg="@r.Id" data-nombre="@r.Nombre">Eximir</button>
+                                    }
+                                    @if (M.PuedeEximir && r.Estado == "exento")
+                                    {
+                                        <button type="button" class="btn btn-sm btn-link text-danger ag-retirar" data-rqg="@r.Id" data-nombre="@r.Nombre">Retirar exención</button>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    </li>
+                }
+            </ul>
+        }
+        if (hijos.Count > 0)
+        {
+            <div class="rg-nodo">
+                @foreach (var h in hijos) { Etapa(h); }
+            </div>
+        }
+    }
+}
+
+@if (planes.Count == 0)
+{
+    <p class="text-muted mb-0">No hay planes de graduación activos para su carrera: se gradúa con notas y pagos al día.</p>
+}
+@foreach (var p in planes)
+{
+    <div class="rg-plan p-3 mb-3">
+        <div class="d-flex flex-wrap align-items-center justify-content-between mb-2">
+            <div>
+                <h6 class="mb-0 font-weight-bold">@p.Nombre</h6>
+                <span class="text-muted small">@(string.IsNullOrEmpty(p.Descripcion) ? "Requisitos que el colegio revisa antes de la graduación." : p.Descripcion)</span>
+            </div>
+            @if (p.Cumple)
+            {<span class="badge badge-success">Requisitos cumplidos</span>}
+            else
+            {<span class="badge badge-warning">En proceso · @p.Logrados de @p.Total</span>}
+        </div>
+        @{ Etapa(p); }
+    </div>
+}

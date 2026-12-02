@@ -1,4 +1,4 @@
-using GESTION_COLEGIAL.Business.Models;
+﻿using GESTION_COLEGIAL.Business.Models;
 using GESTION_COLEGIAL.Business.Services;
 using GESTION_COLEGIAL.UI.Filters;
 using GESTION_COLEGIAL.UI.Models;
@@ -15,6 +15,7 @@ namespace GESTION_COLEGIAL.UI.Controllers
     public class PortalController : BaseController
     {
         private readonly PortalPadresService _service = new PortalPadresService();
+        private readonly PreferenciasAvisosService _avisos = new PreferenciasAvisosService();
 
         private int UsuId() => int.TryParse(Session[SesionUsuario.UserId]?.ToString(), out int v) && v > 0 ? v : 0;
 
@@ -42,7 +43,10 @@ namespace GESTION_COLEGIAL.UI.Controllers
         public async Task<IActionResult> Index(int? alumno)
         {
             var modelo = await Pagina("inicio", alumno);
-            modelo.Anuncios = (await _service.AnunciosAsync()).Take(3).ToList();
+            // Lo urgente llega siempre; el resto según lo que la familia eligió en "Mis avisos"
+            var todos = await _service.AnunciosAsync(UsuId(), true);
+            modelo.AvisosOcultos = todos.Count(a => a.Silenciado);
+            modelo.Anuncios = todos.Where(a => !a.Silenciado).Take(3).ToList();
             return View("Index", modelo);
         }
 
@@ -62,11 +66,30 @@ namespace GESTION_COLEGIAL.UI.Controllers
             return View("Index", modelo);
         }
 
+        public async Task<IActionResult> Horario(int? alumno, int? dia)
+        {
+            var modelo = await Pagina("horario", alumno);
+            int hoy = (int)DateTime.Today.DayOfWeek; // 0 = domingo
+            modelo.Dia = dia is >= 1 and <= 7 ? dia.Value : (hoy is >= 1 and <= 5 ? hoy : 1);
+            if (modelo.Hijo != null)
+                modelo.Horario = await _service.HorarioAsync(UsuId(), modelo.Hijo.Alu_Id);
+            return View("Index", modelo);
+        }
+
         public async Task<IActionResult> Cuenta(int? alumno)
         {
             var modelo = await Pagina("cuenta", alumno);
             if (modelo.Hijo != null)
                 modelo.Cargos = await _service.CuentaAsync(UsuId(), modelo.Hijo.Alu_Id, null);
+            return View("Index", modelo);
+        }
+
+        /// <summary>Biblioteca: libros que tiene el hijo, fechas de devolución, atrasos y reservas.</summary>
+        public async Task<IActionResult> Biblioteca(int? alumno)
+        {
+            var modelo = await Pagina("biblioteca", alumno);
+            ViewData["Biblioteca"] = modelo.Hijo == null ? new List<BibliotecaMovimientoViewModel>()
+                : await new BibliotecaService().PortalAsync(UsuId(), modelo.Hijo.Alu_Id);
             return View("Index", modelo);
         }
 
@@ -81,11 +104,51 @@ namespace GESTION_COLEGIAL.UI.Controllers
             return View("Index", modelo);
         }
 
-        public async Task<IActionResult> Anuncios(int? alumno)
+        public async Task<IActionResult> Actividades(int? alumno)
+        {
+            var modelo = await Pagina("actividades", alumno);
+            if (modelo.Hijo != null)
+                modelo.Actividades = await new GruposActividadesService().PortalAsync(UsuId(), modelo.Hijo.Alu_Id);
+            return View("Index", modelo);
+        }
+
+        /// <summary>Avance de graduación del hijo (requisitos de su carrera, script 096).</summary>
+        public async Task<IActionResult> Graduacion(int? alumno)
+        {
+            var modelo = await Pagina("graduacion", alumno);
+            if (modelo.Hijo != null)
+                ViewData["PortalGraduacion"] = await new RequisitosGraduacionService().PortalAsync(UsuId(), modelo.Hijo.Alu_Id);
+            return View("Index", modelo);
+        }
+
+        public async Task<IActionResult> Anuncios(int? alumno, bool todos = false)
         {
             var modelo = await Pagina("anuncios", alumno);
-            modelo.Anuncios = await _service.AnunciosAsync();
+            var lista = await _service.AnunciosAsync(UsuId(), true);
+            modelo.AvisosOcultos = lista.Count(a => a.Silenciado);
+            modelo.VerTodos = todos;
+            modelo.Anuncios = todos ? lista : lista.Where(a => !a.Silenciado).ToList();
             return View("Index", modelo);
+        }
+
+        /// <summary>Mis avisos: qué tipos de aviso quiere ver esta familia (el resto se oculta; lo urgente llega siempre).</summary>
+        public async Task<IActionResult> Avisos(int? alumno)
+        {
+            var modelo = await Pagina("avisos", alumno);
+            modelo.Preferencias = await _avisos.ListAsync(UsuId());
+            return View("Index", modelo);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> GuardarAvisos(string[] recibir, int? alumno)
+        {
+            var r = await _avisos.GuardarDesdeFormularioAsync(UsuId(), recibir);
+            if (r.Ok)
+                TempData["PortalAviso"] = "Listo, guardamos sus preferencias de avisos.";
+            else
+                TempData["PortalError"] = r.Mensaje ?? "No se pudieron guardar sus preferencias.";
+            return RedirectToAction("Avisos", new { alumno });
         }
 
         public async Task<IActionResult> Solicitudes(int? alumno, string tipo, DateTime? fecha)

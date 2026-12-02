@@ -20,7 +20,7 @@ namespace GESTION_COLEGIAL.UI.Controllers
 
         [HttpPost]
         public async Task<ActionResult> CreateAsync(string Anu_Titulo, string Anu_Contenido, string Anu_FechaExpiracion,
-            string Anu_Publico, int? Anu_NivId, int? Anu_CunId, int? Anu_SecId)
+            string Anu_Publico, int? Anu_NivId, int? Anu_CunId, int? Anu_SecId, string Anu_Tipo, bool Anu_EsUrgente = false)
         {
             bool err = await _service.CreateAsync(new
             {
@@ -31,10 +31,19 @@ namespace GESTION_COLEGIAL.UI.Controllers
                 Anu_NivId,
                 Anu_CunId,
                 Anu_SecId,
+                Anu_Tipo = string.IsNullOrWhiteSpace(Anu_Tipo) ? "general" : Anu_Tipo,
+                Anu_EsUrgente,
                 UsuarioRegistra = GetUsuarioId()
             });
             return err ? AjaxResult(false, AlertMessage.AlertMessageCustomType.Error)
                        : AjaxResult(true,  AlertMessage.AlertMessageCustomType.SuccessInsert);
+        }
+
+        // Cuántas personas silenciaron cada tipo de aviso (para saber si un aviso no les llegará)
+        public async Task<ActionResult> ResumenAsync()
+        {
+            var result = await new PreferenciasAvisosService().ResumenAsync();
+            return AjaxResult(result);
         }
 
         // Opciones de la cascada del público: nivel > grado > sección

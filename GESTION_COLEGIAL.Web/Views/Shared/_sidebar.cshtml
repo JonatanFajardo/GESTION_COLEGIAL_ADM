@@ -304,7 +304,7 @@
                 </li>
             }
 
-            @if (tiene("Cuaderno de notas") || tiene("Cierre de parciales") || tiene("Cierre del año") || tiene("Plantillas de evaluación") || tiene("Pase de lista") || tiene("Boletín de calificaciones") || tiene("Centro de anuncios") || tiene("Calendario escolar") || tiene("Casos de disciplina") || tiene("Planes de apoyo") || tiene("Sustituciones de docentes") || tiene("Temario y avance") || tiene("Reporte de asistencia de alumnos") || tiene("Constancias y expediente") || tiene("Rendimiento por Sección") || tiene("KPIs Académicos") || tiene("Alumnos en Riesgo Académico") || tiene("Búsqueda de Alumnos"))
+            @if (tiene("Cuaderno de notas") || tiene("Cierre de parciales") || tiene("Cierre del año") || tiene("Plantillas de evaluación") || tiene("Pase de lista") || tiene("Boletín de calificaciones") || tiene("Centro de anuncios") || tiene("Calendario escolar") || tiene("Casos de disciplina") || tiene("Planes de apoyo") || tiene("Sustituciones de docentes") || tiene("Grupos y actividades") || tiene("Temario y avance") || tiene("Reporte de asistencia de alumnos") || tiene("Constancias y expediente") || tiene("Rendimiento por Sección") || tiene("KPIs Académicos") || tiene("Alumnos en Riesgo Académico") || tiene("Búsqueda de Alumnos"))
             {
                 <li class="menu">
                     <a href="#Academico" data-toggle="collapse" aria-expanded="false" class="dropdown-toggle">
@@ -329,10 +329,13 @@
                         @if (tiene("Calendario escolar") || esAdmin) { <li>@Html.ActionLink("Calendario escolar", "Index", "CalendarioEscolar")</li> }
                         @if (tiene("KPIs Académicos") || tiene("Rendimiento por Sección")) { <li>@Html.ActionLink("Analítica académica", "Index", "KPIsAcademicos")</li> }
                         @if (tiene("Graduación de Alumnos") || esAdmin) { <li>@Html.ActionLink("Graduación", "Index", "GraduacionAlumnos")</li> }
+                        @if (tiene("Planes de graduación") || esAdmin) { <li>@Html.ActionLink("Planes de graduación", "Index", "RequisitosGraduacion")</li> }
+                        @if (tiene("Avance de graduación") || esAdmin) { <li>@Html.ActionLink("Avance de graduación", "Index", "AvanceGraduacion")</li> }
                         @if (tiene("Centro de anuncios"))              { <li>@Html.ActionLink("Comunicados",   "Index", "CentroAnuncios")</li> }
                         @if (tiene("Casos de disciplina") || esAdmin)  { <li>@Html.ActionLink("Disciplina",    "Index", "Disciplina")</li> }
                         @if (tiene("Planes de apoyo") || esAdmin)      { <li>@Html.ActionLink("Planes de apoyo", "Index", "PlanesApoyo")</li> }
                         @if (tiene("Sustituciones de docentes") || esAdmin) { <li>@Html.ActionLink("Sustituciones", "Index", "Sustituciones")</li> }
+                        @if (tiene("Grupos y actividades") || esAdmin) { <li>@Html.ActionLink("Grupos y actividades", "Index", "GruposActividades")</li> }
                         @if (tiene("Reporte de asistencia de alumnos") || esAdmin) { <li>@Html.ActionLink("Reporte de asistencia", "Index", "ReporteAsistencia")</li> }
                         @if (tiene("Constancias y expediente") || esAdmin) { <li>@Html.ActionLink("Constancias y expediente", "Index", "Constancias")</li> }
                         @* Deshabilitadas por test de utilidad §7 (ver TODO.md — decisión 2026-07-08):
@@ -346,7 +349,7 @@
             }
 
             <!-- ·· Operación ·· -->
-            @if (tiene("Listado de empleados") || tiene("Organigrama") || tiene("Listado de modalidades") || tiene("Aging de Cuentas por Cobrar") || tiene("Listado de pagos") || tiene("Listado de usuarios"))
+            @if (tiene("Listado de empleados") || tiene("Organigrama") || tiene("Listado de modalidades") || tiene("Aging de Cuentas por Cobrar") || tiene("Listado de pagos") || tiene("Listado de usuarios") || tiene("Catálogo de biblioteca") || tiene("Mostrador de biblioteca"))
             {
                 <li class="menu menu-heading">
                     <div class="heading"><span>Operación</span></div>
@@ -376,6 +379,28 @@
                         @if (tiene("Cumpleaños Empleados"))        { <li>@Html.ActionLink("Cumpleaños",            "Index", "EmpleadosCumpleanos")</li> }
                         @if (tiene("Asistencia Empleados"))        { <li>@Html.ActionLink("Asistencia del personal",  "Index", "AsistenciaEmpleados")</li> }
                         @if (tiene("Cumplimiento de Documentos"))  { <li>@Html.ActionLink("Cumplimiento documental","Index", "CumplimientoDocumentos")</li> }
+                    </ul>
+                </li>
+            }
+
+            @* Biblioteca: catálogo, mostrador de préstamos, cola de reservas y reglas (la atiende Secretaría) *@
+            @if (tiene("Catálogo de biblioteca") || tiene("Administrar biblioteca") || tiene("Mostrador de biblioteca"))
+            {
+                <li class="menu">
+                    <a href="#Biblioteca" data-toggle="collapse" aria-expanded="false" class="dropdown-toggle">
+                        <div class="h6">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-book-open nav-icon"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>
+                            <span>Biblioteca</span>
+                        </div>
+                        <div>
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-chevron-right"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                        </div>
+                    </a>
+                    <ul class="collapse submenu list-unstyled" id="Biblioteca" data-parent="#accordionExample">
+                        <li>@Html.ActionLink("Catálogo", "Index", "Biblioteca")</li>
+                        @if (tiene("Mostrador de biblioteca"))  { <li>@Html.ActionLink("Mostrador",          "Mostrador", "Biblioteca")</li> }
+                        @if (tiene("Mostrador de biblioteca"))  { <li>@Html.ActionLink("Cola de reservas",   "Reservas",  "Biblioteca")</li> }
+                        @if (tiene("Administrar biblioteca"))   { <li>@Html.ActionLink("Reglas de préstamo", "Reglas",    "Biblioteca")</li> }
                     </ul>
                 </li>
             }
@@ -451,7 +476,7 @@
                 </li>
             }
 
-            @if (tiene("Listado de pagos") || tiene("Listado de cuentas por cobrar") || tiene("Reportes financieros") || tiene("Pagos del Día") || tiene("Pendientes por Cobrar") || tiene("Historial de Transacciones") || tiene("Conciliación Rápida") || tiene("Flujo de Caja") || tiene("Estado de Resultados") || tiene("Análisis Ingresos vs Egresos") || tiene("Comparativo de Años") || tiene("KPIs Financieros") || tiene("Nomina Docentes") || tiene("Cartera"))
+            @if (tiene("Listado de pagos") || tiene("Listado de cuentas por cobrar") || tiene("Reportes financieros") || tiene("Pagos del Día") || tiene("Pendientes por Cobrar") || tiene("Historial de Transacciones") || tiene("Conciliación Rápida") || tiene("Flujo de Caja") || tiene("Estado de Resultados") || tiene("Análisis Ingresos vs Egresos") || tiene("Comparativo de Años") || tiene("KPIs Financieros") || tiene("Nomina Docentes") || tiene("Cartera") || tiene("Gastos") || tiene("Depósitos al banco") || tiene("Presupuesto"))
             {
                 <li class="menu">
                     <a href="#Financiero" data-toggle="collapse" aria-expanded="false" class="dropdown-toggle">
@@ -522,6 +547,13 @@
                         @if (tiene("Estado de Resultados"))             { <li>@Html.ActionLink("Estado de resultados", "Index", "EstadoResultados")</li> }
                         @if (tiene("Análisis Ingresos vs Egresos"))     { <li>@Html.ActionLink("Análisis de ingresos",    "Index", "AnalisisIngresos")</li> }
                         @if (tiene("Comparativo de Años"))              { <li>@Html.ActionLink("Comparativo por año",  "Index", "ComparativoAnios")</li> } *@
+                        @if (tiene("Gastos") || tiene("Depósitos al banco") || tiene("Presupuesto"))
+                        {
+                            <li class="submenu-header">Egresos</li>
+                        }
+                        @if (tiene("Gastos"))             { <li>@Html.ActionLink("Gastos",             "Index", "Gastos")</li> }
+                        @if (tiene("Depósitos al banco")) { <li>@Html.ActionLink("Depósitos al banco", "Index", "DepositosBanco")</li> }
+                        @if (tiene("Presupuesto"))        { <li>@Html.ActionLink("Presupuesto",        "Index", "Presupuesto")</li> }
                         @if (tiene("Pagos del Día") || tiene("Conciliación Rápida"))
                         {
                             <li class="submenu-header">Operativo</li>

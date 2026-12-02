@@ -1,4 +1,4 @@
-using GESTION_COLEGIAL.Business.Models;
+﻿using GESTION_COLEGIAL.Business.Models;
 
 namespace GESTION_COLEGIAL.UI.Models
 {
@@ -15,9 +15,17 @@ namespace GESTION_COLEGIAL.UI.Models
         public List<PortalNotaViewModel> Notas { get; set; } = new();
         public List<PortalAsistenciaViewModel> Asistencia { get; set; } = new();
         public List<PortalCargoViewModel> Cargos { get; set; } = new();
+        public List<PortalHorarioViewModel> Horario { get; set; } = new();
+        /// <summary>Día del horario que se muestra (1 = lunes).</summary>
+        public int Dia { get; set; } = 1;
         public List<PortalEventoViewModel> Eventos { get; set; } = new();
         public List<PortalAnuncioViewModel> Anuncios { get; set; } = new();
+        public List<PreferenciaAvisoViewModel> Preferencias { get; set; } = new();
+        /// <summary>Anuncios vigentes que no se muestran porque la familia silenció su tipo.</summary>
+        public int AvisosOcultos { get; set; }
+        public bool VerTodos { get; set; }
         public List<PortalSolicitudViewModel> Solicitudes { get; set; } = new();
+        public List<GrupoPortalViewModel> Actividades { get; set; } = new();
 
         /// <summary>Primer día del mes que muestra el calendario.</summary>
         public DateTime Mes { get; set; }

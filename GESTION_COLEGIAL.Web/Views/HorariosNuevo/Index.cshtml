@@ -1,9 +1,10 @@
-@model GESTION_COLEGIAL.Business.Models.HorarioViewModel
+﻿@model GESTION_COLEGIAL.Business.Models.HorarioViewModel
 @{
     ViewBag.Title = "Horario Semanal";
     Layout = "~/Views/Shared/_Layout.cshtml";
 }
 @section Styles{
+    <link rel="stylesheet" href="~/css/pages/elementos-horario.css" asp-append-version="true" />
 }
 <div class="breadcrumb-wrapper-content">
     <nav class="breadcrumb-style-one" aria-label="breadcrumb">
@@ -26,6 +27,12 @@
     </div>
 </div>
 <div class="fluid-container">
+    <ul class="nav nav-tabs mb-3" id="hs-tabs" role="tablist">
+        <li class="nav-item"><a class="nav-link active" id="hs-tab-clases" data-toggle="tab" href="#hs-clases" role="tab" aria-controls="hs-clases" aria-selected="true"><i class="bi bi-grid-3x3-gap mr-1" aria-hidden="true"></i>Bloques de clase</a></li>
+        <li class="nav-item"><a class="nav-link" id="hs-tab-elementos" data-toggle="tab" href="#hs-elementos" role="tab" aria-controls="hs-elementos" aria-selected="false"><i class="bi bi-cup-hot mr-1" aria-hidden="true"></i>Recreos y actos fijos</a></li>
+    </ul>
+    <div class="tab-content">
+    <div class="tab-pane fade show active" id="hs-clases" role="tabpanel" aria-labelledby="hs-tab-clases">
     <div class="statbox widget box box-shadow mb-4">
         <div class="widget-header">
             <div class="row"><div class="col-12"><h4>Bloques de clase</h4></div></div>
@@ -43,6 +50,11 @@
                 </table>
             </div>
         </div>
+    </div>
+    </div>
+    <div class="tab-pane fade" id="hs-elementos" role="tabpanel" aria-labelledby="hs-tab-elementos">
+        <partial name="_ElementosFijos" />
+    </div>
     </div>
 </div>
 
@@ -169,6 +181,8 @@
 
 @section Scripts{
     <script src="~/Content/js/pages/horariosnuevo.js"></script>
+    <script>window.ELH_PUEDE_EDITAR = @(ViewBag.PuedeEditarElementos == true ? "true" : "false");</script>
+    <script src="~/Content/js/pages/elementos-horario.js" asp-append-version="true"></script>
     <script>
         HorariosNuevo.datatableInit({
             urlList:   "@Url.Action("ListAsync")",

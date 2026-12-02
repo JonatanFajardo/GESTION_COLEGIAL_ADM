@@ -2,6 +2,18 @@
 @{
     var M = Model;
 }
+@if (M.AvisosOcultos > 0)
+{
+    <div class="alert alert-light-info d-flex flex-wrap align-items-center justify-content-between mb-3" role="status">
+        <span><i class="bi bi-bell-slash mr-1" aria-hidden="true"></i>
+            @(M.VerTodos ? "Está viendo también los avisos que silenció (" + M.AvisosOcultos + ")." : (M.AvisosOcultos == 1 ? "Hay 1 aviso oculto por sus preferencias." : "Hay " + M.AvisosOcultos + " avisos ocultos por sus preferencias."))
+        </span>
+        <span>
+            <a class="btn btn-link btn-sm" href="@Url.Action("Anuncios", new { alumno = M.Hijo?.Alu_Id, todos = !M.VerTodos })">@(M.VerTodos ? "Ocultarlos" : "Verlos")</a>
+            <a class="btn btn-link btn-sm" href="@Url.Action("Avisos", new { alumno = M.Hijo?.Alu_Id })">Mis avisos</a>
+        </span>
+    </div>
+}
 @if (M.Anuncios.Count == 0)
 {
     <div class="alert alert-light-info mb-4">No hay anuncios vigentes.</div>
@@ -10,7 +22,11 @@
 {
     <div class="statbox widget box box-shadow mb-3">
         <div class="widget-content widget-content-area">
-            <h5 class="mb-1">@a.Anu_Titulo</h5>
+            <h5 class="mb-1">@a.Anu_Titulo
+                @if (a.Anu_EsUrgente) { <span class="badge badge-danger ml-1 align-middle">Urgente</span> }
+                @if (!string.IsNullOrEmpty(a.TipoNombre)) { <span class="badge outline-badge-primary ml-1 align-middle">@a.TipoNombre</span> }
+                @if (a.Silenciado) { <span class="badge badge-secondary ml-1 align-middle">Silenciado</span> }
+            </h5>
             <p class="text-muted small mb-2">
                 Publicado el @a.Anu_FechaPublicacion?.ToString("dd/MM/yyyy")
                 @if (a.Anu_FechaExpiracion.HasValue)

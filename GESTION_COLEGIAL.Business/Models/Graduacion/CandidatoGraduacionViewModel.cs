@@ -15,5 +15,8 @@ namespace GESTION_COLEGIAL.Business.Models.Graduacion
         public bool DeudaOk { get; set; }
         public string EstadoValidacion { get; set; }
         public string MotivosBloqueo { get; set; }
+        /// <summary>Requisitos de graduación de su carrera (script 096): sin_plan | completo | incompleto.</summary>
+        public string RequisitosEstado { get; set; }
+        public string RequisitosFaltantes { get; set; }
     }
 }

@@ -11,10 +11,10 @@ namespace GESTION_COLEGIAL.UI.Controllers
 
         public ActionResult Index() => View();
 
-        public async Task<ActionResult> ListAsync(bool soloNoLeidas = false)
+        public async Task<ActionResult> ListAsync(bool soloNoLeidas = false, bool incluirSilenciados = false)
         {
             int usuId = GetUsuarioId();
-            var result = await _service.ListAsync(usuId, soloNoLeidas);
+            var result = await _service.ListAsync(usuId, soloNoLeidas, incluirSilenciados);
             return AjaxResult(result);
         }
 

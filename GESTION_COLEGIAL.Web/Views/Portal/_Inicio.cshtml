@@ -58,10 +58,20 @@
         {
             <p class="text-muted mb-0">No hay anuncios vigentes.</p>
         }
+        @if (M.AvisosOcultos > 0)
+        {
+            <p class="text-muted small mb-2">
+                <i class="bi bi-bell-slash mr-1" aria-hidden="true"></i>@(M.AvisosOcultos == 1 ? "1 aviso oculto" : M.AvisosOcultos + " avisos ocultos") por sus preferencias.
+                <a href="@Url.Action("Avisos", new { alumno = M.Hijo?.Alu_Id })">Cambiar</a>
+            </p>
+        }
         @foreach (var a in M.Anuncios)
         {
             <div class="portal-anuncio">
-                <h6 class="mb-1">@a.Anu_Titulo</h6>
+                <h6 class="mb-1">@a.Anu_Titulo
+                    @if (a.Anu_EsUrgente) { <span class="badge badge-danger ml-1">Urgente</span> }
+                    @if (!string.IsNullOrEmpty(a.TipoNombre)) { <span class="badge outline-badge-primary ml-1">@a.TipoNombre</span> }
+                </h6>
                 <p class="text-muted small mb-1">@a.Anu_FechaPublicacion?.ToString("dd/MM/yyyy")</p>
                 <p class="mb-0 portal-texto-corto">@a.Anu_Contenido</p>
             </div>

@@ -1,0 +1,363 @@
+@model GESTION_COLEGIAL.Business.Models.GraduacionPlanPaginaViewModel
+@using GESTION_COLEGIAL.UI.Models
+@using GESTION_COLEGIAL.Business.Models
+@{
+    var M = Model;
+    var plan = M.Plan;
+    ViewBag.Title = plan.Pgr_Nombre + " · Planes de graduación";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    var porPadre = M.Nodos.Where(n => n.Pgr_PadreId != null).GroupBy(n => n.Pgr_PadreId.Value).ToDictionary(g => g.Key, g => g.ToList());
+    var reqs = M.Requisitos.GroupBy(r => r.Pgr_Id).ToDictionary(g => g.Key, g => g.ToList());
+    int etapasActivas = porPadre.TryGetValue(plan.Pgr_Id, out var hijosRaiz) ? hijosRaiz.Count(h => h.Pgr_EsActivo) : 0;
+    int contados = (reqs.TryGetValue(plan.Pgr_Id, out var reqRaiz) ? reqRaiz.Count(r => r.Rqg_EsObligatorio) : 0) + etapasActivas;
+    bool vacio = M.Requisitos.Count == 0;
+    int cand = plan.Candidatos ?? 0, ok = plan.Cumplen ?? 0;
+}
+@section Styles{
+    <link href="~/css/pages/requisitos-graduacion.css" rel="stylesheet" asp-append-version="true" />
+}
+@functions {
+    string DetalleRequisito(GraduacionRequisitoViewModel r) => r.Rqg_Tipo switch
+    {
+        "materia" => (r.Mat_Nombre ?? "") + (r.Rqg_NotaMinima.HasValue ? " · nota mínima " + GraduacionTextos.Numero(r.Rqg_NotaMinima) : " · nota de aprobación del colegio"),
+        "horas" => (r.Chg_Nombre ?? "") + " · " + GraduacionTextos.Numero(r.Rqg_HorasRequeridas) + " horas",
+        "documento" => (r.TDoc_Descripcion ?? "") + " · según el expediente del alumno",
+        _ => "en el avance de cada alumno"
+    };
+}
+
+<div class="breadcrumb-wrapper-content">
+    <nav class="breadcrumb-style-one" aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="/">Inicio</a></li>
+            <li class="breadcrumb-item"><a href="@Url.Action("Index")">Planes de graduación</a></li>
+            <li class="breadcrumb-item active" aria-current="page">@plan.Pgr_Nombre</li>
+        </ol>
+    </nav>
+</div>
+
+<div class="d-flex flex-wrap align-items-center justify-content-between layout-top-spacing mb-4 widget encabezado-pagina">
+    <div class="mr-3">
+        <h4 class="mb-1">@plan.Pgr_Nombre
+            @if (plan.Pgr_EsActivo) {<span class="badge badge-success ml-1 align-middle">Activo</span>} else {<span class="badge badge-secondary ml-1 align-middle">Inactivo</span>}
+        </h4>
+        <p class="text-muted mb-0">@plan.Cur_Nombre · @GraduacionTextos.Regla(plan.Pgr_Operador, plan.Pgr_Cantidad, plan.Pgr_CreditosRequeridos)@(plan.Pgr_UsaCreditos && plan.Pgr_Operador != "al_menos_creditos" ? $" · mínimo {plan.Pgr_CreditosRequeridos} créditos" : "")</p>
+    </div>
+    <div class="mt-2 mt-md-0">
+        @if (M.VeAvance)
+        {
+            <a class="btn btn-outline-primary mr-2" href="@Url.Action("Index", "AvanceGraduacion", new { curId = plan.Cur_Id })"><i class="bi bi-list-check mr-1"></i>Ver avance</a>
+        }
+        @if (M.PuedeEditar)
+        {
+            <button type="button" class="btn btn-outline-primary mr-2 rg-editar-nodo" data-id="@plan.Pgr_Id"><i class="bi bi-pencil mr-1"></i>Cambiar</button>
+            <button type="button" class="btn btn-outline-primary mr-2 rg-copiar" data-id="@plan.Pgr_Id" data-nombre="@plan.Pgr_Nombre"><i class="bi bi-files mr-1"></i>Copiar</button>
+            @if (plan.Pgr_EsActivo)
+            {
+                <button type="button" class="btn btn-outline-danger rg-estado" data-id="@plan.Pgr_Id" data-activo="0">Desactivar</button>
+            }
+            else
+            {
+                <button type="button" class="btn btn-primary rg-estado mr-2" data-id="@plan.Pgr_Id" data-activo="1"><i class="bi bi-check2-circle mr-1"></i>Activar</button>
+                <button type="button" class="btn btn-outline-danger rg-quitar-nodo" data-id="@plan.Pgr_Id" data-nombre="@plan.Pgr_Nombre" data-raiz="1">Quitar</button>
+            }
+        }
+    </div>
+</div>
+
+@if (vacio)
+{
+    <div class="alert alert-light-warning mb-4"><i class="bi bi-exclamation-triangle mr-1"></i>Este plan todavía no pide nada, así que nadie lo completa. Agregue un requisito o una etapa abajo; solo después se puede activar.</div>
+}
+else if (plan.Pgr_Operador == "al_menos" && plan.Pgr_Cantidad > contados)
+{
+    <div class="alert alert-light-warning mb-4"><i class="bi bi-exclamation-triangle mr-1"></i>Pide @plan.Pgr_Cantidad elementos pero tiene @contados, así que nadie lo puede completar.</div>
+}
+@if (!plan.Pgr_EsActivo && !vacio)
+{
+    <div class="alert alert-light-info mb-4"><i class="bi bi-info-circle mr-1"></i>Inactivo: todavía no cuenta para graduar. Cuando lo active, Graduación pedirá estos requisitos a @(plan.Cur_Id == null ? "todas las carreras" : plan.Cur_Nombre).</div>
+}
+
+<div class="row">
+    <div class="col-xl-3 col-md-6 col-12 layout-spacing">
+        <div class="widget widget-card-four">
+            <div class="widget-content">
+                <div class="w-content">
+                    <div class="w-info"><h6 class="value">@ok de @cand</h6><p>Candidatos que lo cumplen hoy</p></div>
+                    <div><div class="w-icon"><i class="bi bi-mortarboard"></i></div></div>
+                </div>
+                <p class="text-muted small mb-0 mt-2">Alumnos activos en el último grado de la carrera</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6 col-12 layout-spacing">
+        <div class="widget widget-card-four">
+            <div class="widget-content">
+                <div class="w-content">
+                    <div class="w-info"><h6 class="value">@M.Requisitos.Count</h6><p>Requisitos</p></div>
+                    <div><div class="w-icon"><i class="bi bi-list-check"></i></div></div>
+                </div>
+                <p class="text-muted small mb-0 mt-2">@(M.Nodos.Count - 1) @(M.Nodos.Count - 1 == 1 ? "etapa" : "etapas")</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-6 col-12 layout-spacing">
+        <div class="widget widget-card-four">
+            <div class="widget-content">
+                <p class="mb-1 font-weight-bold">Qué es</p>
+                <p class="text-muted mb-0">@(string.IsNullOrEmpty(plan.Pgr_Descripcion) ? "Sin descripción." : plan.Pgr_Descripcion)</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+@{
+    void Nodo(GraduacionPlanViewModel n)
+    {
+        bool raiz = n.Pgr_PadreId == null;
+        var propios = reqs.TryGetValue(n.Pgr_Id, out var lr) ? lr : new List<GraduacionRequisitoViewModel>();
+        var hijos = porPadre.TryGetValue(n.Pgr_Id, out var lh) ? lh : new List<GraduacionPlanViewModel>();
+        <div class="rg-nodo @(raiz ? "rg-raiz" : "") @(n.Pgr_EsActivo ? "" : "rg-inactivo")">
+            @if (!raiz)
+            {
+                <div class="d-flex flex-wrap align-items-center justify-content-between mb-2">
+                    <div>
+                        <span class="font-weight-bold"><i class="bi bi-diagram-3 mr-1 text-muted"></i>@n.Pgr_Nombre</span>
+                        <span class="badge outline-badge-primary ml-1">@GraduacionTextos.Regla(n.Pgr_Operador, n.Pgr_Cantidad, n.Pgr_CreditosRequeridos)</span>
+                        @if (n.Pgr_UsaCreditos && n.Pgr_Operador != "al_menos_creditos") {<span class="badge outline-badge-info ml-1">mín. @n.Pgr_CreditosRequeridos créditos</span>}
+                        @if (n.Pgr_EsNegado) {<span class="badge badge-danger ml-1">NO debe cumplirse</span>}
+                        @if (!n.Pgr_EsActivo) {<span class="badge badge-secondary ml-1">No cuenta</span>}
+                        @if (!string.IsNullOrEmpty(n.Pgr_Descripcion)) {<div class="text-muted small">@n.Pgr_Descripcion</div>}
+                    </div>
+                    @if (M.PuedeEditar)
+                    {
+                        <div class="text-nowrap">
+                            <button type="button" class="btn btn-sm btn-link rg-editar-nodo" data-id="@n.Pgr_Id">Cambiar</button>
+                            <button type="button" class="btn btn-sm btn-link rg-estado" data-id="@n.Pgr_Id" data-activo="@(n.Pgr_EsActivo ? "0" : "1")">@(n.Pgr_EsActivo ? "Dejar de contar" : "Volver a contar")</button>
+                            <button type="button" class="btn btn-sm btn-link text-danger rg-quitar-nodo" data-id="@n.Pgr_Id" data-nombre="@n.Pgr_Nombre">Quitar</button>
+                        </div>
+                    }
+                </div>
+            }
+            @if (propios.Count == 0 && hijos.Count == 0)
+            {
+                <p class="text-muted small mb-2">Nada todavía.</p>
+            }
+            @if (propios.Count > 0)
+            {
+                <ul class="list-group mb-2">
+                    @foreach (var r in propios)
+                    {
+                        <li class="list-group-item d-flex flex-wrap align-items-start justify-content-between">
+                            <div class="mr-2">
+                                <i class="bi @GraduacionTextos.Icono(r.Rqg_Tipo) mr-1 text-primary" aria-hidden="true"></i>
+                                <span class="font-weight-bold">@r.Rqg_Descripcion</span>
+                                <div class="text-muted small">
+                                    @GraduacionTextos.Tipo(r.Rqg_Tipo) · @DetalleRequisito(r) · @r.Rqg_Creditos @(r.Rqg_Creditos == 1 ? "crédito" : "créditos")
+                                </div>
+                                <div>
+                                    @if (!r.Rqg_EsObligatorio) {<span class="badge outline-badge-secondary mr-1">Opcional</span>}
+                                    @if (r.Rqg_EsNegado) {<span class="badge badge-danger mr-1">NO debe cumplirse</span>}
+                                    @if (r.Exenciones > 0) {<span class="badge outline-badge-info mr-1">@r.Exenciones eximidos</span>}
+                                </div>
+                            </div>
+                            @if (M.PuedeEditar)
+                            {
+                                <div class="text-nowrap">
+                                    <button type="button" class="btn btn-sm btn-link rg-editar-req" data-id="@r.Rqg_Id" data-tipo="@r.Rqg_Tipo"
+                                            data-descripcion="@r.Rqg_Descripcion" data-nota="@GraduacionTextos.Numero(r.Rqg_NotaMinima)"
+                                            data-horas="@GraduacionTextos.Numero(r.Rqg_HorasRequeridas)" data-creditos="@r.Rqg_Creditos"
+                                            data-obligatorio="@(r.Rqg_EsObligatorio ? "1" : "0")" data-negado="@(r.Rqg_EsNegado ? "1" : "0")">Cambiar</button>
+                                    <button type="button" class="btn btn-sm btn-link text-danger rg-quitar-req" data-id="@r.Rqg_Id" data-nombre="@r.Rqg_Descripcion" data-exenciones="@r.Exenciones">Quitar</button>
+                                </div>
+                            }
+                        </li>
+                    }
+                </ul>
+            }
+            @foreach (var h in hijos)
+            {
+                Nodo(h);
+            }
+            @if (M.PuedeEditar)
+            {
+                <div class="mb-1">
+                    <button type="button" class="btn btn-sm btn-outline-primary mr-1 rg-nuevo-req" data-padre="@n.Pgr_Id" data-nombre="@n.Pgr_Nombre"><i class="bi bi-plus-lg mr-1"></i>Requisito</button>
+                    <button type="button" class="btn btn-sm btn-outline-primary rg-nueva-etapa" data-padre="@n.Pgr_Id" data-nombre="@n.Pgr_Nombre"><i class="bi bi-diagram-3 mr-1"></i>Etapa</button>
+                </div>
+            }
+        </div>
+    }
+}
+
+<div class="statbox widget box box-shadow mb-4">
+    <div class="widget-header">
+        <div class="row"><div class="col-12"><h4>Requisitos y etapas</h4></div></div>
+    </div>
+    <div class="widget-content widget-content-area">
+        <p class="text-muted small">Use etapas para grupos con su propia regla (por ejemplo «Optativas: al menos 2»). Una materia cuenta con la nota final del cierre del año o, si no hay, con el promedio de los parciales publicados.</p>
+        @{ Nodo(plan); }
+    </div>
+</div>
+
+<div class="statbox widget box box-shadow mb-4">
+    <div class="widget-header">
+        <div class="row"><div class="col-12"><h4>Historial de cambios</h4></div></div>
+    </div>
+    <div class="widget-content widget-content-area">
+        @if (M.Historial.Count == 0)
+        {
+            <p class="text-muted mb-0">Sin cambios registrados.</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-sm mb-0">
+                    <thead><tr><th>Fecha</th><th>Cambio</th><th>Detalle</th><th>Usuario</th></tr></thead>
+                    <tbody>
+                        @foreach (var h in M.Historial)
+                        {
+                            <tr>
+                                <td class="text-nowrap">@h.Pgh_Fecha.ToString("dd/MM/yyyy HH:mm")</td>
+                                <td class="text-nowrap">@h.Pgh_Accion</td>
+                                <td>@(h.Alumno != null ? h.Alumno + " · " : "")@h.Pgh_Detalle</td>
+                                <td>@h.Usuario</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>
+
+@if (M.PuedeEditar)
+{
+    <partial name="_ModalPlan" model="M.Carreras" />
+
+    <div class="modal fade" id="modal-copiar" tabindex="-1" role="dialog" aria-hidden="true">
+        <div class="modal-dialog" role="document">
+            <form class="modal-content" id="form-copiar" novalidate>
+                <div class="modal-header">
+                    <h5 class="modal-title">Copiar plan</h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button>
+                </div>
+                <div class="modal-body">
+                    <p class="text-muted small">Se copian las etapas y los requisitos, no el avance de los alumnos. La copia queda inactiva.</p>
+                    <input type="hidden" name="Id" />
+                    <div class="form-group">
+                        <label for="copiar-nombre">Nombre de la copia</label>
+                        <input type="text" class="form-control" id="copiar-nombre" name="Nombre" maxlength="100" required />
+                    </div>
+                    <div class="form-group mb-0">
+                        <label for="copiar-carrera">Carrera</label>
+                        <select class="custom-select" id="copiar-carrera" name="Cur_Id">
+                            <option value="">Todas las carreras (plan general)</option>
+                            @foreach (var c in M.Carreras)
+                            {<option value="@c.Id">@c.Texto</option>}
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn" data-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Copiar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="modal fade" id="modal-req" tabindex="-1" role="dialog" aria-hidden="true">
+        <div class="modal-dialog modal-lg" role="document">
+            <form class="modal-content" id="form-req" novalidate>
+                <div class="modal-header">
+                    <h5 class="modal-title" id="modal-req-titulo">Nuevo requisito</h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" name="Id" value="0" />
+                    <input type="hidden" name="PadreId" value="" />
+                    <div class="form-group rg-solo-nuevo">
+                        <label for="req-tipo">Qué se pide</label>
+                        <select class="custom-select" id="req-tipo" name="Tipo">
+                            <option value="materia">Materias aprobadas</option>
+                            <option value="horas">Horas acumuladas (TES, práctica…)</option>
+                            <option value="documento">Documento entregado</option>
+                            <option value="manual">Requisito que marca Secretaría</option>
+                        </select>
+                    </div>
+                    <div class="rg-tipo rg-tipo-materia">
+                        <div class="form-group rg-solo-nuevo">
+                            <label>Materias <span class="text-muted">(se crea un requisito por materia)</span></label>
+                            <div class="rg-materias border rounded p-2">
+                                @foreach (var m in M.Materias)
+                                {
+                                    <div class="custom-control custom-checkbox">
+                                        <input type="checkbox" class="custom-control-input rg-materia" id="mat-@m.Id" value="@m.Id" />
+                                        <label class="custom-control-label" for="mat-@m.Id">@m.Texto</label>
+                                    </div>
+                                }
+                                @if (M.Materias.Count == 0) {<p class="text-muted small mb-0">La carrera no tiene materias asignadas.</p>}
+                            </div>
+                            <small class="form-text text-muted">@(plan.Cur_Id == null ? "Todas las materias del colegio." : "Materias de " + plan.Cur_Nombre + ".") Para pedir «al menos N» de un grupo, créelas dentro de una etapa con esa regla.</small>
+                        </div>
+                        <div class="form-group">
+                            <label for="req-nota">Nota mínima <span class="text-muted">(vacío = la nota de aprobación del colegio)</span></label>
+                            <input type="number" class="form-control" id="req-nota" name="NotaMinima" min="0" max="100" step="0.01" />
+                        </div>
+                    </div>
+                    <div class="form-row rg-tipo rg-tipo-horas" hidden>
+                        <div class="form-group col-md-8 rg-solo-nuevo">
+                            <label for="req-concepto">Tipo de horas</label>
+                            <select class="custom-select" id="req-concepto" name="Chg_Id">
+                                @foreach (var c in M.Conceptos)
+                                {<option value="@c.Id">@c.Texto</option>}
+                            </select>
+                        </div>
+                        <div class="form-group col-md-4">
+                            <label for="req-horas">Horas que pide</label>
+                            <input type="number" class="form-control" id="req-horas" name="Horas" min="0.5" max="5000" step="0.5" />
+                        </div>
+                    </div>
+                    <div class="form-group rg-tipo rg-tipo-documento rg-solo-nuevo" hidden>
+                        <label for="req-doc">Documento del expediente</label>
+                        <select class="custom-select" id="req-doc" name="TDoc_Id">
+                            @foreach (var d in M.Documentos)
+                            {<option value="@d.Id">@d.Texto</option>}
+                        </select>
+                        <small class="form-text text-muted">Cuenta cuando el documento consta como entregado en la ficha del alumno (pestaña Documentos).</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="req-desc">Descripción <span class="text-muted rg-desc-opcional">(opcional: se arma sola)</span></label>
+                        <input type="text" class="form-control" id="req-desc" name="Descripcion" maxlength="255" />
+                    </div>
+                    <div class="form-row align-items-center">
+                        <div class="form-group col-md-3">
+                            <label for="req-creditos">Créditos</label>
+                            <input type="number" class="form-control" id="req-creditos" name="Creditos" min="0" max="100" step="1" value="1" />
+                        </div>
+                        <div class="col-md-9">
+                            <div class="custom-control custom-checkbox mb-1">
+                                <input type="checkbox" class="custom-control-input" id="req-obligatorio" name="EsObligatorio" value="true" checked />
+                                <label class="custom-control-label" for="req-obligatorio">Obligatorio (cuenta para la regla)</label>
+                            </div>
+                            <div class="custom-control custom-checkbox">
+                                <input type="checkbox" class="custom-control-input" id="req-negado" name="EsNegado" value="true" />
+                                <label class="custom-control-label" for="req-negado">NO debe cumplirse (negación)</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn" data-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script type="application/json" id="rg-nodos">@Html.Raw(System.Text.Json.JsonSerializer.Serialize(M.Nodos.Select(n => new { id = n.Pgr_Id, padre = n.Pgr_PadreId, nombre = n.Pgr_Nombre, cur = n.Cur_Id, descripcion = n.Pgr_Descripcion, operador = n.Pgr_Operador, cantidad = n.Pgr_Cantidad, usaCreditos = n.Pgr_UsaCreditos, creditos = n.Pgr_CreditosRequeridos, negado = n.Pgr_EsNegado })))</script>
+}
+
+@section Scripts{
+    <script src="~/Content/js/pages/requisitos-graduacion.js" asp-append-version="true"></script>
+}

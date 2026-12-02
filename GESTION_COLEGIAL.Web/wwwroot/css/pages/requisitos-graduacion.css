@@ -1,0 +1,14 @@
+/* Requisitos de graduación: árbol de etapas (sangría con línea guía), barras de horas y anchos de columnas. */
+.rg-nodo { margin-left: 1.25rem; padding-left: 1rem; border-left: 2px solid #e0e6ed; margin-bottom: .75rem; }
+.rg-nodo.rg-raiz { margin-left: 0; padding-left: 0; border-left: 0; }
+.rg-nodo.rg-inactivo > *:not(.d-flex) { opacity: .6; }
+.rg-desc { max-width: 16rem; }
+.rg-avance { min-width: 9rem; }
+.rg-avance .progress, .rg-progreso { height: 6px; }
+.rg-progreso { max-width: 16rem; }
+.rg-linea { min-width: 0; flex: 1 1 18rem; }
+.rg-falta { min-width: 14rem; white-space: normal !important; }
+.rg-plan { border: 1px solid #e0e6ed; border-radius: 6px; }
+.rg-materias { max-height: 14rem; overflow-y: auto; }
+.rg-buscar { width: 14rem; }
+.rg-filtro-estado { width: auto; }

@@ -5,6 +5,8 @@
 }
 
 @section Styles{
+    <link href="~/Content/css/forms/switches.css" rel="stylesheet" />
+    <link href="~/css/pages/preferencias-avisos.css" rel="stylesheet" asp-append-version="true" />
 }
 
 <div class="breadcrumb-wrapper-content">
@@ -96,6 +98,30 @@
                                 <p class="font-weight-bold mb-0">@(perfil.Per_Direccion ?? "—")</p>
                             </div>
                         </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row justify-content-center" id="avisos">
+            <div class="col-xl-8 col-lg-10 layout-spacing">
+                <div class="statbox widget box box-shadow">
+                    <div class="widget-content widget-content-area">
+                        <h6 class="font-weight-bold mb-3"><i class="bi bi-bell mr-1"></i> Mis avisos</h6>
+                        @if (!string.IsNullOrEmpty((string)ViewBag.AvisoGuardado))
+                        {
+                            <div class="alert alert-light-success mb-3" role="status">@ViewBag.AvisoGuardado</div>
+                        }
+                        @if (!string.IsNullOrEmpty((string)ViewBag.AvisoError))
+                        {
+                            <div class="alert alert-light-danger mb-3" role="alert">@ViewBag.AvisoError</div>
+                        }
+                        @{
+                            ViewData["Accion"] = "GuardarAvisos";
+                            ViewData["Controlador"] = "Perfil";
+                            ViewData["Introduccion"] = "Elija de qué temas quiere ver avisos en su bandeja de Notificaciones. Los que apague quedan guardados: puede verlos con «Ver también las silenciadas».";
+                        }
+                        <partial name="_PreferenciasAvisos" model="(List<GESTION_COLEGIAL.Business.Models.PreferenciaAvisoViewModel>)ViewBag.Preferencias" view-data="ViewData" />
                     </div>
                 </div>
             </div>

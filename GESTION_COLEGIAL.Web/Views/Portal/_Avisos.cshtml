@@ -1,0 +1,12 @@
+@model GESTION_COLEGIAL.UI.Models.PortalPaginaViewModel
+<div class="statbox widget box box-shadow mb-3">
+    <div class="widget-content widget-content-area">
+        @{
+            ViewData["Accion"] = "GuardarAvisos";
+            ViewData["Controlador"] = "Portal";
+            ViewData["Alumno"] = Model.Hijo?.Alu_Id;
+            ViewData["Introduccion"] = "Elija de qué temas quiere ver avisos en Inicio y en Anuncios. Los que apague quedan guardados: puede volver a verlos cuando quiera.";
+        }
+        <partial name="_PreferenciasAvisos" model="Model.Preferencias" view-data="ViewData" />
+    </div>
+</div>

@@ -1,0 +1,206 @@
+@model GESTION_COLEGIAL.Business.Models.GraduacionPlanesPaginaViewModel
+@using GESTION_COLEGIAL.UI.Models
+@{
+    ViewBag.Title = "Planes de graduación";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    var M = Model;
+}
+@section Styles{
+    <link href="~/css/pages/requisitos-graduacion.css" rel="stylesheet" asp-append-version="true" />
+}
+
+<div class="breadcrumb-wrapper-content">
+    <nav class="breadcrumb-style-one" aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="/">Inicio</a></li>
+            <li class="breadcrumb-item">Académico</li>
+            <li class="breadcrumb-item active" aria-current="page">Planes de graduación</li>
+        </ol>
+    </nav>
+</div>
+
+<div class="d-flex flex-wrap align-items-center justify-content-between layout-top-spacing mb-4 widget encabezado-pagina">
+    <div class="mr-3">
+        <h4 class="mb-1">Planes de graduación</h4>
+        <p class="text-muted mb-0">Lo que cada carrera pide para graduarse además de notas y pagos.</p>
+    </div>
+    <div class="mt-2 mt-md-0">
+        @if (M.VeAvance)
+        {
+            <a class="btn btn-outline-primary mr-2" href="@Url.Action("Index", "AvanceGraduacion")"><i class="bi bi-list-check mr-1"></i>A quién le falta qué</a>
+        }
+        @if (M.PuedeEditar)
+        {
+            <button type="button" class="btn btn-primary" id="btn-nuevo-plan"><i class="bi bi-plus-lg mr-1"></i>Nuevo plan</button>
+        }
+    </div>
+</div>
+
+<div class="alert alert-light-info mb-4">
+    <i class="bi bi-info-circle mr-1"></i>Solo los planes <strong>activos</strong> cuentan: Graduación no deja graduar a quien no los completa, salvo que esté eximido del requisito. Una carrera sin plan activo se gradúa como siempre (notas y pagos).
+</div>
+
+<div class="statbox widget box box-shadow mb-4">
+    <div class="widget-header">
+        <div class="row"><div class="col-12"><h4>Planes</h4></div></div>
+    </div>
+    <div class="widget-content widget-content-area">
+        @if (M.Planes.Count == 0)
+        {
+            <p class="text-muted mb-0">Todavía no hay planes. @(M.PuedeEditar ? "Cree uno por carrera (o uno general para todas)." : "")</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>Plan</th>
+                            <th>Carrera</th>
+                            <th class="text-center">Requisitos</th>
+                            <th>Candidatos que lo cumplen</th>
+                            <th class="text-right">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var p in M.Planes)
+                        {
+                            int cand = p.Candidatos ?? 0, ok = p.Cumplen ?? 0;
+                            int pct = cand == 0 ? 0 : (int)Math.Round(100.0 * ok / cand);
+                            <tr>
+                                <td>
+                                    <a class="font-weight-bold" href="@Url.Action("Plan", new { id = p.Pgr_Id })">@p.Pgr_Nombre</a>
+                                    @if (p.Pgr_EsActivo) {<span class="badge badge-success ml-1">Activo</span>} else {<span class="badge badge-secondary ml-1">Inactivo</span>}
+                                    <div class="text-muted small">@GraduacionTextos.Regla(p.Pgr_Operador, p.Pgr_Cantidad, p.Pgr_CreditosRequeridos)</div>
+                                    @if (!string.IsNullOrEmpty(p.Pgr_Descripcion))
+                                    {
+                                        <div class="text-muted small text-truncate rg-desc">@p.Pgr_Descripcion</div>
+                                    }
+                                </td>
+                                <td>@p.Cur_Nombre</td>
+                                <td class="text-center">@p.Requisitos<span class="text-muted small">@(p.Etapas > 0 ? $" · {p.Etapas} {(p.Etapas == 1 ? "etapa" : "etapas")}" : "")</span></td>
+                                <td class="rg-avance">
+                                    @if (cand == 0)
+                                    {
+                                        <span class="text-muted small">Sin candidatos</span>
+                                    }
+                                    else
+                                    {
+                                        <div class="small mb-1">@ok de @cand</div>
+                                        <div class="progress mb-0"><div class="progress-bar bg-gradient-success" role="progressbar" style="width:@(pct)%" aria-valuenow="@pct" aria-valuemin="0" aria-valuemax="100"></div></div>
+                                    }
+                                </td>
+                                <td class="text-right text-nowrap">
+                                    @if (M.PuedeEditar)
+                                    {
+                                        <button type="button" class="btn btn-sm btn-outline-primary rg-copiar" data-id="@p.Pgr_Id" data-nombre="@p.Pgr_Nombre">Copiar</button>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>
+
+<div class="statbox widget box box-shadow mb-4">
+    <div class="widget-header">
+        <div class="row">
+            <div class="col-12 d-flex align-items-center justify-content-between">
+                <h4>Tipos de horas</h4>
+                @if (M.PuedeEditar)
+                {
+                    <button type="button" class="btn btn-sm btn-outline-primary mr-3" id="btn-nuevo-concepto"><i class="bi bi-plus-lg mr-1"></i>Nuevo tipo</button>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="widget-content widget-content-area">
+        <p class="text-muted small">Las horas se registran por alumno y tipo; un requisito de horas suma todo lo registrado de su tipo.</p>
+        <ul class="list-group">
+            @foreach (var c in M.Conceptos)
+            {
+                <li class="list-group-item d-flex flex-wrap align-items-center justify-content-between">
+                    <span>
+                        <i class="bi bi-hourglass-split mr-1 text-muted"></i>@c.Chg_Nombre
+                        @if (!c.Chg_EsActivo)
+                        {<span class="badge badge-secondary ml-1">Inactivo</span>}
+                        <span class="text-muted small ml-2">@c.Requisitos @(c.Requisitos == 1 ? "requisito" : "requisitos") · @c.Alumnos @(c.Alumnos == 1 ? "alumno" : "alumnos") con horas</span>
+                    </span>
+                    @if (M.PuedeEditar)
+                    {
+                        <button type="button" class="btn btn-sm btn-link rg-editar-concepto" data-id="@c.Chg_Id" data-nombre="@c.Chg_Nombre" data-activo="@(c.Chg_EsActivo ? "1" : "0")">Cambiar</button>
+                    }
+                </li>
+            }
+        </ul>
+    </div>
+</div>
+
+@if (M.PuedeEditar)
+{
+    <partial name="_ModalPlan" model="M.Carreras" />
+
+    <div class="modal fade" id="modal-copiar" tabindex="-1" role="dialog" aria-hidden="true">
+        <div class="modal-dialog" role="document">
+            <form class="modal-content" id="form-copiar" novalidate>
+                <div class="modal-header">
+                    <h5 class="modal-title">Copiar plan</h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button>
+                </div>
+                <div class="modal-body">
+                    <p class="text-muted small">Se copian las etapas y los requisitos, no el avance de los alumnos. La copia queda inactiva.</p>
+                    <input type="hidden" name="Id" />
+                    <div class="form-group">
+                        <label for="copiar-nombre">Nombre de la copia</label>
+                        <input type="text" class="form-control" id="copiar-nombre" name="Nombre" maxlength="100" required />
+                    </div>
+                    <div class="form-group mb-0">
+                        <label for="copiar-carrera">Carrera</label>
+                        <select class="custom-select" id="copiar-carrera" name="Cur_Id">
+                            <option value="">Todas las carreras (plan general)</option>
+                            @foreach (var c in M.Carreras)
+                            {<option value="@c.Id">@c.Texto</option>}
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn" data-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Copiar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="modal fade" id="modal-concepto" tabindex="-1" role="dialog" aria-hidden="true">
+        <div class="modal-dialog" role="document">
+            <form class="modal-content" id="form-concepto" novalidate>
+                <div class="modal-header">
+                    <h5 class="modal-title">Tipo de horas</h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" name="Id" value="0" />
+                    <div class="form-group">
+                        <label for="concepto-nombre">Nombre</label>
+                        <input type="text" class="form-control" id="concepto-nombre" name="Nombre" maxlength="100" placeholder="Trabajo Educativo Social (TES)" required />
+                    </div>
+                    <div class="custom-control custom-checkbox">
+                        <input type="checkbox" class="custom-control-input" id="concepto-activo" name="Activo" value="true" checked />
+                        <label class="custom-control-label" for="concepto-activo">En uso (se puede elegir en requisitos nuevos y al registrar horas)</label>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn" data-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+}
+
+@section Scripts{
+    <script src="~/Content/js/pages/requisitos-graduacion.js" asp-append-version="true"></script>
+}
