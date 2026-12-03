@@ -107,6 +107,39 @@ namespace GESTION_COLEGIAL.UI.Controllers
 		}
 
 		/// <summary>
+		/// Ficha imprimible del alumno (espejo de Skuul "print profile"): datos, encargados, ubicación del año
+		/// y, solo si quien imprime tiene el permiso "Fichas de salud", su salud básica. /Alumnos/Imprimir/5
+		/// </summary>
+		public async Task<ActionResult> Imprimir(int id)
+		{
+			var alumno = await alumnosService.Find(id);
+			if (alumno == null || alumno.Alu_Id == 0)
+			{
+				AlertMessage.Show(AlertMessage.AlertMessageType.Error, "No se encontró el alumno");
+				return RedirectToAction("Index");
+			}
+			var salud = new FichasSaludService();
+			var modelo = new AlumnoFichaImprimibleViewModel { Alumno = alumno, Impreso = GESTION_COLEGIAL.Business.Helpers.HoraHonduras.Ahora };
+			try { modelo.Ubicacion = await new CarnetsService().UnoAsync(id); } catch { }
+			try { modelo.Encargados = await salud.ContactosAsync(id); } catch { }
+			// El bloque de salud se decide aquí, en el servidor: sin el permiso, ni siquiera se pide la ficha.
+			modelo.PuedeVerSalud = (Session[GESTION_COLEGIAL.UI.Compat.SesionUsuario.RoleName] as string ?? "").Equals("admin", System.StringComparison.OrdinalIgnoreCase)
+				|| TienePantalla("Fichas de salud");
+			if (modelo.PuedeVerSalud)
+			{
+				try { modelo.Salud = await salud.FindAsync(id); } catch { }
+			}
+			try
+			{
+				var inst = new InstitutoConfigService().Load(GESTION_COLEGIAL.UI.Compat.RutasApp.MapPath("~/App_Data/instituto-config.json"));
+				modelo.Institucion = inst?.Nombre;
+				modelo.DireccionInstitucion = inst?.Direccion;
+			}
+			catch { }
+			return View(modelo);
+		}
+
+		/// <summary>
 		/// Busca un alumno por su número de identidad de forma asíncrona.
 		/// </summary>
 		/// <param name="identidad">Número de identidad del alumno.</param>

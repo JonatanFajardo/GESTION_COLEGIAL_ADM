@@ -1,0 +1,153 @@
+@{
+    ViewBag.Title = "Carnets y etiquetas";
+    string institucion = ViewBag.Institucion as string;
+    string direccion = ViewBag.Direccion as string;
+}
+
+@section Styles{
+    <link href="~/css/pages/carnets.css" rel="stylesheet" asp-append-version="true" />
+}
+
+<div class="breadcrumb-wrapper-content cn-no-imprimir">
+    <nav class="breadcrumb-style-one" aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="/">Inicio</a></li>
+            <li class="breadcrumb-item">Alumnos</li>
+            <li class="breadcrumb-item active" aria-current="page">Carnets y etiquetas</li>
+        </ol>
+    </nav>
+</div>
+
+<div class="d-flex flex-wrap align-items-center justify-content-between layout-top-spacing mb-4 widget encabezado-pagina cn-no-imprimir">
+    <div class="mr-3">
+        <h4 class="mb-1">Carnets y etiquetas</h4>
+        <p class="text-muted mb-0">Elija los alumnos, elija qué imprimir y mande las hojas a la impresora. No se guarda nada.</p>
+    </div>
+    <div class="mt-2 mt-md-0">
+        <button type="button" class="btn btn-primary" id="cn-imprimir" disabled>
+            <i class="bi bi-printer mr-1" aria-hidden="true"></i> Imprimir hojas
+        </button>
+    </div>
+</div>
+
+<div id="cn-app" class="cn-no-imprimir" data-url="@Url.Action("ListAsync")" data-colegio="@institucion" data-direccion="@direccion">
+
+    @* ── 1 · Quiénes ── *@
+    <section class="statbox widget box box-shadow mb-4" aria-labelledby="cn-quien-titulo">
+        <div class="widget-header">
+            <div class="row"><div class="col-12"><h4 id="cn-quien-titulo">1 · Elija los alumnos</h4></div></div>
+        </div>
+        <div class="widget-content widget-content-area">
+            <div class="form-row align-items-end">
+                <div class="col-md-4 col-xl-3 form-group">
+                    <label for="cn-nivel">Nivel</label>
+                    <select id="cn-nivel" class="custom-select" disabled><option value="">Todos los niveles</option></select>
+                </div>
+                <div class="col-md-4 col-xl-3 form-group">
+                    <label for="cn-grado">Grado</label>
+                    <select id="cn-grado" class="custom-select" disabled><option value="">Elija un nivel primero</option></select>
+                </div>
+                <div class="col-md-4 col-xl-3 form-group">
+                    <label for="cn-seccion">Sección</label>
+                    <select id="cn-seccion" class="custom-select" disabled><option value="">Elija un grado primero</option></select>
+                </div>
+                <div class="col-md-12 col-xl-3 form-group">
+                    <label for="cn-buscar">Nombre o identidad</label>
+                    <input type="search" id="cn-buscar" class="form-control" placeholder="Ej. Audely o 0309" autocomplete="off" />
+                </div>
+            </div>
+
+            <div class="d-flex flex-wrap align-items-center justify-content-between mb-2">
+                <div class="custom-control custom-checkbox mb-2">
+                    <input type="checkbox" class="custom-control-input" id="cn-todos" />
+                    <label class="custom-control-label" for="cn-todos">Marcar todos los que se ven</label>
+                </div>
+                <div class="mb-2">
+                    <span class="text-muted" id="cn-contador" aria-live="polite">Cargando alumnos…</span>
+                    <button type="button" class="btn btn-link p-0 ml-3" id="cn-limpiar" hidden>Quitar la selección</button>
+                </div>
+            </div>
+
+            <div class="cn-lista" role="region" aria-label="Alumnos del año lectivo activo" tabindex="0">
+                <table class="table table-hover mb-0" id="cn-tabla">
+                    <thead><tr><th class="cn-col-marca"><span class="sr-only">Elegir</span></th><th>Alumno</th><th>Grado y sección</th><th>Identidad</th></tr></thead>
+                    <tbody id="cn-filas"></tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    @* ── 2 · Qué ── *@
+    <section class="statbox widget box box-shadow mb-4" aria-labelledby="cn-que-titulo">
+        <div class="widget-header">
+            <div class="row"><div class="col-12"><h4 id="cn-que-titulo">2 · Elija qué imprimir</h4></div></div>
+        </div>
+        <div class="widget-content widget-content-area">
+            <div class="row mb-3">
+                <div class="col-md-4 mb-2">
+                    <div class="custom-control custom-radio">
+                        <input type="radio" id="cn-tipo-carnet" name="cn-tipo" value="carnet" class="custom-control-input" checked />
+                        <label class="custom-control-label" for="cn-tipo-carnet"><strong>Carnet estudiantil</strong><br /><span class="text-muted small">Tarjeta de 8,6 × 5,4 cm, 8 por hoja carta</span></label>
+                    </div>
+                </div>
+                <div class="col-md-4 mb-2">
+                    <div class="custom-control custom-radio">
+                        <input type="radio" id="cn-tipo-cuaderno" name="cn-tipo" value="cuaderno" class="custom-control-input" />
+                        <label class="custom-control-label" for="cn-tipo-cuaderno"><strong>Etiquetas para cuadernos</strong><br /><span class="text-muted small">Nombre, grado y sección. 30 por hoja (Avery 5160)</span></label>
+                    </div>
+                </div>
+                <div class="col-md-4 mb-2">
+                    <div class="custom-control custom-radio">
+                        <input type="radio" id="cn-tipo-correo" name="cn-tipo" value="correo" class="custom-control-input" />
+                        <label class="custom-control-label" for="cn-tipo-correo"><strong>Etiquetas de correspondencia</strong><br /><span class="text-muted small">Para sobres al encargado. 30 por hoja (Avery 5160)</span></label>
+                    </div>
+                </div>
+            </div>
+
+            <div id="cn-opc-carnet" class="form-row align-items-end">
+                <div class="col-md-4 form-group">
+                    <div class="custom-control custom-switch mb-2">
+                        <input type="checkbox" class="custom-control-input" id="cn-foto" checked />
+                        <label class="custom-control-label" for="cn-foto">Poner la foto del alumno</label>
+                    </div>
+                    <div class="custom-control custom-switch">
+                        <input type="checkbox" class="custom-control-input" id="cn-reverso" checked />
+                        <label class="custom-control-label" for="cn-reverso">Imprimir también el reverso</label>
+                    </div>
+                </div>
+                <div class="col-md-4 form-group">
+                    <label for="cn-tel">Teléfono del colegio (reverso)</label>
+                    <input type="text" id="cn-tel" class="form-control" maxlength="30" placeholder="Ej. 2550-0000" autocomplete="off" />
+                </div>
+            </div>
+            <div id="cn-opc-etiquetas" class="form-row align-items-end" hidden>
+                <div class="col-md-4 form-group">
+                    <label for="cn-saltar">Etiquetas ya usadas en la hoja</label>
+                    <input type="number" id="cn-saltar" class="form-control" min="0" max="29" value="0" />
+                    <small class="form-text text-muted">Si reutiliza una hoja a medias, empiece después de las que ya gastó (0 a 29).</small>
+                </div>
+            </div>
+
+            <div class="alert alert-light-info mb-3" role="note" id="cn-nota"></div>
+            <div class="alert alert-light-warning mb-3" role="status" id="cn-aviso" hidden></div>
+
+            <button type="button" class="btn btn-primary" id="cn-armar" disabled>
+                <i class="bi bi-eye mr-1" aria-hidden="true"></i> Ver las hojas
+            </button>
+        </div>
+    </section>
+</div>
+
+@* ── 3 · Hojas (vista previa y lo que sale en papel) ── *@
+<section id="cn-vista" class="mb-4" hidden aria-labelledby="cn-vista-titulo">
+    <div class="d-flex flex-wrap align-items-center justify-content-between mb-2 cn-no-imprimir">
+        <h4 id="cn-vista-titulo" class="mb-0">3 · Así saldrán las hojas</h4>
+        <span class="text-muted" id="cn-vista-resumen"></span>
+    </div>
+    <div class="cn-papel" id="cn-hojas"></div>
+</section>
+
+@section Scripts{
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="~/Content/js/pages/carnets.js" asp-append-version="true"></script>
+}

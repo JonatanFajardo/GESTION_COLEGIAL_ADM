@@ -1,0 +1,22 @@
+/* Ficha imprimible del alumno (Alumnos/Imprimir): solo la foto y el encabezado del alumno.
+   La hoja y las reglas de impresión vienen de fichas-salud-imprimir.css. */
+.ai-alumno { display: flex; align-items: center; gap: 12pt; }
+.ai-foto {
+    width: 64pt;
+    height: 64pt;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 1px solid #d1d5db;
+    flex: 0 0 auto;
+}
+.ai-foto-iniciales {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #e0e7ff;
+    color: #3730a3;
+    font-size: 20pt;
+    font-weight: 700;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+}
