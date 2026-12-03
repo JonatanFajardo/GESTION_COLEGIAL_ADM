@@ -208,6 +208,28 @@ namespace GESTION_COLEGIAL.UI.Models
             return sem == null ? par : sem + " · " + par;
         }
 
+        /// <summary>
+        /// La hoja de un documento ya emitido, con membrete, referencia, revisión y fecha. La usan
+        /// Constancias (administración) y el portal de padres, así se ven iguales.
+        /// </summary>
+        public static DocumentoImpreso DesdeEmitido(DocumentoEmitidoViewModel doc, string rutaInstituto)
+        {
+            var impreso = Desde(doc.Doc_Tipo, GESTION_COLEGIAL.Business.Services.DocumentosEmitidosService.LeerContenido(doc.Doc_Contenido));
+            var inst = new GESTION_COLEGIAL.Business.Services.InstitutoConfigService().Load(rutaInstituto);
+            impreso.Institucion = inst.Nombre;
+            impreso.Direccion = inst.Direccion;
+            impreso.Referencia = doc.Doc_Referencia;
+            impreso.Revision = doc.Doc_Revision;
+            impreso.Motivo = doc.Doc_Motivo;
+            impreso.FechaEmision = doc.Doc_FechaEmision;
+            impreso.EmitidoPor = doc.Doc_EmitidoPor;
+            impreso.AnioNombre = doc.Ani_Nombre;
+            if (string.IsNullOrWhiteSpace(impreso.Parcial)) impreso.Parcial = doc.Pac_Descripcion;
+            if (string.IsNullOrWhiteSpace(impreso.Alumno.Nombre)) impreso.Alumno.Nombre = doc.Alu_Nombre;
+            if (string.IsNullOrWhiteSpace(impreso.Alumno.Identidad)) impreso.Alumno.Identidad = doc.Alu_Identidad;
+            return impreso;
+        }
+
         /// <summary>Arma el documento a partir del contenido congelado: agrupa y calcula los promedios.</summary>
         public static DocumentoImpreso Desde(string tipo, DocumentoContenido contenido)
         {

@@ -1,5 +1,6 @@
 ﻿using GESTION_COLEGIAL.Business.Models;
 using GESTION_COLEGIAL.Business.Services;
+using GESTION_COLEGIAL.UI.Compat;
 using GESTION_COLEGIAL.UI.Filters;
 using GESTION_COLEGIAL.UI.Models;
 
@@ -16,6 +17,7 @@ namespace GESTION_COLEGIAL.UI.Controllers
     {
         private readonly PortalPadresService _service = new PortalPadresService();
         private readonly PreferenciasAvisosService _avisos = new PreferenciasAvisosService();
+        private readonly DocumentosEmitidosService _documentos = new DocumentosEmitidosService();
 
         private int UsuId() => int.TryParse(Session[SesionUsuario.UserId]?.ToString(), out int v) && v > 0 ? v : 0;
 
@@ -119,6 +121,43 @@ namespace GESTION_COLEGIAL.UI.Controllers
             if (modelo.Hijo != null)
                 ViewData["PortalGraduacion"] = await new RequisitosGraduacionService().PortalAsync(UsuId(), modelo.Hijo.Alu_Id);
             return View("Index", modelo);
+        }
+
+        /// <summary>
+        /// Documentos ya emitidos del hijo (constancia de estudio, boletín, expediente). La API solo los
+        /// entrega si el alumno es hijo de la cuenta y el colegio los deja ver a las familias.
+        /// </summary>
+        public async Task<IActionResult> Documentos(int? alumno)
+        {
+            var modelo = await Pagina("documentos", alumno);
+            ViewData["PortalDocumentos"] = modelo.Hijo == null ? new List<DocumentoEmitidoViewModel>()
+                : await _documentos.PortalListAsync(UsuId(), modelo.Hijo.Alu_Id);
+            return View("Index", modelo);
+        }
+
+        /// <summary>Un documento emitido, en la misma hoja de Constancias, listo para imprimir.</summary>
+        public async Task<IActionResult> Documento(int id)
+        {
+            var doc = await _documentos.PortalFindAsync(UsuId(), id);
+            if (doc == null)
+            {
+                TempData["PortalError"] = "No encontramos ese documento entre los de sus hijos.";
+                return RedirectToAction("Documentos");
+            }
+            var impreso = DocumentoImpreso.DesdeEmitido(doc, RutasApp.MapPath("~/App_Data/instituto-config.json"));
+
+            // Si el colegio emitió una revisión más nueva, se avisa y se enlaza.
+            int? ultimaId = null;
+            if (!doc.Doc_EsUltima)
+            {
+                var lista = await _documentos.PortalListAsync(UsuId(), doc.Alu_Id);
+                ultimaId = lista.FirstOrDefault(d => d.Doc_EsUltima && d.Doc_Tipo == doc.Doc_Tipo
+                    && (d.Ani_Id ?? 0) == (doc.Ani_Id ?? 0) && (d.Pac_Id ?? 0) == (doc.Pac_Id ?? 0))?.Doc_Id;
+            }
+            ViewData["AluId"] = doc.Alu_Id;
+            ViewData["UltimaId"] = ultimaId;
+            ViewBag.Saludo = (await _service.EncargadoAsync(UsuId()))?.Enc_PrimerNombre;
+            return View("Documento", impreso);
         }
 
         public async Task<IActionResult> Anuncios(int? alumno, bool todos = false)

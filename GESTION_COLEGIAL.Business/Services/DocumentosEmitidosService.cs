@@ -40,6 +40,24 @@ namespace GESTION_COLEGIAL.Business.Services
         public async Task<int> EmitirAsync(DocumentoEmitirViewModel model) =>
             await ApiRequests.PostAsyncWithResponse<int>(Base + "EmitirAsync", model);
 
+        /// <summary>Portal de padres: documentos de un hijo del encargado (la API valida el vínculo con el usuario firmado).</summary>
+        public async Task<List<DocumentoEmitidoViewModel>> PortalListAsync(int usuId, int aluId)
+        {
+            try { return (await ApiRequests.ListAsync<DocumentoEmitidoViewModel>($"{Base}PortalListAsync?aluId={aluId}&usuId={usuId}"))?.ToList() ?? new List<DocumentoEmitidoViewModel>(); }
+            catch { return new List<DocumentoEmitidoViewModel>(); }
+        }
+
+        /// <summary>Portal de padres: un documento con su contenido; null si no existe, no es de un hijo o el colegio no lo muestra.</summary>
+        public async Task<DocumentoEmitidoViewModel> PortalFindAsync(int usuId, int docId)
+        {
+            try
+            {
+                var d = await ApiRequests.GetSingleAsync<DocumentoEmitidoViewModel>($"{Base}PortalFindAsync?value={docId}&usuId={usuId}");
+                return d == null || d.Doc_Id == 0 ? null : d;
+            }
+            catch { return null; }
+        }
+
         /// <summary>Lee el contenido congelado; null si viene vacío o roto.</summary>
         public static DocumentoContenido LeerContenido(string json)
         {

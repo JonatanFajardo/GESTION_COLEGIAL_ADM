@@ -18,6 +18,7 @@
         ("biblioteca", "Biblioteca", "bi-book", "Biblioteca"),
         ("anuncios", "Anuncios", "bi-megaphone", "Anuncios"),
         ("solicitudes", "Solicitudes", "bi-chat-left-text", "Solicitudes"),
+        ("documentos", "Documentos", "bi-file-earmark-text", "Documentos"),
         ("graduacion", "Graduación", "bi-mortarboard", "Graduacion"),
         ("avisos", "Mis avisos", "bi-bell", "Avisos")
     };
@@ -37,6 +38,7 @@
         "anuncios" => "Anuncios del colegio",
         "avisos" => "Mis avisos",
         "solicitudes" => "Solicitudes al colegio",
+        "documentos" => "Documentos del colegio",
         "graduacion" => "Requisitos de graduación",
         _ => "Hola" + (string.IsNullOrEmpty(M.Encargado?.Enc_PrimerNombre) ? "" : ", " + M.Encargado.Enc_PrimerNombre)
     };
@@ -52,6 +54,7 @@
         "anuncios" => "Avisos vigentes del colegio.",
         "avisos" => "Elija qué tipos de aviso quiere ver. Lo urgente le llega siempre.",
         "solicitudes" => "Justifique una falta, pida una cita o una constancia, y vea la respuesta aquí.",
+        "documentos" => "Boletines, constancias y expediente que el colegio ya emitió. Puede verlos e imprimirlos.",
         "graduacion" => "Lo que el colegio pide para graduarse en su carrera y cuánto le falta.",
         _ => "Así van sus hijos hoy."
     };
@@ -135,6 +138,7 @@ else
             case "anuncios": <partial name="_Anuncios" model="M" /> break;
             case "avisos": <partial name="_Avisos" model="M" /> break;
             case "solicitudes": <partial name="_Solicitudes" model="M" /> break;
+            case "documentos": <partial name="_Documentos" model="M" /> break;
             case "graduacion": <partial name="_Graduacion" model="M" /> break;
             default: <partial name="_Inicio" model="M" /> break;
         }
