@@ -10,6 +10,7 @@
  *   });
  *
  * Requiere en la vista: #f-alu, #f-anio, #f-sem-boletin, #btn-ver, #panel-boletin, #thead-boletin, #tbody-boletin.
+ * Avisa "boletin:cargado" (alumno, año) y "boletin:semestre" (semestre elegido) para boletin-comentarios.js.
  */
 var BoletinNotas = (function () {
     var urls = {}, escala = [], notaMinima = 70, datos = [], columnas = [], provisionales = {};
@@ -65,6 +66,7 @@ var BoletinNotas = (function () {
 
     function pintar() {
         var sem = $("#f-sem-boletin").val();
+        $(document).trigger("boletin:semestre", [sem]);   // comentarios del boletín (boletin-comentarios.js)
         columnas = periodos().filter(function (p) { return !sem || String(p.sem) === String(sem); });
 
         // Encabezado en dos filas: el semestre arriba (agrupa sus parciales) y cada parcial debajo.
@@ -126,6 +128,7 @@ var BoletinNotas = (function () {
             if (!$.isArray(datos)) datos = [];
             provisionales = {};
             llenarSemestres();
+            $(document).trigger("boletin:cargado", [alu, anio]);   // comentarios del boletín (boletin-comentarios.js)
             pintar();
             $("#panel-boletin").show();
 

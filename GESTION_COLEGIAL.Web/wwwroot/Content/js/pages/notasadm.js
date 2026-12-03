@@ -1,6 +1,7 @@
 /* Hub "Notas y Boletín"
    Tab 1: Cuaderno de Notas (captura por Semestre + Materia/Sección + Parcial) — endpoints NotasAdm
-   Tab 2: Boletín — lo maneja components/boletin-notas.js (BoletinNotas)
+   Tab 3: Boletín — lo maneja components/boletin-notas.js (BoletinNotas)
+   Comentarios del boletín (columna del cuaderno, tab 2 y banco): pages/cuaderno-comentarios.js
    Umbral rojo = nota mínima configurable (GraduacionAlumnos/NotaMinimaAsync, fallback 70). */
 var NotasAdm = (function () {
     var obj = {};
@@ -113,12 +114,12 @@ var NotasAdm = (function () {
                 var tbody = $("#tbody-notas").empty();
                 if (data && data.success === false) {
                     toastr.error(data.message || "No se pudo cargar la lista.");
-                    tbody.append('<tr><td colspan="3" class="text-center text-muted">' + esc(data.message || "No se pudo cargar la lista.") + '</td></tr>');
+                    tbody.append('<tr><td colspan="4" class="text-center text-muted">' + esc(data.message || "No se pudo cargar la lista.") + '</td></tr>');
                     $("#btn-guardar-todo").prop("disabled", true);
                     return;
                 }
                 if (!data || data.length === 0) {
-                    tbody.append('<tr><td colspan="3" class="text-center text-muted">No hay alumnos activos en esta sección.</td></tr>');
+                    tbody.append('<tr><td colspan="4" class="text-center text-muted">No hay alumnos activos en esta sección.</td></tr>');
                     $("#btn-guardar-todo").prop("disabled", true);
                     return;
                 }
@@ -127,10 +128,12 @@ var NotasAdm = (function () {
                     var btn   = '<button class="btn btn-sm btn-success btn-guardar" data-alu="' + row.Alu_Id + '">Guardar</button>';
                     var input = '<input type="number" class="form-control nota-input" step="1" min="0" max="100"' +
                                 ' data-orig="' + valor + '" value="' + valor + '" aria-label="Nota de ' + esc(row.Alu_NombreCompleto) + '">';
-                    tbody.append("<tr><td>" + esc(row.Alu_NombreCompleto) + "</td><td style=\"width:160px\">" + input + "</td><td style=\"width:120px\">" + btn + "</td></tr>");
+                    tbody.append("<tr><td>" + esc(row.Alu_NombreCompleto) + "</td><td style=\"width:160px\">" + input + "</td><td style=\"width:120px\">" + btn +
+                                 '</td><td class="nb-comentario" data-alu="' + row.Alu_Id + '"></td></tr>');
                 });
                 $("#btn-guardar-todo").prop("disabled", false);
                 aplicarCierre();
+                $(document).trigger("cuaderno:filas", [contexto, data]);   // comentarios del boletín (cuaderno-comentarios.js)
             }).fail(function () {
                 toastr.error("No se pudo cargar la lista de alumnos.");
             });

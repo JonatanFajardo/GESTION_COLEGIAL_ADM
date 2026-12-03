@@ -11,6 +11,7 @@
     </div>
     return;
 }
+<link href="~/css/pages/comentarios-boletin.css" rel="stylesheet" asp-append-version="true" />
 <div>
     <div id="boletin-provisional" hidden></div>
 
@@ -44,6 +45,8 @@
         </div>
     </div>
 
+    <partial name="_BoletinComentarios" />
+
     <div class="row">
         <div class="col-12">
             <div class="statbox widget box box-shadow">
@@ -66,7 +69,9 @@
 </div>
 <script src="~/Content/js/components/boletin-provisional.js" asp-append-version="true"></script>
 <script src="~/Content/js/components/boletin-notas.js" asp-append-version="true"></script>
+<script src="~/Content/js/components/boletin-comentarios.js" asp-append-version="true"></script>
 <script>
+    BoletinComentarios.init({ url: "@Url.Action("AlumnoAsync", "ComentariosBoletin")" });
     BoletinNotas.incrustar({
         aluId: @alumnoId,
         anio: @anioActual,

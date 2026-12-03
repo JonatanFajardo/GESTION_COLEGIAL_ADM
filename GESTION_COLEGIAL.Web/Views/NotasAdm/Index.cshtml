@@ -5,6 +5,7 @@
 
 @section Styles{
     <link href="~/css/pages/notas-ponderadas.css" rel="stylesheet" asp-append-version="true" />
+    <link href="~/css/pages/comentarios-boletin.css" rel="stylesheet" asp-append-version="true" />
 }
 <div class="breadcrumb-wrapper-content">
     <nav class="breadcrumb-style-one" aria-label="breadcrumb">
@@ -18,7 +19,7 @@
 <div class="d-flex flex-wrap align-items-center justify-content-between layout-top-spacing mb-4 widget encabezado-pagina">
     <div class="mr-3">
         <h4 class="mb-1">Notas y Boletín</h4>
-        <p class="text-muted mb-0">Capture las notas por materia, sección y parcial, y consulte el boletín completo por alumno</p>
+        <p class="text-muted mb-0">Capture las notas y los comentarios por materia, sección y parcial, y consulte el boletín completo por alumno</p>
     </div>
 </div>
 
@@ -29,8 +30,14 @@
         <li class="nav-item">
             <a href="#" class="nav-link active" data-tab="cuaderno"><i class="bi bi-pencil-square mr-1"></i> 1 · Cuaderno de Notas</a>
         </li>
+        <li class="nav-item" id="nb-tab-guia" hidden>
+            <a href="#" class="nav-link" data-tab="guia"><i class="bi bi-chat-square-text mr-1" aria-hidden="true"></i> 2 · Comentario del guía</a>
+        </li>
         <li class="nav-item">
-            <a href="#" class="nav-link" data-tab="boletin"><i class="bi bi-file-earmark-text mr-1"></i> 2 · Boletín</a>
+            <a href="#" class="nav-link" data-tab="boletin"><i class="bi bi-file-earmark-text mr-1"></i> 3 · Boletín</a>
+        </li>
+        <li class="nav-item">
+            <a href="#" class="nav-link" data-tab="banco"><i class="bi bi-chat-left-quote mr-1" aria-hidden="true"></i> Banco de comentarios</a>
         </li>
     </ul>
 
@@ -39,7 +46,7 @@
     <!-- ============================================ -->
     <div class="nb-tab-panel" id="nb-panel-cuaderno">
         <div class="alert alert-light-info mb-4" role="alert">
-            <i class="bi bi-info-circle-fill mr-1"></i> <strong>Captura de notas.</strong> Elija el semestre, la materia con su sección y el parcial para ingresar o corregir las notas (enteros de 0 a 100). Las notas cambiadas se guardan con «Guardar Todo» o fila por fila.
+            <i class="bi bi-info-circle-fill mr-1"></i> <strong>Captura de notas.</strong> Elija el semestre, la materia con su sección y el parcial para ingresar o corregir las notas (enteros de 0 a 100). Las notas cambiadas se guardan con «Guardar Todo» o fila por fila. En «Comentario» elija frases del banco y agregue un comentario libre para el boletín.
         </div>
         <div class="statbox widget box box-shadow mb-4">
             <div class="widget-content widget-content-area">
@@ -81,7 +88,7 @@
             <div class="widget-content widget-content-area">
                 <div class="table-responsive">
                     <table class="table table-hover" id="tabla-notas">
-                        <thead><tr><th>Alumno</th><th>Nota</th><th>Guardar</th></tr></thead>
+                        <thead><tr><th>Alumno</th><th>Nota</th><th>Guardar</th><th>Comentario</th></tr></thead>
                         <tbody id="tbody-notas"></tbody>
                     </table>
                 </div>
@@ -131,7 +138,10 @@
                 </div>
             </div>
         </div>
+        <partial name="_BoletinComentarios" />
     </div>
+
+    <partial name="_CuadernoComentarios" />
 
 </div>
 
@@ -140,6 +150,9 @@
     <script src="~/Content/js/components/boletin-notas.js" asp-append-version="true"></script>
     <script src="~/Content/js/pages/notasadm.js" asp-append-version="true"></script>
     <script src="~/Content/js/pages/cuaderno-actividades.js" asp-append-version="true"></script>
+    <partial name="_GcTabla" />
+    <script src="~/Content/js/components/boletin-comentarios.js" asp-append-version="true"></script>
+    <script src="~/Content/js/pages/cuaderno-comentarios.js" asp-append-version="true"></script>
     <script>
         NotasAdm.init({
             urlList:          "@Url.Action("ListAsync", "NotasAdm")",
@@ -155,6 +168,20 @@
             urlEscala:        "@Url.Action("EscalaAsync", "BoletinAdm")",
             urlNotaMinima:    "@Url.Action("NotaMinimaAsync", "GraduacionAlumnos")",
             avisoProvisional: "#nb-boletin-provisional"
+        });
+        BoletinComentarios.init({ url: "@Url.Action("AlumnoAsync", "ComentariosBoletin")" });
+        CuadernoComentarios.init({
+            urlBanco:          "@Url.Action("BancoAsync", "ComentariosBoletin")",
+            urlMateria:        "@Url.Action("MateriaAsync", "ComentariosBoletin")",
+            urlSecciones:      "@Url.Action("SeccionesAsync", "ComentariosBoletin")",
+            urlGeneral:        "@Url.Action("GeneralAsync", "ComentariosBoletin")",
+            urlPeriodo:        "@Url.Action("PeriodoAsync", "ComentariosBoletin")",
+            urlGuardar:        "@Url.Action("Guardar", "ComentariosBoletin")",
+            urlBancoGuardar:   "@Url.Action("BancoGuardar", "ComentariosBoletin")",
+            urlBancoEliminar:  "@Url.Action("BancoEliminar", "ComentariosBoletin")",
+            urlCatGuardar:     "@Url.Action("CategoriaGuardar", "ComentariosBoletin")",
+            urlCatEliminar:    "@Url.Action("CategoriaEliminar", "ComentariosBoletin")",
+            urlConfigGuardar:  "@Url.Action("ConfigGuardar", "ComentariosBoletin")"
         });
     </script>
 }
