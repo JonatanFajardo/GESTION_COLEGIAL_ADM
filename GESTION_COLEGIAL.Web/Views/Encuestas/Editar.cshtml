@@ -1,0 +1,121 @@
+@model int
+@{
+    bool nueva = Model == 0;
+    ViewBag.Title = nueva ? "Nueva encuesta" : "Editar encuesta";
+}
+
+@section Styles{
+    <link href="~/css/pages/encuestas.css" rel="stylesheet" asp-append-version="true" />
+}
+
+<div class="breadcrumb-wrapper-content">
+    <nav class="breadcrumb-style-one" aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="/">Inicio</a></li>
+            <li class="breadcrumb-item"><a href="@Url.Action("Index", "Encuestas")">Encuestas</a></li>
+            <li class="breadcrumb-item active" aria-current="page">@(nueva ? "Nueva" : "Editar")</li>
+        </ol>
+    </nav>
+</div>
+
+<div class="d-flex flex-wrap align-items-center justify-content-between layout-top-spacing mb-4 widget encabezado-pagina">
+    <div class="mr-3">
+        <h4 class="mb-1">@(nueva ? "Nueva encuesta" : "Editar encuesta")</h4>
+        <p class="text-muted mb-0">Escriba las preguntas, elija a qué familias llega y cuándo se puede responder.</p>
+    </div>
+    <div class="mt-2 mt-md-0">
+        <a class="btn btn-outline-primary" href="@Url.Action("Index", "Encuestas")"><i class="bi bi-arrow-left mr-1" aria-hidden="true"></i> Volver a las encuestas</a>
+    </div>
+</div>
+
+@Html.AntiForgeryToken()
+
+<div id="enq-app" data-pagina="editar" data-id="@Model">
+    <div class="alert alert-light-warning d-none" id="enq-aviso-bloqueada" role="alert">
+        Esta encuesta ya tiene respuestas y no se puede editar. Puede cerrarla y crear otra.
+    </div>
+    <div class="alert alert-light-danger d-none" id="enq-error" role="alert"></div>
+
+    <form id="enq-form" novalidate>
+        <section class="statbox widget box box-shadow mb-4" aria-label="Datos de la encuesta">
+            <div class="widget-header"><div class="row"><div class="col-12"><h4>Datos de la encuesta</h4></div></div></div>
+            <div class="widget-content widget-content-area">
+                <div class="form-group">
+                    <label for="enq-titulo">Título</label>
+                    <input type="text" class="form-control" id="enq-titulo" maxlength="150" required placeholder="Ej.: Reunión de padres de familia" autocomplete="off" />
+                </div>
+                <div class="form-group">
+                    <label for="enq-descripcion">Explicación <span class="text-muted">(opcional)</span></label>
+                    <textarea class="form-control" id="enq-descripcion" rows="2" maxlength="1000" placeholder="Lo que la familia debe saber antes de responder"></textarea>
+                </div>
+                <div class="form-row">
+                    <div class="form-group col-md-3">
+                        <label for="enq-inicio">Abre el</label>
+                        <input type="date" class="form-control" id="enq-inicio" required />
+                    </div>
+                    <div class="form-group col-md-3">
+                        <label for="enq-cierre">Cierra el</label>
+                        <input type="date" class="form-control" id="enq-cierre" required />
+                    </div>
+                    <div class="form-group col-md-6">
+                        <label for="enq-tipo">Tipo de aviso</label>
+                        <select class="custom-select" id="enq-tipo"></select>
+                        <small class="form-text text-muted">Si una familia silenció este tipo en «Mis avisos», no se le recuerda en su Inicio; la encuesta sigue en su pestaña Encuestas.</small>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="statbox widget box box-shadow mb-4" aria-label="Para quién">
+            <div class="widget-header"><div class="row"><div class="col-12"><h4>Para quién</h4></div></div></div>
+            <div class="widget-content widget-content-area">
+                <div class="form-row">
+                    <div class="form-group col-md-4">
+                        <label for="enq-nivel">Nivel</label>
+                        <select class="custom-select" id="enq-nivel"><option value="">Todas las familias</option></select>
+                    </div>
+                    <div class="form-group col-md-4">
+                        <label for="enq-grado">Grado</label>
+                        <select class="custom-select" id="enq-grado" disabled><option value="">Todos los grados</option></select>
+                    </div>
+                    <div class="form-group col-md-4">
+                        <label for="enq-seccion">Sección</label>
+                        <select class="custom-select" id="enq-seccion" disabled><option value="">Todas las secciones</option></select>
+                    </div>
+                </div>
+                <fieldset class="mb-2">
+                    <legend class="col-form-label pt-0">Cómo se responde</legend>
+                    <div class="custom-control custom-radio">
+                        <input type="radio" id="enq-modo-familia" name="enq-modo" class="custom-control-input" value="familia" checked />
+                        <label class="custom-control-label" for="enq-modo-familia">Una respuesta por encargado <span class="text-muted">(ej. «¿Asistirá a la reunión?»)</span></label>
+                    </div>
+                    <div class="custom-control custom-radio">
+                        <input type="radio" id="enq-modo-hijo" name="enq-modo" class="custom-control-input" value="hijo" />
+                        <label class="custom-control-label" for="enq-modo-hijo">Una respuesta por cada hijo <span class="text-muted">(ej. «¿Autoriza el paseo de su hijo?»)</span></label>
+                    </div>
+                </fieldset>
+                <div class="custom-control custom-checkbox mt-3">
+                    <input type="checkbox" id="enq-mostrar" class="custom-control-input" />
+                    <label class="custom-control-label" for="enq-mostrar">Mostrar los resultados a las familias <span class="text-muted">(los ven cuando ya respondieron o cuando la encuesta cierra)</span></label>
+                </div>
+            </div>
+        </section>
+
+        <section class="statbox widget box box-shadow mb-4" aria-label="Preguntas">
+            <div class="widget-header"><div class="row"><div class="col-12"><h4>Preguntas</h4></div></div></div>
+            <div class="widget-content widget-content-area">
+                <div id="enq-preguntas"></div>
+                <button type="button" class="btn btn-outline-primary" id="enq-agregar-pregunta"><i class="bi bi-plus-lg mr-1" aria-hidden="true"></i> Agregar pregunta</button>
+            </div>
+        </section>
+
+        <div class="text-right mb-4">
+            <a class="btn" href="@Url.Action("Index", "Encuestas")">Cancelar</a>
+            <button type="submit" class="btn btn-primary" id="enq-guardar"><i class="bi bi-check-lg mr-1" aria-hidden="true"></i> Guardar encuesta</button>
+        </div>
+    </form>
+</div>
+
+@section Scripts{
+    <script src="~/Content/js/pages/encuestas.js" asp-append-version="true"></script>
+}

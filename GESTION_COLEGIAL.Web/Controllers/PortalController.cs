@@ -18,6 +18,7 @@ namespace GESTION_COLEGIAL.UI.Controllers
         private readonly PortalPadresService _service = new PortalPadresService();
         private readonly PreferenciasAvisosService _avisos = new PreferenciasAvisosService();
         private readonly DocumentosEmitidosService _documentos = new DocumentosEmitidosService();
+        private readonly EncuestasService _encuestas = new EncuestasService();
 
         private int UsuId() => int.TryParse(Session[SesionUsuario.UserId]?.ToString(), out int v) && v > 0 ? v : 0;
 
@@ -49,6 +50,9 @@ namespace GESTION_COLEGIAL.UI.Controllers
             var todos = await _service.AnunciosAsync(UsuId(), true);
             modelo.AvisosOcultos = todos.Count(a => a.Silenciado);
             modelo.Anuncios = todos.Where(a => !a.Silenciado).Take(3).ToList();
+            // Encuestas abiertas que faltan por responder (sin las de un tipo de aviso que la familia silenció)
+            ViewData["EncuestasPendientes"] = (await _encuestas.PortalListaAsync(UsuId(), null, false))
+                .Where(e => e.Abierta && e.Pendientes > 0).ToList();
             return View("Index", modelo);
         }
 
@@ -158,6 +162,43 @@ namespace GESTION_COLEGIAL.UI.Controllers
             ViewData["UltimaId"] = ultimaId;
             ViewBag.Saludo = (await _service.EncargadoAsync(UsuId()))?.Enc_PrimerNombre;
             return View("Documento", impreso);
+        }
+
+        /// <summary>Encuestas del colegio para esta familia: responder (o cambiar la respuesta mientras esté abierta) y ver resultados si se permite.</summary>
+        public async Task<IActionResult> Encuestas(int? alumno)
+        {
+            var modelo = await Pagina("encuestas", alumno);
+            var lista = new List<PortalEncuestaCompletaViewModel>();
+            if (modelo.Hijo != null)
+            {
+                foreach (var e in await _encuestas.PortalListaAsync(UsuId(), modelo.Hijo.Alu_Id, true))
+                {
+                    var filas = await _encuestas.PortalDetalleAsync(UsuId(), e.Enq_Id, modelo.Hijo.Alu_Id);
+                    lista.Add(EncuestasService.Armar(e, filas, e.Enq_PorHijo ? modelo.Hijo.Alu_Id : 0, e.Enq_PorHijo ? modelo.Hijo.Alu_Nombre : null));
+                }
+            }
+            ViewData["Encuestas"] = lista;
+            return View("Index", modelo);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ResponderEncuesta(int enqId, int? alumno)
+        {
+            var model = new EncuestaResponderViewModel { Usuario = UsuId(), Enq_Id = enqId, Alu_Id = alumno };
+            foreach (var clave in Request.Form.Keys.Where(k => k.StartsWith("q_")))
+            {
+                if (!int.TryParse(clave.Substring(2), out int pregunta)) continue;
+                foreach (var valor in Request.Form[clave])
+                    if (int.TryParse(valor, out int opcion))
+                        model.Respuestas.Add(new EncuestaRespuestaItemViewModel { Pregunta = pregunta, Opcion = opcion });
+            }
+            var r = await _encuestas.PortalResponderAsync(model);
+            if (r.Ok)
+                TempData["PortalAviso"] = "Listo, el colegio recibió su respuesta. Puede cambiarla mientras la encuesta siga abierta.";
+            else
+                TempData["PortalError"] = r.Mensaje ?? "No se pudo guardar su respuesta.";
+            return RedirectToAction("Encuestas", new { alumno });
         }
 
         public async Task<IActionResult> Anuncios(int? alumno, bool todos = false)

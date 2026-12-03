@@ -17,6 +17,7 @@
         ("actividades", "Actividades", "bi-trophy", "Actividades"),
         ("biblioteca", "Biblioteca", "bi-book", "Biblioteca"),
         ("anuncios", "Anuncios", "bi-megaphone", "Anuncios"),
+        ("encuestas", "Encuestas", "bi-ui-checks", "Encuestas"),
         ("solicitudes", "Solicitudes", "bi-chat-left-text", "Solicitudes"),
         ("documentos", "Documentos", "bi-file-earmark-text", "Documentos"),
         ("graduacion", "Graduación", "bi-mortarboard", "Graduacion"),
@@ -36,6 +37,7 @@
         "actividades" => "Clubes y actividades",
         "biblioteca" => "Biblioteca",
         "anuncios" => "Anuncios del colegio",
+        "encuestas" => "Encuestas del colegio",
         "avisos" => "Mis avisos",
         "solicitudes" => "Solicitudes al colegio",
         "documentos" => "Documentos del colegio",
@@ -52,6 +54,7 @@
         "actividades" => "Clubes, equipos, banda y comités en los que participa su hijo.",
         "biblioteca" => "Libros que tiene prestados, cuándo debe devolverlos y los que reservó.",
         "anuncios" => "Avisos vigentes del colegio.",
+        "encuestas" => "Responda las preguntas que le hace el colegio. Puede cambiar su respuesta mientras la encuesta esté abierta.",
         "avisos" => "Elija qué tipos de aviso quiere ver. Lo urgente le llega siempre.",
         "solicitudes" => "Justifique una falta, pida una cita o una constancia, y vea la respuesta aquí.",
         "documentos" => "Boletines, constancias y expediente que el colegio ya emitió. Puede verlos e imprimirlos.",
@@ -136,6 +139,7 @@ else
             case "actividades": <partial name="_Actividades" model="M" /> break;
             case "biblioteca": <partial name="_Biblioteca" model="M" /> break;
             case "anuncios": <partial name="_Anuncios" model="M" /> break;
+            case "encuestas": <partial name="_Encuestas" model="M" /> break;
             case "avisos": <partial name="_Avisos" model="M" /> break;
             case "solicitudes": <partial name="_Solicitudes" model="M" /> break;
             case "documentos": <partial name="_Documentos" model="M" /> break;

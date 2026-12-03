@@ -305,7 +305,7 @@
                 </li>
             }
 
-            @if (tiene("Cuaderno de notas") || tiene("Cierre de parciales") || tiene("Cierre del año") || tiene("Plantillas de evaluación") || tiene("Pase de lista") || tiene("Boletín de calificaciones") || tiene("Centro de anuncios") || tiene("Calendario escolar") || tiene("Casos de disciplina") || tiene("Planes de apoyo") || tiene("Sustituciones de docentes") || tiene("Grupos y actividades") || tiene("Temario y avance") || tiene("Reporte de asistencia de alumnos") || tiene("Constancias y expediente") || tiene("Cartas a padres") || tiene("Rendimiento por Sección") || tiene("KPIs Académicos") || tiene("Alumnos en Riesgo Académico") || tiene("Búsqueda de Alumnos"))
+            @if (tiene("Cuaderno de notas") || tiene("Cierre de parciales") || tiene("Cierre del año") || tiene("Plantillas de evaluación") || tiene("Pase de lista") || tiene("Boletín de calificaciones") || tiene("Centro de anuncios") || tiene("Calendario escolar") || tiene("Casos de disciplina") || tiene("Planes de apoyo") || tiene("Sustituciones de docentes") || tiene("Grupos y actividades") || tiene("Temario y avance") || tiene("Reporte de asistencia de alumnos") || tiene("Constancias y expediente") || tiene("Cartas a padres") || tiene("Rendimiento por Sección") || tiene("KPIs Académicos") || tiene("Alumnos en Riesgo Académico") || tiene("Búsqueda de Alumnos") || tiene("Encuestas"))
             {
                 <li class="menu">
                     <a href="#Academico" data-toggle="collapse" aria-expanded="false" class="dropdown-toggle">
@@ -333,6 +333,7 @@
                         @if (tiene("Planes de graduación") || esAdmin) { <li>@Html.ActionLink("Planes de graduación", "Index", "RequisitosGraduacion")</li> }
                         @if (tiene("Avance de graduación") || esAdmin) { <li>@Html.ActionLink("Avance de graduación", "Index", "AvanceGraduacion")</li> }
                         @if (tiene("Centro de anuncios"))              { <li>@Html.ActionLink("Comunicados",   "Index", "CentroAnuncios")</li> }
+                        @if (tiene("Encuestas"))                       { <li>@Html.ActionLink("Encuestas",     "Index", "Encuestas")</li> }
                         @if (tiene("Casos de disciplina") || esAdmin)  { <li>@Html.ActionLink("Disciplina",    "Index", "Disciplina")</li> }
                         @if (tiene("Planes de apoyo") || esAdmin)      { <li>@Html.ActionLink("Planes de apoyo", "Index", "PlanesApoyo")</li> }
                         @if (tiene("Sustituciones de docentes") || esAdmin) { <li>@Html.ActionLink("Sustituciones", "Index", "Sustituciones")</li> }
