@@ -47,6 +47,23 @@ namespace GESTION_COLEGIAL.Business.Models
         public string Hel_Icono { get; set; }
         public bool Hel_Activo { get; set; } = true;
         public int? Usuario { get; set; }
+        /// <summary>true = guardar aunque queden clases encima (se mostró la lista y se confirmó).</summary>
+        public bool ConfirmarClases { get; set; }
+    }
+
+    /// <summary>Clase del horario que quedaría encima de un elemento fijo (API HorarioElementos/AfectadasAsync).</summary>
+    public class HorarioElementoClaseAfectadaViewModel
+    {
+        public int Hor_Id { get; set; }
+        public string Dia { get; set; }
+        public string HoraInicio { get; set; }
+        public string HoraFin { get; set; }
+        public string Materia { get; set; }
+        public string Docente { get; set; }
+        public string Grado { get; set; }
+        public string Seccion { get; set; }
+        public string Turno { get; set; }
+        public int Total { get; set; }
     }
 
     public class HorarioElementoEliminarViewModel

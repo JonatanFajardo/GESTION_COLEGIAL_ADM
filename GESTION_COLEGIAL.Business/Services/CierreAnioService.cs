@@ -58,6 +58,20 @@ namespace GESTION_COLEGIAL.Business.Services
         public Task<CierreAnioRespuestaViewModel> CalcularAsync(CierreAnioAccionViewModel m) => Post("CalcularAsync", m, "No se pudieron calcular los resultados.");
         public Task<CierreAnioRespuestaViewModel> ReglaAsync(CierreAnioAccionViewModel m) => Post("ReglaAsync", m, "No se pudo guardar la regla.");
         public Task<CierreAnioRespuestaViewModel> RecuperacionAsync(CierreAnioAccionViewModel m) => Post("RecuperacionAsync", m, "No se pudo guardar la nota de recuperación.");
+        /// <summary>Recuperaciones de las clases del docente que firma (la API pone su empleado).</summary>
+        public Task<List<RecuperacionDocenteViewModel>> RecuperacionesDocenteAsync(int? empId) =>
+            Lista<RecuperacionDocenteViewModel>("RecuperacionesDocente/ListAsync" + (empId.HasValue ? "?empId=" + empId.Value : ""));
+
+        public async Task<CierreAnioRespuestaViewModel> RecuperacionDocenteAsync(CierreAnioAccionViewModel m)
+        {
+            try
+            {
+                return await ApiRequests.PostAsyncWithResponse<CierreAnioRespuestaViewModel>("RecuperacionesDocente/GuardarAsync", m)
+                       ?? new CierreAnioRespuestaViewModel { Ok = false, Mensaje = "No se pudo guardar la nota de recuperación." };
+            }
+            catch { return new CierreAnioRespuestaViewModel { Ok = false, Mensaje = "No se pudo conectar con el servidor. Intente de nuevo." }; }
+        }
+
         public Task<CierreAnioRespuestaViewModel> DecisionAsync(CierreAnioAccionViewModel m) => Post("DecisionAsync", m, "No se pudo guardar la decisión.");
         public Task<CierreAnioRespuestaViewModel> ConfirmarSeccionAsync(CierreAnioAccionViewModel m) => Post("ConfirmarSeccionAsync", m, "No se pudieron confirmar las decisiones.");
         public Task<CierreAnioRespuestaViewModel> DeshacerSeccionAsync(CierreAnioAccionViewModel m) => Post("DeshacerSeccionAsync", m, "No se pudo deshacer la confirmación.");

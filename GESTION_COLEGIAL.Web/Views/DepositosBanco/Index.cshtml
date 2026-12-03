@@ -31,7 +31,7 @@
     }
 </div>
 
-<div id="dep-app" data-hoy="@M.Hoy" data-puede-registrar="@(M.PuedeRegistrar ? "1" : "0")" data-puede-administrar="@(M.PuedeAdministrar ? "1" : "0")">
+<div id="dep-app" data-hoy="@M.Hoy" data-puede-registrar="@(M.PuedeRegistrar ? "1" : "0")" data-puede-administrar="@(M.PuedeAdministrar ? "1" : "0")" data-puede-saldo="@(M.PuedeSaldoInicial ? "1" : "0")">
 
     <div class="row">
         <div class="col-xl-3 col-md-6 col-12 layout-spacing">
@@ -135,6 +135,16 @@
                     <div class="row"><div class="col-12"><h4>Efectivo cobrado vs depositado</h4></div></div>
                 </div>
                 <div class="widget-content widget-content-area">
+                    <div class="alert alert-light-info d-flex flex-wrap align-items-center justify-content-between" id="si-panel" role="status">
+                        <span id="si-texto">Cargando saldo inicial…</span>
+                        @if (M.PuedeSaldoInicial)
+                        {
+                            <span class="text-nowrap">
+                                <button type="button" class="btn btn-sm btn-outline-primary" id="si-registrar" hidden><i class="bi bi-plus-lg mr-1" aria-hidden="true"></i> Registrar saldo inicial</button>
+                                <button type="button" class="btn btn-sm btn-outline-danger" id="si-anular" hidden><i class="bi bi-x-circle mr-1" aria-hidden="true"></i> Anular</button>
+                            </span>
+                        }
+                    </div>
                     <div class="form-row align-items-end mb-2">
                         <div class="col-md-2 col-6 mb-2">
                             <label for="c-desde">Desde</label>
@@ -157,7 +167,7 @@
                     </div>
                     <p class="text-muted small">
                         Solo cuenta lo cobrado en efectivo (pagos no anulados). Los gastos pagados en efectivo salen de la caja y no se depositan.
-                        «Por depositar» es lo que queda acumulado al final de cada día o mes, desde el primer cobro registrado.
+                        «Por depositar» es lo que queda acumulado al final de cada día o mes, desde el primer cobro registrado (más el saldo inicial, si se registró).
                     </p>
                     <div class="table-responsive">
                         <table class="table table-hover mb-0 egr-meses">
@@ -257,6 +267,61 @@
                 <ul class="egr-historial" id="dep-detalle-historial"></ul>
             </div>
             <div class="modal-footer"><button type="button" class="btn" data-dismiss="modal">Cerrar</button></div>
+        </div>
+    </div>
+</div>
+
+@* ───────────── Saldo inicial de efectivo ───────────── *@
+<div class="modal fade" id="si-modal" tabindex="-1" role="dialog" aria-labelledby="si-modal-titulo" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="si-modal-titulo">Saldo inicial de efectivo</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button>
+            </div>
+            <div class="modal-body">
+                <p class="text-muted small">Es el efectivo que ya había en caja sin depositar a una fecha (por ejemplo, al empezar a usar el sistema). Se suma al cuadre «efectivo cobrado vs depositado» desde esa fecha. Se registra <strong>una sola vez</strong>.</p>
+                <div class="form-group">
+                    <label for="si-fecha">Fecha <span class="text-danger">*</span></label>
+                    <input type="date" id="si-fecha" class="form-control" max="@M.Hoy" />
+                </div>
+                <div class="form-group">
+                    <label for="si-monto">Monto (L) <span class="text-danger">*</span></label>
+                    <input type="number" id="si-monto" class="form-control text-right" step="0.01" min="0.01" inputmode="decimal" placeholder="0.00" />
+                </div>
+                <div class="form-group mb-0">
+                    <label for="si-motivo">Motivo <span class="text-danger">*</span></label>
+                    <textarea id="si-motivo" class="form-control" rows="2" maxlength="300" placeholder="Ej.: efectivo en caja al empezar a usar el sistema"></textarea>
+                </div>
+                <p class="text-danger small mb-0 mt-2" id="si-error" hidden></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn" data-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-primary" id="si-guardar">Registrar saldo inicial</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="si-modal-anular" tabindex="-1" role="dialog" aria-labelledby="si-anular-titulo" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="si-anular-titulo">Anular saldo inicial</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-3">Al anularlo, el efectivo por depositar vuelve a calcularse sin ese saldo. Después podrá registrar el correcto.</p>
+                <div class="form-group mb-0">
+                    <label for="si-anular-motivo">Motivo <span class="text-danger">*</span></label>
+                    <textarea id="si-anular-motivo" class="form-control" rows="2" maxlength="300" placeholder="Ej.: el monto estaba mal"></textarea>
+                </div>
+                <p class="text-danger small mb-0 mt-2" id="si-anular-error" hidden></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn" data-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-danger" id="si-anular-ok">Anular saldo inicial</button>
+            </div>
         </div>
     </div>
 </div>

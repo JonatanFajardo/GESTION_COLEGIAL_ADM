@@ -132,6 +132,7 @@
     function abrir(e) {
         editando = e || null;
         error("");
+        ocultarClases();
         $("#elh-modal-titulo").text(e ? "Cambiar elemento del horario" : "Nuevo elemento del horario");
         $("#elh-nombre").val(e ? e.Hel_Nombre : "");
         $("#elh-tipo").val(e ? e.Hel_Tipo : "recreo");
@@ -218,7 +219,40 @@
         if (alcance === "nivel" && !cuerpo.Niv_Id) { error("Elija el nivel."); return; }
         if (alcance === "seccion" && !cuerpo.Sea_Id) { error("Elija nivel, grado, modalidad y sección."); return; }
 
+        // Primera pulsación: se revisan las clases que quedarían encima. Si hay, se muestran y el botón pasa a
+        // «Guardar igual» (confirmación explícita). Un cambio en el formulario vuelve a pedir la revisión.
         var $b = $("#elh-guardar").prop("disabled", true);
+        if (confirmado || !cuerpo.Hel_Activo) { enviarGuardado(cuerpo, $b, confirmado); return; }
+        enviar("AfectadasAsync", cuerpo).done(function (r) {
+            var filas = datos(r);
+            if (r && r.success === false) { error(r.message || "No se pudo revisar el horario."); $b.prop("disabled", false); return; }
+            if (!filas.length) { enviarGuardado(cuerpo, $b, false); return; }
+            mostrarClases(filas);
+            $b.prop("disabled", false);
+        }).fail(function () { error("No se pudo conectar con el servidor. Intente de nuevo."); $b.prop("disabled", false); });
+    }
+
+    var confirmado = false;
+    function ocultarClases() {
+        confirmado = false;
+        $("#elh-clases").prop("hidden", true);
+        $("#elh-guardar").text("Guardar");
+    }
+    function mostrarClases(filas) {
+        var total = filas[0].Total || filas.length;
+        $("#elh-clases-titulo").text(total === 1 ? "Queda 1 clase encima de este elemento." : "Quedan " + total + " clases encima de este elemento.");
+        $("#elh-clases-cuerpo").html(filas.map(function (c) {
+            return "<tr><td>" + esc(c.Dia) + " " + esc(c.HoraInicio) + "–" + esc(c.HoraFin) + "</td><td>" + esc(c.Grado) + " " + esc(c.Seccion) +
+                "</td><td>" + esc(c.Materia) + "</td><td>" + esc(c.Docente) + "</td></tr>";
+        }).join(""));
+        $("#elh-clases-mas").prop("hidden", total <= filas.length).text("Se muestran las primeras " + filas.length + " de " + total + ".");
+        $("#elh-clases").prop("hidden", false);
+        $("#elh-guardar").text("Guardar igual");
+        confirmado = true;
+    }
+
+    function enviarGuardado(cuerpo, $b, confirmar) {
+        cuerpo.ConfirmarClases = !!confirmar;
         enviar("GuardarAsync", cuerpo).done(function (r) {
             if (!r || !r.success) { error((r && r.message) || "No se pudo guardar."); return; }
             $("#elh-modal").modal("hide");
@@ -240,6 +274,7 @@
 
         opciones({ nivel: "turno" }).then(function (items) { llenar($("#elh-turno"), items, "Todos los turnos"); });
 
+        $("#elh-modal").on("input change", "input, select", function () { if (confirmado) ocultarClases(); });
         $("#elh-nuevo").on("click", function () { abrir(null); });
         $("#elh-cuerpo").on("click", ".elh-editar", function () { var e = buscar($(this).data("id")); if (e) abrir(e); });
         $("#elh-cuerpo").on("click", ".elh-quitar", function () {

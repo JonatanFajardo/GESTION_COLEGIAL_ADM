@@ -8,3 +8,13 @@
 #elh-tabla th {
     vertical-align: middle;
 }
+
+/* Lista de clases que quedarían encima del elemento (se muestra antes de guardar). */
+.elh-clases-lista {
+    max-height: 220px;
+    overflow-y: auto;
+}
+.elh-clases-lista td,
+.elh-clases-lista th {
+    white-space: normal;
+}

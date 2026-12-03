@@ -15,6 +15,7 @@ namespace GESTION_COLEGIAL.UI.Models
     {
         public bool PuedeRegistrar { get; set; }
         public bool PuedeAdministrar { get; set; }
+        public bool PuedeSaldoInicial { get; set; }
         public string Hoy { get; set; }
     }
 

@@ -32,7 +32,9 @@ namespace GESTION_COLEGIAL.Business.Services.ModuloFinanzas
         public Task<string> ConciliacionAsync(DateTime desde, DateTime hasta, string agrupar) =>
             SendHttpClient.GetRawAsync($"{Base}ConciliacionAsync?desde={F(desde)}&hasta={F(hasta)}&agrupar={(agrupar == "mes" ? "mes" : "dia")}");
         public Task<string> MesesAsync(int anio) => SendHttpClient.GetRawAsync($"{Base}MesesAsync?anio={anio}");
-        public Task<string> PresupuestoAsync(int anio) => SendHttpClient.GetRawAsync($"{Base}PresupuestoAsync?anio={anio}");
+        public Task<string> PresupuestoAsync(int anio, int? trimestre = null) =>
+            SendHttpClient.GetRawAsync($"{Base}PresupuestoAsync?anio={anio}{(trimestre is >= 1 and <= 4 ? "&trimestre=" + trimestre : "")}");
+        public Task<string> SaldoInicialAsync() => SendHttpClient.GetRawAsync($"{Base}SaldoInicialAsync");
         public Task<string> FormasPagoAsync() => SendHttpClient.GetRawAsync("FormasPago/ListAsync");
         public Task<string> ConceptosPagoAsync() => SendHttpClient.GetRawAsync("ConceptosPago/ListAsync");
 
@@ -58,6 +60,8 @@ namespace GESTION_COLEGIAL.Business.Services.ModuloFinanzas
         public Task<EgresoResultadoViewModel> AnularDepositoAsync(EgresoAnularViewModel m) => Post("AnularDepositoAsync", m, "No se pudo anular el depósito.");
         public Task<EgresoResultadoViewModel> GuardarPresupuestoAsync(PresupuestoGuardarViewModel m) => Post("GuardarPresupuestoAsync", m, "No se pudo guardar el presupuesto.");
         public Task<EgresoResultadoViewModel> QuitarPresupuestoAsync(PresupuestoQuitarViewModel m) => Post("QuitarPresupuestoAsync", m, "No se pudo quitar el monto del presupuesto.");
+        public Task<EgresoResultadoViewModel> GuardarSaldoInicialAsync(SaldoInicialGuardarViewModel m) => Post("GuardarSaldoInicialAsync", m, "No se pudo registrar el saldo inicial.");
+        public Task<EgresoResultadoViewModel> AnularSaldoInicialAsync(EgresoAnularViewModel m) => Post("AnularSaldoInicialAsync", m, "No se pudo anular el saldo inicial.");
         public Task<EgresoResultadoViewModel> CambiarMesAsync(MesContableCambiarViewModel m) => Post("CambiarMesAsync", m, "No se pudo cambiar el mes.");
     }
 }
