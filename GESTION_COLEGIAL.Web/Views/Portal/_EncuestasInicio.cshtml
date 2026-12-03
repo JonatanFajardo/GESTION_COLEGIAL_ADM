@@ -1,0 +1,33 @@
+@model GESTION_COLEGIAL.UI.Models.PortalPaginaViewModel
+@using GESTION_COLEGIAL.Business.Models
+@* Encuestas abiertas que esta familia todavía no responde (las de un tipo de aviso silenciado no salen). *@
+@{
+    var pendientes = ViewData["EncuestasPendientes"] as List<PortalEncuestaViewModel> ?? new List<PortalEncuestaViewModel>();
+}
+@if (pendientes.Count > 0)
+{
+    <div class="statbox widget box box-shadow mb-4">
+        <div class="widget-header">
+            <div class="row">
+                <div class="col-12 d-flex align-items-center justify-content-between">
+                    <h4>@(pendientes.Count == 1 ? "Tiene una encuesta por responder" : "Tiene " + pendientes.Count + " encuestas por responder")</h4>
+                    <a class="btn btn-link btn-sm mr-3" href="@Url.Action("Encuestas", new { alumno = Model.Hijo?.Alu_Id })">Ver todas</a>
+                </div>
+            </div>
+        </div>
+        <div class="widget-content widget-content-area">
+            @foreach (var e in pendientes)
+            {
+                <div class="portal-anuncio d-flex flex-wrap align-items-center justify-content-between">
+                    <div class="portal-min-w-0 mr-3">
+                        <h6 class="mb-1">@e.Enq_Titulo</h6>
+                        <p class="text-muted small mb-0">
+                            Cierra el @e.Enq_FechaCierre.ToString("dd/MM/yyyy")@(e.Enq_PorHijo && e.Pendientes > 1 ? " · falta responder por " + e.Pendientes + " hijos" : "")
+                        </p>
+                    </div>
+                    <a class="btn btn-sm btn-primary mt-2 mt-md-0" href="@Url.Action("Encuestas", new { alumno = Model.Hijo?.Alu_Id })">Responder</a>
+                </div>
+            }
+        </div>
+    </div>
+}

@@ -17,6 +17,7 @@
         ("actividades", "Actividades", "bi-trophy", "Actividades"),
         ("biblioteca", "Biblioteca", "bi-book", "Biblioteca"),
         ("anuncios", "Anuncios", "bi-megaphone", "Anuncios"),
+        ("encuestas", "Encuestas", "bi-ui-checks", "Encuestas"),
         ("solicitudes", "Solicitudes", "bi-chat-left-text", "Solicitudes"),
         ("graduacion", "Graduación", "bi-mortarboard", "Graduacion"),
         ("avisos", "Mis avisos", "bi-bell", "Avisos")
@@ -35,6 +36,7 @@
         "actividades" => "Clubes y actividades",
         "biblioteca" => "Biblioteca",
         "anuncios" => "Anuncios del colegio",
+        "encuestas" => "Encuestas del colegio",
         "avisos" => "Mis avisos",
         "solicitudes" => "Solicitudes al colegio",
         "graduacion" => "Requisitos de graduación",
@@ -50,6 +52,7 @@
         "actividades" => "Clubes, equipos, banda y comités en los que participa su hijo.",
         "biblioteca" => "Libros que tiene prestados, cuándo debe devolverlos y los que reservó.",
         "anuncios" => "Avisos vigentes del colegio.",
+        "encuestas" => "Responda las preguntas que le hace el colegio. Puede cambiar su respuesta mientras la encuesta esté abierta.",
         "avisos" => "Elija qué tipos de aviso quiere ver. Lo urgente le llega siempre.",
         "solicitudes" => "Justifique una falta, pida una cita o una constancia, y vea la respuesta aquí.",
         "graduacion" => "Lo que el colegio pide para graduarse en su carrera y cuánto le falta.",
@@ -133,6 +136,7 @@ else
             case "actividades": <partial name="_Actividades" model="M" /> break;
             case "biblioteca": <partial name="_Biblioteca" model="M" /> break;
             case "anuncios": <partial name="_Anuncios" model="M" /> break;
+            case "encuestas": <partial name="_Encuestas" model="M" /> break;
             case "avisos": <partial name="_Avisos" model="M" /> break;
             case "solicitudes": <partial name="_Solicitudes" model="M" /> break;
             case "graduacion": <partial name="_Graduacion" model="M" /> break;

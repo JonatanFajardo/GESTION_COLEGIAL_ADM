@@ -1,0 +1,48 @@
+/* Encuestas — solo lo que CORK no trae: color de los íconos de los indicadores (paleta aprobada),
+   tarjetas de preguntas del formulario y barras de resultados.
+   Colores explícitos en cada capa para el contraste en tema claro, azul y oscuro. */
+
+.enq-kpi .w-icon { justify-content: center; }
+.enq-kpi-indigo .w-icon,
+html.gc-theme-blue .enq-kpi-indigo .w-icon    { color: #4f46e5; background: #eef2ff; }
+.enq-kpi-ambar .w-icon,
+html.gc-theme-blue .enq-kpi-ambar .w-icon     { color: #b45309; background: #fef3c7; }
+.enq-kpi-cian .w-icon,
+html.gc-theme-blue .enq-kpi-cian .w-icon      { color: #0e7490; background: #cffafe; }
+.enq-kpi-esmeralda .w-icon,
+html.gc-theme-blue .enq-kpi-esmeralda .w-icon { color: #047857; background: #d1fae5; }
+html.gc-dark .enq-kpi-indigo .w-icon    { color: #a5b4fc; background: rgba(79, 70, 229, 0.22); }
+html.gc-dark .enq-kpi-ambar .w-icon     { color: #fcd34d; background: rgba(245, 158, 11, 0.22); }
+html.gc-dark .enq-kpi-cian .w-icon      { color: #67e8f9; background: rgba(6, 182, 212, 0.22); }
+html.gc-dark .enq-kpi-esmeralda .w-icon { color: #6ee7b7; background: rgba(16, 185, 129, 0.22); }
+
+/* Pregunta del formulario */
+.enq-pregunta { border: 1px solid #e0e6ed; border-radius: 6px; padding: 1rem 1.25rem; margin-bottom: 1rem; background: #fafbfc; }
+.enq-pregunta-titulo { color: #0e1726; font-weight: 600; margin-bottom: .75rem; }
+.enq-opcion { display: flex; align-items: center; margin-bottom: .5rem; }
+.enq-opcion .form-control { flex: 1 1 auto; min-width: 0; }
+.enq-opcion .btn { flex: 0 0 auto; margin-left: .5rem; }
+html.gc-dark .enq-pregunta { border-color: #1b2e4b; background: #0e1726; }
+html.gc-dark .enq-pregunta-titulo { color: #e0e6ed; }
+
+/* Resultados: una barra por opción */
+.enq-barra-fila { margin-bottom: .75rem; }
+.enq-barra-texto { display: flex; justify-content: space-between; gap: 1rem; color: #3b3f5c; margin-bottom: .25rem; }
+.enq-barra-texto .enq-barra-cifra { flex: 0 0 auto; white-space: nowrap; color: #515365; }
+.enq-barra { height: 10px; border-radius: 5px; background: #e0e6ed; overflow: hidden; }
+.enq-barra > span { display: block; height: 100%; background: #4f46e5; border-radius: 5px; }
+.enq-elegida .enq-barra > span { background: #047857; }
+html.gc-dark .enq-barra-texto { color: #bfc9d4; }
+html.gc-dark .enq-barra-texto .enq-barra-cifra { color: #888ea8; }
+html.gc-dark .enq-barra { background: #1b2e4b; }
+
+/* Avance por sección */
+.enq-seccion-progreso { min-width: 120px; }
+.enq-seccion-progreso .progress { height: 8px; }
+
+/* Celdas de tabla con varias líneas (título con detalle, encargados) */
+.tabulator .tabulator-cell.enq-celda-varias { white-space: normal; line-height: 1.35; flex-direction: column; align-items: flex-start !important; justify-content: center; }
+.tabulator .tabulator-cell.enq-celda-varias > div { display: block; white-space: normal; }
+
+/* Encabezado de resultados: el texto cede espacio para que los botones queden a la derecha */
+.enq-encabezado-texto { flex: 1 1 320px; min-width: 0; }
