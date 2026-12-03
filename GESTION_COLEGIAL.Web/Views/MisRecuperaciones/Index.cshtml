@@ -1,0 +1,53 @@
+@{
+    ViewBag.Title = "Mis recuperaciones";
+}
+
+@section Styles{
+    <link href="~/css/pages/mis-recuperaciones.css" rel="stylesheet" asp-append-version="true" />
+}
+
+<div class="breadcrumb-wrapper-content">
+    <nav class="breadcrumb-style-one" aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="/">Inicio</a></li>
+            <li class="breadcrumb-item">Académico</li>
+            <li class="breadcrumb-item active" aria-current="page">Mis recuperaciones</li>
+        </ol>
+    </nav>
+</div>
+
+<div class="d-flex flex-wrap align-items-center justify-content-between layout-top-spacing mb-4 widget encabezado-pagina">
+    <div class="mr-3">
+        <h4 class="mb-1">Mis recuperaciones</h4>
+        <p class="text-muted mb-0">Registre la nota de recuperación de los alumnos de sus clases que quedaron en recuperación. Solo se puede mientras el año está en cierre y Dirección no haya confirmado la decisión del alumno.</p>
+    </div>
+</div>
+
+<div id="mr-aviso" class="alert alert-light-info d-none" role="status"></div>
+
+<div class="row">
+    <div class="col-12">
+        <div class="widget widget-content-area p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0 mr-tabla">
+                    <thead>
+                        <tr>
+                            <th>Alumno</th>
+                            <th>Grado y sección</th>
+                            <th>Materia</th>
+                            <th class="text-right">Promedio</th>
+                            <th class="text-right">Mínima</th>
+                            <th class="mr-col-nota">Nota de recuperación</th>
+                            <th>Resultado</th>
+                        </tr>
+                    </thead>
+                    <tbody id="mr-cuerpo"><tr><td colspan="7" class="text-center text-muted">Cargando…</td></tr></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts{
+    <script src="~/Content/js/pages/mis-recuperaciones.js" asp-append-version="true"></script>
+}

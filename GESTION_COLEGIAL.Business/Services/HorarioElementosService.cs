@@ -29,6 +29,13 @@ namespace GESTION_COLEGIAL.Business.Services
             catch { return Fallo("No se pudo conectar con el servidor. Intente de nuevo."); }
         }
 
+        /// <summary>Clases del horario que quedarían encima del elemento antes de guardarlo.</summary>
+        public async Task<List<HorarioElementoClaseAfectadaViewModel>> AfectadasAsync(HorarioElementoGuardarViewModel model)
+        {
+            try { return await ApiRequests.PostAsyncWithResponse<List<HorarioElementoClaseAfectadaViewModel>>(Base + "AfectadasAsync", model) ?? new List<HorarioElementoClaseAfectadaViewModel>(); }
+            catch { return new List<HorarioElementoClaseAfectadaViewModel>(); }
+        }
+
         public Task<List<HorarioElementoViewModel>> ListAsync(int aniId) =>
             Lista<HorarioElementoViewModel>($"{Base}ListAsync?aniId={aniId}");
 

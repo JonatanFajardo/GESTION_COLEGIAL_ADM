@@ -31,7 +31,7 @@ namespace GESTION_COLEGIAL.UI.Controllers
         // ───────────── Lecturas ─────────────
 
         [HttpGet]
-        public async Task<ActionResult> EjecucionAsync(int? anio) => Raw(await _egresos.PresupuestoAsync(AnioValido(anio)));
+        public async Task<ActionResult> EjecucionAsync(int? anio, int? trimestre) => Raw(await _egresos.PresupuestoAsync(AnioValido(anio), trimestre));
 
         [HttpGet]
         public async Task<ActionResult> CategoriasAsync(int? anio) => Raw(await _egresos.CategoriasAsync(AnioValido(anio)));
@@ -53,6 +53,7 @@ namespace GESTION_COLEGIAL.UI.Controllers
             if (model.Tipo != "G" && model.Tipo != "I") return Error("Diga si el monto es de un gasto o de un ingreso.");
             if (model.RefId <= 0) return Error("Elija la categoría de gasto o el concepto de pago.");
             if (model.Monto < 0) return Error("El monto no puede ser negativo.");
+            if (model.Trimestre.HasValue && (model.Trimestre < 1 || model.Trimestre > 4)) return Error("El trimestre debe ser de 1 a 4.");
             return Resultado(await _egresos.GuardarPresupuestoAsync(Escritor(model)), "Se guardó el presupuesto.");
         }
 
