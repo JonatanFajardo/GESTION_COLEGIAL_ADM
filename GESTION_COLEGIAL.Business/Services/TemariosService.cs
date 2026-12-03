@@ -77,5 +77,23 @@ namespace GESTION_COLEGIAL.Business.Services
         public Task<TemarioResultadoViewModel> QuitarTemaAsync(TemarioTemaAccionViewModel m) => Post("QuitarTemaAsync", m, "No se pudo quitar el tema.");
         public Task<TemarioResultadoViewModel> MarcarAvanceAsync(TemarioAvanceGuardarViewModel m) => Post("MarcarAvanceAsync", m, "No se pudo guardar el avance.");
         public Task<TemarioResultadoViewModel> QuitarAvanceAsync(TemarioAvanceGuardarViewModel m) => Post("QuitarAvanceAsync", m, "No se pudo quitar la marca de avance.");
+
+        // Revisión y publicación, notas de clase semanales y portal de padres (script 106)
+        public Task<List<TemarioHistorialViewModel>> HistorialAsync(int id, int usuId) =>
+            Lista<TemarioHistorialViewModel>($"{Base}HistorialAsync?value={id}&usuId={usuId}");
+
+        public Task<List<TemarioPorRevisarViewModel>> PorRevisarAsync(int usuId) =>
+            Lista<TemarioPorRevisarViewModel>($"{Base}PorRevisarAsync?usuId={usuId}");
+
+        public Task<List<TemarioNotaClaseViewModel>> NotasClaseAsync(int id, int usuId) =>
+            Lista<TemarioNotaClaseViewModel>($"{Base}NotasClaseAsync?value={id}&usuId={usuId}");
+
+        /// <summary>Solo devuelve algo si el alumno es hijo del encargado de la cuenta.</summary>
+        public Task<List<TemarioPortalFilaViewModel>> PortalAsync(int usuId, int aluId) =>
+            Lista<TemarioPortalFilaViewModel>($"{Base}PortalAsync?aluId={aluId}&usuId={usuId}");
+
+        public Task<TemarioResultadoViewModel> FlujoAsync(TemarioFlujoViewModel m) => Post("FlujoAsync", m, "No se pudo cambiar el estado del temario.");
+        public Task<TemarioResultadoViewModel> GuardarNotaAsync(TemarioNotaClaseGuardarViewModel m) => Post("GuardarNotaAsync", m, "No se pudo guardar la nota de clase.");
+        public Task<TemarioResultadoViewModel> NotaAccionAsync(TemarioNotaAccionViewModel m) => Post("NotaAccionAsync", m, "No se pudo completar la acción sobre la nota de clase.");
     }
 }

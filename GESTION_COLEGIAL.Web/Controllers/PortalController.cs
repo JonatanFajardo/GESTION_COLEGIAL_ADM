@@ -112,6 +112,15 @@ namespace GESTION_COLEGIAL.UI.Controllers
             return View("Index", modelo);
         }
 
+        /// <summary>Temario: lo que cada materia del hijo enseña por semana y cuánto avanzó su sección (script 106).</summary>
+        public async Task<IActionResult> Temario(int? alumno)
+        {
+            var modelo = await Pagina("temario", alumno);
+            ViewData["PortalTemario"] = modelo.Hijo == null ? new List<TemarioPortalFilaViewModel>()
+                : await new TemariosService().PortalAsync(UsuId(), modelo.Hijo.Alu_Id);
+            return View("Index", modelo);
+        }
+
         /// <summary>Avance de graduación del hijo (requisitos de su carrera, script 096).</summary>
         public async Task<IActionResult> Graduacion(int? alumno)
         {
