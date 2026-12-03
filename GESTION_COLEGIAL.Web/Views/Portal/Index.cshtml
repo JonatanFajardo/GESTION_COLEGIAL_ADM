@@ -12,6 +12,7 @@
         ("notas", "Notas", "bi-journal-text", "Notas"),
         ("asistencia", "Asistencia", "bi-calendar-check", "Asistencia"),
         ("horario", "Horario", "bi-clock", "Horario"),
+        ("temario", "Temario", "bi-list-check", "Temario"),
         ("cuenta", "Estado de cuenta", "bi-wallet2", "Cuenta"),
         ("calendario", "Calendario", "bi-calendar3", "Calendario"),
         ("actividades", "Actividades", "bi-trophy", "Actividades"),
@@ -32,6 +33,7 @@
         "notas" => "Notas publicadas",
         "asistencia" => "Asistencia",
         "horario" => "Horario de clases",
+        "temario" => "Temario de las materias",
         "cuenta" => "Estado de cuenta",
         "calendario" => "Calendario",
         "actividades" => "Clubes y actividades",
@@ -49,6 +51,7 @@
         "notas" => "Solo aparecen los parciales que el colegio ya publicó.",
         "asistencia" => "Clases registradas este año: faltas, tardanzas y justificadas.",
         "horario" => "Clases de la semana, con recreos, almuerzo y actos del colegio.",
+        "temario" => "Lo que cada materia enseña semana a semana y cuánto ha avanzado la sección.",
         "cuenta" => "Cargos del año y lo que falta pagar. Para pagar, acérquese a caja.",
         "calendario" => "Actividades del colegio, de su sección y las de su hijo.",
         "actividades" => "Clubes, equipos, banda y comités en los que participa su hijo.",
@@ -134,6 +137,7 @@ else
             case "notas": <partial name="_Notas" model="M" /> break;
             case "asistencia": <partial name="_Asistencia" model="M" /> break;
             case "horario": <partial name="_Horario" model="M" /> break;
+            case "temario": <partial name="_Temario" model="M" /> break;
             case "cuenta": <partial name="_Cuenta" model="M" /> break;
             case "calendario": <partial name="_Calendario" model="M" /> break;
             case "actividades": <partial name="_Actividades" model="M" /> break;

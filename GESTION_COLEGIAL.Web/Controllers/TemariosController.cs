@@ -19,6 +19,9 @@ namespace GESTION_COLEGIAL.UI.Controllers
     ///   "Editar temarios"      crear, copiar y editar temarios (el docente, solo los de sus materias).
     ///   "Supervisar temarios"  ver y editar todos, marcar cualquier sección y el resumen de Dirección.
     /// La API recibe el usuario de la sesión y su procedimiento decide el alcance (nunca solo se ocultan botones).
+    /// Revisión (script 106, espejo de Skuul): borrador → en revisión → publicado (o devuelto con comentarios);
+    /// el docente edita en borrador, "Supervisar temarios" revisa y publica; para cambiar uno publicado se abre
+    /// una revisión. Notas de clase semanales por sección, revisadas por el mismo revisor.
     /// </summary>
     [SessionManager("Temario y avance")]
     public class TemariosController : BaseController
@@ -54,6 +57,11 @@ namespace GESTION_COLEGIAL.UI.Controllers
             "copiado" => $"Se copió el temario con {cantidad} temas. Revise las semanas y ajuste lo que cambie este período.",
             "traidos" => $"Se agregaron {cantidad} temas al final del temario.",
             "editado" => "Se guardaron los datos del temario.",
+            "enviado" => "Se envió el temario a revisión. Coordinación lo revisará y lo publicará o se lo devolverá con comentarios.",
+            "retirado" => "Se retiró el temario de revisión: puede seguir editándolo.",
+            "publicado" => "Se publicó el temario. Ya cuenta para el avance, el plan de clases y el portal de padres.",
+            "devuelto" => "Se devolvió el temario a su autor con los comentarios.",
+            "revision" => $"Se abrió una revisión con {cantidad} temas. El temario publicado sigue vigente hasta que esta revisión se publique.",
             _ => null
         };
 
@@ -162,7 +170,7 @@ namespace GESTION_COLEGIAL.UI.Controllers
             {
                 Temario = t,
                 PuedeCrear = PuedeEditar(),
-                Tab = tab == "avance" ? "avance" : "temas",
+                Tab = tab == "avance" || tab == "notas" || tab == "historial" ? tab : "temas",
                 Aviso = TextoAviso(aviso, n),
                 Hoy = HoraHonduras.Ahora.ToString("yyyy-MM-dd"),
                 Semestres = await _service.OpcionesAsync(usu, "semestre"),
@@ -180,13 +188,17 @@ namespace GESTION_COLEGIAL.UI.Controllers
             var temas = _service.TemasAsync(id, usu);
             var grupos = _service.GruposAsync(id, usu);
             var avance = _service.AvanceAsync(id, usu);
-            await Task.WhenAll(temas, grupos, avance);
+            var notas = _service.NotasClaseAsync(id, usu);
+            var historial = _service.HistorialAsync(id, usu);
+            await Task.WhenAll(temas, grupos, avance, notas, historial);
             return Json(new
             {
                 ok = true,
-                temario = new { t.Tem_Id, t.SemanaActual, t.Temas, t.Secciones, t.AvancePct, t.SeccionesAtrasadas, t.PuedeEditar, t.PuedeSupervisar },
+                temario = new { t.Tem_Id, t.SemanaActual, t.Temas, t.Secciones, t.AvancePct, t.SeccionesAtrasadas, t.PuedeEditar, t.PuedeSupervisar, t.Tem_Estado },
                 temas = temas.Result,
                 grupos = grupos.Result,
+                notas = notas.Result,
+                historial = historial.Result,
                 avance = avance.Result.Select(a => new
                 {
                     a.Tet_Id, a.Cur_Id, a.Sec_Id, a.Mda_Id, a.Tav_Estado,
@@ -290,6 +302,76 @@ namespace GESTION_COLEGIAL.UI.Controllers
                 return Json(Error("No llegó el tema o la sección."));
             TemarioResultadoViewModel r = await _service.QuitarAvanceAsync(Escritor(model));
             if (r == null || !r.Ok) return Json(Error(r?.Mensaje ?? "No se pudo quitar la marca de avance."));
+            return Json(new { success = true });
+        }
+
+        // ───────────────────────────── Revisión y publicación (script 106) ─────────────────────────────
+
+        /// <summary>
+        /// enviar · retirar · revisar (abre una revisión) con "Editar temarios"; publicar · devolver con "Supervisar temarios".
+        /// El procedimiento vuelve a comprobar el permiso, el estado y que la persona dé la materia.
+        /// </summary>
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<ActionResult> FlujoAsync([FromBody] TemarioFlujoViewModel model)
+        {
+            if (model == null || model.Tem_Id <= 0 || !CatalogoTemario.AccionesFlujo.Contains(model.Accion)) return Json(Error("No llegaron datos."));
+            bool revisor = model.Accion == "publicar" || model.Accion == "devolver";
+            if (revisor ? !PuedeSupervisar() : !PuedeEditar()) return Json(Error("No tiene permiso para hacer este cambio."));
+            if (model.Accion == "devolver" && string.IsNullOrWhiteSpace(model.Comentario))
+                return Json(Error("Escriba qué hay que cambiar antes de devolver el temario.", "tm-devolver-comentario"));
+            if ((model.Comentario ?? "").Trim().Length > (model.Accion == "revisar" ? 1000 : 2000))
+                return Json(Error("El comentario es demasiado largo.", model.Accion == "revisar" ? "tm-revisar-nota" : "tm-devolver-comentario"));
+
+            TemarioResultadoViewModel r = await _service.FlujoAsync(Escritor(model));
+            if (r == null || !r.Ok || r.Tem_Id == 0) return Json(Error(r?.Mensaje ?? "No se pudo cambiar el estado del temario."));
+            string aviso = model.Accion switch { "enviar" => "enviado", "retirar" => "retirado", "publicar" => "publicado", "devolver" => "devuelto", _ => "revision" };
+            return Json(new { success = true, id = r.Tem_Id, redirect = Url.Action("Temario", new { id = r.Tem_Id, aviso, n = r.Cantidad }) });
+        }
+
+        /// <summary>Bandeja del revisor en la biblioteca: temarios en revisión y notas de clase por revisar.</summary>
+        [HttpGet]
+        public async Task<ActionResult> PorRevisarAsync()
+        {
+            if (!PuedeSupervisar()) return AjaxResult(new object[0]);
+            return AjaxResult(await _service.PorRevisarAsync(UsuId()));
+        }
+
+        /// <summary>Nota de clase semanal: basta ver la pantalla; el procedimiento exige que dé esa materia a esa sección.</summary>
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<ActionResult> GuardarNotaAsync([FromBody] TemarioNotaClaseGuardarViewModel model)
+        {
+            if (model == null) return Json(Error("No llegaron datos."));
+            if (model.Tnc_Id <= 0 && (model.Tem_Id <= 0 || model.Cur_Id <= 0 || model.Sec_Id <= 0 || model.Mda_Id <= 0))
+                return Json(Error("Elija la sección de la nota.", "tm-nota-seccion"));
+            if (model.Tnc_Semana < 1 || model.Tnc_Semana > 30) return Json(Error("La semana debe ser un número del 1 al 30.", "tm-nota-semana"));
+            if (string.IsNullOrWhiteSpace(model.Tnc_Objetivos)) return Json(Error("Escriba los objetivos de la semana.", "tm-nota-objetivos"));
+            if (model.Tnc_Objetivos.Trim().Length > 2000) return Json(Error("Los objetivos admiten hasta 2000 caracteres.", "tm-nota-objetivos"));
+            if (string.IsNullOrWhiteSpace(model.Tnc_Actividades)) return Json(Error("Escriba qué se hizo en clase.", "tm-nota-actividades"));
+            if (model.Tnc_Actividades.Trim().Length > 4000) return Json(Error("Lo que se hizo en clase admite hasta 4000 caracteres.", "tm-nota-actividades"));
+            if ((model.Tnc_Tareas ?? "").Trim().Length > 2000) return Json(Error("Las tareas admiten hasta 2000 caracteres.", "tm-nota-tareas"));
+            if ((model.Tnc_Observaciones ?? "").Trim().Length > 2000) return Json(Error("Las observaciones admiten hasta 2000 caracteres.", "tm-nota-observaciones"));
+
+            TemarioResultadoViewModel r = await _service.GuardarNotaAsync(Escritor(model));
+            if (r == null || !r.Ok) return Json(Error(r?.Mensaje ?? "No se pudo guardar la nota de clase."));
+            return Json(new { success = true, id = r.Id });
+        }
+
+        /// <summary>enviar · quitar (su autor) · aprobar · devolver (el revisor, nunca su propia nota).</summary>
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<ActionResult> NotaAccionAsync([FromBody] TemarioNotaAccionViewModel model)
+        {
+            if (model == null || model.Tnc_Id <= 0 || !CatalogoTemario.AccionesNota.Contains(model.Accion)) return Json(Error("No llegaron datos."));
+            if ((model.Accion == "aprobar" || model.Accion == "devolver") && !PuedeSupervisar())
+                return Json(Error("Solo Coordinación o Dirección revisa las notas de clase."));
+            if (model.Accion == "devolver" && string.IsNullOrWhiteSpace(model.Comentario))
+                return Json(Error("Escriba qué hay que cambiar antes de devolver la nota.", "tm-nr-comentario"));
+            if ((model.Comentario ?? "").Trim().Length > 2000) return Json(Error("El comentario admite hasta 2000 caracteres.", "tm-nr-comentario"));
+
+            TemarioResultadoViewModel r = await _service.NotaAccionAsync(Escritor(model));
+            if (r == null || !r.Ok) return Json(Error(r?.Mensaje ?? "No se pudo completar la acción sobre la nota de clase."));
             return Json(new { success = true });
         }
 
