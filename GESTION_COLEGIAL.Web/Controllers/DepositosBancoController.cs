@@ -22,11 +22,14 @@ namespace GESTION_COLEGIAL.UI.Controllers
 
         private bool PuedeRegistrar() => Puede(PantallaRegistrar);
         private bool PuedeAdministrar() => Puede(PantallaAdministrar);
+        public const string PantallaSaldoInicial = "Registrar saldo inicial de efectivo";
+        private bool PuedeSaldoInicial() => Puede(PantallaSaldoInicial);
 
         public ActionResult Index() => View(new DepositosBancoIndexViewModel
         {
             PuedeRegistrar = PuedeRegistrar(),
             PuedeAdministrar = PuedeAdministrar(),
+            PuedeSaldoInicial = PuedeSaldoInicial(),
             Hoy = Hoy.ToString("yyyy-MM-dd")
         });
 
@@ -50,6 +53,10 @@ namespace GESTION_COLEGIAL.UI.Controllers
                 return Error(porMes ? "Elija un rango de hasta 10 años." : "Por día se pueden ver hasta 400 días. Para un rango más largo elija «por mes».");
             return Raw(await _egresos.ConciliacionAsync(d, h, porMes ? "mes" : "dia"));
         }
+
+        /// <summary>Saldo inicial vigente (objeto) o lista vacía si todavía no se registró.</summary>
+        [HttpGet]
+        public async Task<ActionResult> SaldoInicialAsync() => Raw(await _egresos.SaldoInicialAsync());
 
         [HttpGet]
         public async Task<ActionResult> CuentasAsync() => Raw(await _egresos.CuentasBancoAsync());
@@ -80,6 +87,27 @@ namespace GESTION_COLEGIAL.UI.Controllers
             if (model == null || model.Id <= 0) return Error("No llegó el depósito.");
             if (string.IsNullOrWhiteSpace(model.Motivo)) return Error("Escriba por qué se anula el depósito.");
             return Resultado(await _egresos.AnularDepositoAsync(Escritor(model)), "Se anuló el depósito.");
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<ActionResult> GuardarSaldoInicialAsync([FromBody] SaldoInicialGuardarViewModel model)
+        {
+            if (!PuedeSaldoInicial()) return Error("No tiene permiso para registrar el saldo inicial de efectivo.");
+            if (model == null || !model.Fecha.HasValue) return Error("Indique la fecha del saldo inicial.");
+            if (model.Fecha.Value.Date > Hoy) return Error("El saldo inicial no puede tener fecha futura.");
+            if (model.Monto <= 0) return Error("El monto debe ser mayor que cero.");
+            if (string.IsNullOrWhiteSpace(model.Motivo)) return Error("Escriba el motivo (por ejemplo: efectivo en caja al empezar a usar el sistema).");
+            return Resultado(await _egresos.GuardarSaldoInicialAsync(Escritor(model)), "Se registró el saldo inicial de efectivo.");
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<ActionResult> AnularSaldoInicialAsync([FromBody] EgresoAnularViewModel model)
+        {
+            if (!PuedeSaldoInicial()) return Error("No tiene permiso para anular el saldo inicial de efectivo.");
+            if (model == null || string.IsNullOrWhiteSpace(model.Motivo)) return Error("Escriba por qué se anula el saldo inicial.");
+            return Resultado(await _egresos.AnularSaldoInicialAsync(Escritor(model)), "Se anuló el saldo inicial de efectivo.");
         }
 
         [HttpPost]

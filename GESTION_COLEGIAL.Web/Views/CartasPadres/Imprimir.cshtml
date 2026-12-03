@@ -1,0 +1,66 @@
+@model GESTION_COLEGIAL.UI.Models.CartaImprimirViewModel
+@using GESTION_COLEGIAL.UI.Models
+@{
+    var M = Model;
+    ViewBag.Title = "Imprimir cartas";
+    string cuantas = M.Total == 1 ? "1 carta" : M.Total + " cartas";
+}
+
+@section Styles{
+    <link href="~/css/pages/cartas-padres.css" rel="stylesheet" asp-append-version="true" />
+}
+
+<div class="breadcrumb-wrapper-content crt-no-imprimir">
+    <nav class="breadcrumb-style-one" aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="/">Inicio</a></li>
+            <li class="breadcrumb-item"><a href="@Url.Action("Index")">Cartas a padres</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Imprimir</li>
+        </ol>
+    </nav>
+</div>
+
+<div class="d-flex flex-wrap align-items-center justify-content-between layout-top-spacing mb-4 widget encabezado-pagina crt-no-imprimir">
+    <div class="mr-3">
+        <h4 class="mb-1"><i class="bi bi-envelope-paper text-primary mr-1" aria-hidden="true"></i> @M.Plantilla · @cuantas</h4>
+        <p class="text-muted mb-0">
+            Preparadas @(M.Fecha.HasValue ? CatalogoDocumentos.FechaHora(M.Fecha.Value) : "")@(string.IsNullOrWhiteSpace(M.Usuario) ? "" : " por " + M.Usuario).
+            Se imprime una carta por hoja tamaño carta.
+        </p>
+    </div>
+    <div class="mt-2 mt-md-0">
+        <a class="btn btn-outline-secondary mr-2" href="@Url.Action("Index")">
+            <i class="bi bi-arrow-left mr-1" aria-hidden="true"></i> Volver
+        </a>
+        @if (M.Cartas.Count > 0)
+        {
+            <button type="button" class="btn btn-primary" data-imprimir>
+                <i class="bi bi-printer mr-1" aria-hidden="true"></i> Imprimir @(M.Cartas.Count == 1 ? "la carta" : "todas")
+            </button>
+        }
+    </div>
+</div>
+
+@if (M.Nueva)
+{
+    <div class="alert alert-light-success crt-no-imprimir" role="status">
+        Las cartas quedaron guardadas en el historial. Si algo sale mal al imprimir, puede volver a abrirlas desde ahí.
+    </div>
+}
+@if (M.Bloqueadas > 0)
+{
+    <div class="alert alert-light-warning crt-no-imprimir" role="alert">
+        @(M.Bloqueadas == 1 ? "Una carta" : M.Bloqueadas + " cartas") no se muestra: usó el saldo pendiente y su usuario no tiene acceso a cuentas por cobrar.
+    </div>
+}
+
+<div class="crt-papel">
+    @foreach (var carta in M.Cartas)
+    {
+        @await Html.PartialAsync("_Carta", carta)
+    }
+</div>
+
+@section Scripts{
+    <script src="~/Content/js/pages/cartas-padres.js" asp-append-version="true"></script>
+}

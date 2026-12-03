@@ -14,6 +14,8 @@ $(function () {
     }
     function error($p, texto) { if (!texto) $p.attr("hidden", true).text(""); else $p.text(texto).removeAttr("hidden"); }
     function anio() { return +$("#pre-anio").val(); }
+    function trim() { return +$("#pre-trim").val() || 0; }
+    var TXT_TRIM = { 1: "1.er trimestre", 2: "2.º trimestre", 3: "3.er trimestre", 4: "4.º trimestre" };
     function vacio(texto) { return '<tr><td colspan="7" class="text-center text-muted py-4">' + esc(texto) + "</td></tr>"; }
     function pct(v) { return v === null || v === undefined ? "—" : (+v).toLocaleString("es-HN", { maximumFractionDigits: 1 }) + " %"; }
 
@@ -23,6 +25,7 @@ $(function () {
         "ok": '<span class="badge badge-success">Dentro del plan</span>',
         "cumplido": '<span class="badge badge-success">Meta cumplida</span>',
         "en-curso": '<span class="badge badge-info">En curso</span>',
+        "anual": '<span class="badge badge-secondary" title="Este monto se definió para todo el año: se compara en «Todo el año»">Presupuesto del año</span>',
         "sin-presupuesto": '<span class="badge badge-secondary">Sin presupuesto</span>'
     };
     function barra(f) {
@@ -44,13 +47,19 @@ $(function () {
         return '<div class="d-flex justify-content-center">' + (b || '<span class="text-muted small">—</span>') + "</div>";
     }
 
+    // En el año completo, lo que se definió por trimestres lo dice; en un trimestre, lo definido por año también.
+    function etiquetaPeriodo(f) {
+        if (!trim() && f.TipoPresupuesto === "trimestres") return ' <span class="badge badge-light-info ml-1">por trimestre</span>';
+        return "";
+    }
+
     function pintar() {
         var g = [], ing = [];
         estado.filas.forEach(function (f, i) { (f.Pre_Tipo === "G" ? g : ing).push(i); });
 
         var html = g.map(function (i) {
             var f = estado.filas[i], disp = f.Presupuestado - f.RealMonto;
-            return "<tr><td><div class=\"font-weight-bold\">" + esc(f.Nombre) + "</div>" + (f.Pre_Nota ? '<div class="small text-muted">' + esc(f.Pre_Nota) + "</div>" : "") + "</td>" +
+            return "<tr><td><div class=\"font-weight-bold\">" + esc(f.Nombre) + etiquetaPeriodo(f) + "</div>" + (f.Pre_Nota ? '<div class="small text-muted">' + esc(f.Pre_Nota) + "</div>" : "") + "</td>" +
                 '<td class="egr-num">' + (f.TienePresupuesto ? dinero(f.Presupuestado) : "—") + "</td>" +
                 '<td class="egr-num">' + dinero(f.RealMonto) + "</td>" +
                 '<td class="egr-num ' + (f.TienePresupuesto && disp < 0 ? "text-danger font-weight-bold" : "") + '">' +
@@ -61,7 +70,7 @@ $(function () {
 
         html = ing.map(function (i) {
             var f = estado.filas[i], falta = f.Presupuestado - f.RealMonto;
-            return "<tr><td><div class=\"font-weight-bold\">" + esc(f.Nombre) + "</div>" + (f.Pre_Nota ? '<div class="small text-muted">' + esc(f.Pre_Nota) + "</div>" : "") + "</td>" +
+            return "<tr><td><div class=\"font-weight-bold\">" + esc(f.Nombre) + etiquetaPeriodo(f) + "</div>" + (f.Pre_Nota ? '<div class="small text-muted">' + esc(f.Pre_Nota) + "</div>" : "") + "</td>" +
                 '<td class="egr-num">' + (f.TienePresupuesto ? dinero(f.Presupuestado) : "—") + "</td>" +
                 '<td class="egr-num">' + dinero(f.RealMonto) + "</td>" +
                 '<td class="egr-num">' + (f.TienePresupuesto ? (falta > 0 ? dinero(falta) : "Cumplido") : "—") + "</td>" +
@@ -74,7 +83,7 @@ $(function () {
         estado.filas.forEach(function (f) {
             if (f.Pre_Tipo === "G") {
                 gastado += +f.RealMonto;
-                if (f.TienePresupuesto) { plan += +f.Presupuestado; gastadoConPlan += +f.RealMonto; } else sinPlan++;
+                if (f.TienePresupuesto) { plan += +f.Presupuestado; gastadoConPlan += +f.RealMonto; } else if (f.Estado !== "anual") sinPlan++;
                 if (f.Estado === "alerta") alerta++;
                 if (f.Estado === "excedido") excedido++;
             } else { cobrado += +f.RealMonto; if (f.TienePresupuesto) { planIng += +f.Presupuestado; cobradoConPlan += +f.RealMonto; } }
@@ -96,14 +105,14 @@ $(function () {
         if (!(a >= 2000 && a <= 2100)) return;
         try { history.replaceState(null, "", location.pathname + "?anio=" + a); } catch (e) { /* sin historial */ }
         $("#pre-gastos, #pre-ingresos").html(vacio("Cargando…"));
-        $.getJSON("/Presupuesto/EjecucionAsync", { anio: a }).done(function (r) {
+        $.getJSON("/Presupuesto/EjecucionAsync", { anio: a, trimestre: trim() || "" }).done(function (r) {
             estado.filas = Caja.filas(r).map(function (f) {
                 f.Presupuestado = +f.Presupuestado; f.RealMonto = +f.RealMonto; return f;
             });
             pintar();
         }).fail(function () { $("#pre-gastos, #pre-ingresos").html(vacio("No se pudo cargar el presupuesto.")); });
     }
-    $("#pre-anio").on("change", cargar);
+    $("#pre-anio, #pre-trim").on("change", cargar);
     cargar();
 
     /* ───────────── escribir o revisar ───────────── */
@@ -126,8 +135,11 @@ $(function () {
         $("#pre-ref").html('<option value="">Elija…</option>' + ops.join("")).val(refId || "");
         pintarActual();
     }
+    function periodo() { return +$("#pre-periodo").val() || 0; }
     function pintarActual() {
-        var f = estado.filas.filter(function (x) { return x.Pre_Tipo === tipo() && String(x.RefId) === $("#pre-ref").val(); })[0];
+        $("#pre-monto-label").html((periodo() ? "Monto del " + TXT_TRIM[periodo()] : "Monto para todo el año") + ' (L) <span class="text-danger">*</span>');
+        var f = periodo() === trim()
+            ? estado.filas.filter(function (x) { return x.Pre_Tipo === tipo() && String(x.RefId) === $("#pre-ref").val(); })[0] : null;
         $("#pre-actual").text(f && f.TienePresupuesto ? "Monto actual: " + dinero(f.Presupuestado) + (tipo() === "G" ? " · gastado " : " · cobrado ") + dinero(f.RealMonto)
             : (f ? (tipo() === "G" ? "Sin monto todavía · gastado " : "Sin monto todavía · cobrado ") + dinero(f.RealMonto) : ""));
     }
@@ -136,7 +148,9 @@ $(function () {
             $("#pre-modal-titulo").text("Presupuesto " + anio());
             $(f && f.Pre_Tipo === "I" ? "#pre-tipo-i" : "#pre-tipo-g").prop("checked", true);
             pintarOpciones(f ? f.RefId : 0);
-            $("#pre-monto").val(f && f.TienePresupuesto ? f.Presupuestado.toFixed(2) : "");
+            $("#pre-periodo").val(f ? (f.TipoPresupuesto === "anual" ? "" : (trim() || (f.TipoPresupuesto === "trimestres" ? "1" : ""))) : (trim() || ""));
+            pintarActual();
+            $("#pre-monto").val(f && f.TienePresupuesto && (trim() || f.TipoPresupuesto !== "trimestres") ? f.Presupuestado.toFixed(2) : "");
             $("#pre-nota").val(f ? f.Pre_Nota || "" : "");
             error($("#pre-error"), "");
             $("#pre-modal").modal("show");
@@ -144,12 +158,12 @@ $(function () {
     }
     $("#pre-nuevo").on("click", function () { abrir(null); });
     $("input[name=pre-tipo]").on("change", function () { pintarOpciones(0); });
-    $("#pre-ref").on("change", pintarActual);
+    $("#pre-ref, #pre-periodo").on("change", pintarActual);
     $("#pre-gastos, #pre-ingresos").on("click", ".pre-editar", function () { abrir(estado.filas[$(this).data("i")]); });
 
     $("#pre-guardar").on("click", function () {
         var $b = $(this), $e = $("#pre-error"), montoTxt = $("#pre-monto").val();
-        var datos = { Anio: anio(), Tipo: tipo(), RefId: +$("#pre-ref").val() || 0, Monto: parseFloat(montoTxt), Nota: $.trim($("#pre-nota").val()) };
+        var datos = { Anio: anio(), Tipo: tipo(), RefId: +$("#pre-ref").val() || 0, Monto: parseFloat(montoTxt), Nota: $.trim($("#pre-nota").val()), Trimestre: periodo() || null };
         if (!datos.RefId) { error($e, datos.Tipo === "G" ? "Elija la categoría de gasto." : "Elija el concepto de pago."); return; }
         if (montoTxt === "" || isNaN(datos.Monto) || datos.Monto < 0) { error($e, "Escriba el monto (cero o más)."); return; }
         $b.prop("disabled", true);

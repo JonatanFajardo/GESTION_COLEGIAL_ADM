@@ -1,0 +1,25 @@
+@model GESTION_COLEGIAL.UI.Models.CartaImpresa
+@*
+    La carta: la usan la vista previa y la impresión, así se ven igual.
+    El cuerpo ya viene limpio y con los campos llenos (los valores van escapados).
+*@
+<article class="crt-hoja @(Model.EsVistaPrevia ? "crt-hoja--previa" : "")" aria-label="Carta para el encargado de @Model.Alumno">
+    <header class="crt-membrete">
+        <div class="crt-escudo" aria-hidden="true"><i class="bi bi-mortarboard"></i></div>
+        <div class="crt-membrete-texto">
+            <p class="crt-colegio">@Model.Institucion</p>
+            <p class="crt-direccion">@Model.Direccion</p>
+        </div>
+    </header>
+
+    <p class="crt-fecha">@Model.Ciudad, @GESTION_COLEGIAL.UI.Models.CartaTextos.FechaLarga(Model.Fecha)</p>
+    <p class="crt-asunto"><strong>Asunto:</strong> @Model.Asunto</p>
+
+    <div class="crt-cuerpo">@Html.Raw(Model.Cuerpo)</div>
+
+    <div class="crt-firma">
+        <div class="crt-firma-linea">Dirección<br />@Model.Institucion</div>
+    </div>
+
+    <footer class="crt-pie">Carta para el encargado de @Model.Alumno</footer>
+</article>

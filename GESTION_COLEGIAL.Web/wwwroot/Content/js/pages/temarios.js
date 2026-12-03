@@ -1,7 +1,8 @@
 /* Temario y avance — biblioteca (indicadores, filtros en cascada Nivel → Grado → Curso → Materia,
-   "Nuevo temario", "Copiar temario"), resumen de Dirección (semáforo por sección, materias sin temario)
-   y el temario (temas por semana, matriz de avance temas × secciones, imprimir). Todo texto que
-   escribió una persona se escapa antes de pintarlo. */
+   "Nuevo temario", "Copiar temario", bandeja "Por revisar"), resumen de Dirección (semáforo por sección,
+   materias sin temario) y el temario (estado y revisión, temas por semana, matriz de avance temas ×
+   secciones, notas de clase semanales, historial, imprimir). Todo texto que escribió una persona se
+   escapa antes de pintarlo. */
 (function ($) {
     "use strict";
 
@@ -104,6 +105,12 @@
         sin_inicio: { texto: "Sin iniciar", clase: "badge-secondary" },
         sin_temas: { texto: "Sin temas", clase: "badge-secondary" }
     };
+    /* Estado del temario (1 Borrador · 2 En revisión · 3 Publicado · 4 Reemplazado; borrador con comentario = Devuelto). */
+    function claveEstado(d) { return d.Tem_Estado === 2 ? "revision" : d.Tem_Estado === 3 ? "publicado" : d.Tem_Estado === 4 ? "reemplazado" : (d.Tem_NotaRevision ? "devuelto" : "borrador"); }
+    var CLASE_ESTADO = { borrador: "badge-secondary", devuelto: "badge-danger", revision: "badge-warning", publicado: "badge-success", reemplazado: "badge-dark" };
+    function insigniaEstado(d) { return '<span class="badge ' + CLASE_ESTADO[claveEstado(d)] + '">' + esc(d.EstadoTexto || "") + "</span>"; }
+    function fechaHora(v) { var m = /T(\d{2}):(\d{2})/.exec(v || ""); return fecha(v) + (m ? " " + m[1] + ":" + m[2] : ""); }
+
     function semaforo(s) { var x = SEMAFORO[s] || { texto: "—", clase: "badge-secondary" }; return '<span class="badge ' + x.clase + '">' + x.texto + "</span>"; }
     function barra(pct) {
         pct = Math.max(0, Math.min(100, pct || 0));
@@ -157,7 +164,7 @@
         var urlTemario = String($tabla.data("url-temario")), urlOpciones = String($tabla.data("url-opciones"));
         var edita = String($tabla.data("edita")) === "1";
         var $anio = $("#tm-f-anio"), $sem = $("#tm-f-semestre"), $nivel = $("#tm-f-nivel"), $grado = $("#tm-f-grado"),
-            $curso = $("#tm-f-curso"), $materia = $("#tm-f-materia"), $atrasados = $("#tm-solo-atrasados");
+            $curso = $("#tm-f-curso"), $materia = $("#tm-f-materia"), $atrasados = $("#tm-solo-atrasados"), $estado = $("#tm-f-estado");
         var t;
 
         // Cascada de la biblioteca: opciones de todos los años (y de los temarios que ya ve).
@@ -183,7 +190,7 @@
                 .then(function (it) { llenar($materia, it, "Todas"); $materia.prop("disabled", false); });
             refiltrar();
         });
-        $anio.add($sem).add($materia).add($atrasados).on("change", refiltrar);
+        $anio.add($sem).add($materia).add($atrasados).add($estado).on("change", refiltrar);
 
         function filtroExtra(d) {
             var a = num($anio.val()), s = num($sem.val()), nv = num($nivel.val()), g = num($grado.val()), c = num($curso.val()), m = num($materia.val());
@@ -194,6 +201,7 @@
             if (c && d.Cur_Id !== null && d.Cur_Id !== c) return false;
             if (m && d.Mat_Id !== m) return false;
             if ($atrasados.is(":checked") && !(d.SeccionesAtrasadas > 0)) return false;
+            if ($estado.val() && claveEstado(d) !== $estado.val()) return false;
             return true;
         }
 
@@ -204,21 +212,21 @@
             var temas = 0, secc = 0, atras = 0, sumaPct = 0, conSecc = 0;
             filas.forEach(function (d) {
                 temas += d.Temas; secc += d.Secciones; atras += d.SeccionesAtrasadas;
-                if (d.Secciones > 0) { sumaPct += d.AvancePct * d.Secciones; conSecc += d.Secciones; }
+                if (d.Secciones > 0 && d.Tem_Estado === 3) { sumaPct += d.AvancePct * d.Secciones; conSecc += d.Secciones; }
             });
             $("#kpi-temarios").text(n(filas.length));
             $("#kpi-temarios-texto").text(n(temas) + " temas en total");
             $("#kpi-avance").text(conSecc ? Math.round(sumaPct / conSecc) + " %" : "—");
             $("#kpi-atrasadas").text(n(atras));
             $("#kpi-secciones").text(n(secc));
-            var hay = $anio.val() !== String($tabla.data("anio-actual")) || $sem.val() || $nivel.val() || $("#tm-buscar").val() || $atrasados.is(":checked");
+            var hay = $anio.val() !== String($tabla.data("anio-actual")) || $sem.val() || $nivel.val() || $("#tm-buscar").val() || $atrasados.is(":checked") || $estado.val();
             $("#tm-limpiar").prop("hidden", !hay);
         }
         function refiltrar() { if (t) { t.filtrar(); indicadores(); } }
 
         $("#tm-limpiar").on("click", function () {
             $anio.val(String($tabla.data("anio-actual"))); $sem.val(""); $nivel.val("").trigger("change");
-            $("#tm-buscar").val(""); $atrasados.prop("checked", false); refiltrar();
+            $("#tm-buscar").val(""); $atrasados.prop("checked", false); $estado.val(""); refiltrar();
         });
         $("#tm-buscar").on("input", function () { setTimeout(indicadores, 0); });
 
@@ -241,7 +249,9 @@
             columnas: [
                 { title: "Materia", field: "Materia", minWidth: 170, formatter: function (c) {
                     var d = c.getData();
-                    return caja('<a class="tm-enlace" href="' + esc(urlTemario + "/" + d.Tem_Id) + '">' + esc(d.Materia) + "</a>" +
+                    return caja('<a class="tm-enlace" href="' + esc(urlTemario + "/" + d.Tem_Id) + '">' + esc(d.Materia) + "</a> " + insigniaEstado(d) +
+                        (d.Tem_Revision > 1 ? ' <span class="badge outline-badge-primary">Rev. ' + d.Tem_Revision + "</span>" : "") +
+                        (d.NotasPendientes > 0 && d.PuedeSupervisar ? ' <span class="badge outline-badge-warning" title="Notas de clase por revisar">' + d.NotasPendientes + " notas</span>" : "") +
                         '<span class="tm-sub">' + esc(d.Tem_Nombre) + "</span>");
                 } },
                 { title: "Grado", field: "Grado", minWidth: 150, formatter: function (c) {
@@ -251,12 +261,14 @@
                 { title: "Temas", field: "Temas", hozAlign: "center", width: 90, formatter: function (c) {
                     var d = c.getData(); return caja("<strong>" + d.Temas + '</strong><span class="tm-sub">' + d.Semanas + (d.Semanas === 1 ? " semana" : " semanas") + "</span>");
                 } },
-                { title: "Avance", field: "AvancePct", minWidth: 120, formatter: function (c) { return caja(barra(c.getValue())); } },
+                { title: "Avance", field: "AvancePct", minWidth: 120, formatter: function (c) {
+                    return c.getData().Tem_Estado === 3 ? caja(barra(c.getValue())) : caja('<span class="text-muted small">Cuenta al publicarse</span>');
+                } },
                 { title: "Secciones", field: "Secciones", minWidth: 110, formatter: function (c) {
                     var d = c.getData();
                     if (!d.Secciones) return caja('<span class="text-muted">Ninguna en el horario</span>');
                     var b = d.SeccionesAtrasadas > 0 ? '<span class="badge badge-warning">' + d.SeccionesAtrasadas + (d.SeccionesAtrasadas === 1 ? " atrasada" : " atrasadas") + "</span>"
-                        : (d.SemanaActual && d.Temas ? '<span class="badge badge-success">Al día</span>' : "");
+                        : (d.SemanaActual && d.Temas && d.Tem_Estado === 3 ? '<span class="badge badge-success">Al día</span>' : "");
                     return caja('<a class="tm-enlace" href="' + esc(urlTemario + "/" + d.Tem_Id + "?tab=avance") + '" title="Ver el avance por sección">' + d.Secciones + "</a> " + b);
                 } },
                 { title: "Acciones", field: "Acciones", headerSort: false, download: false, minWidth: 140, formatter: function (c) {
@@ -269,6 +281,26 @@
         });
 
         $tabla.on("click", "[data-copiar]", function () { if (abrirCopiar) abrirCopiar(num($(this).data("copiar"))); });
+
+        // Bandeja del revisor: temarios en revisión y notas de clase por revisar.
+        var $bandeja = $("#tm-por-revisar");
+        if ($bandeja.length) {
+            $.getJSON($bandeja.data("url")).done(function (r) {
+                var filas = (r && r.data) || [], urlT = String($bandeja.data("url-temario"));
+                $("#tm-revisar-total").text(filas.length);
+                if (!filas.length) return;
+                $("#tm-revisar-cuerpo").html(filas.map(function (d) {
+                    var esNotas = d.Tipo === "notas";
+                    var que = esNotas ? '<span class="badge outline-badge-warning">' + d.Pendientes + (d.Pendientes === 1 ? " nota de clase" : " notas de clase") + "</span>"
+                        : '<span class="badge badge-warning">Temario' + (d.Tem_Revision > 1 ? " · revisión " + d.Tem_Revision : "") + "</span>";
+                    var url = urlT + "/" + d.Tem_Id + (esNotas ? "?tab=notas" : "");
+                    return "<tr><td>" + que + "</td><td>" + esc(d.Materia) + '<span class="tm-sub">' + esc(d.Tem_Nombre) + "</span></td><td>" + esc(d.Grado + (d.Curso ? " · " + d.Curso : "")) +
+                        '<span class="tm-sub">' + esc(d.Semestre + " " + d.Tem_Anio) + "</span></td><td>" + esc(d.Quien || "—") + '<span class="tm-sub">' + esc(d.Fecha ? fecha(d.Fecha) : "") + "</span></td>" +
+                        '<td class="text-right"><a class="btn btn-sm btn-outline-primary" href="' + esc(url) + '">Revisar</a></td></tr>';
+                }).join(""));
+                $bandeja.removeAttr("hidden");
+            });
+        }
 
         var urlSin = String($tabla.data("url-sin-temario") || "");
         if (urlSin) {
@@ -459,8 +491,8 @@
     var $t = $("#tm-temario");
     if ($t.length) {
         var temId = num($t.data("id")), inicio = String($t.data("inicio")), hoy = String($t.data("hoy"));
-        var editaT = String($t.data("edita")) === "1", supervisa = String($t.data("supervisa")) === "1";
-        var datos = { temas: [], grupos: [], avance: [], temario: {} }, marcas = {};
+        var editaT = String($t.data("edita")) === "1", supervisa = String($t.data("supervisa")) === "1", publicadoT = String($t.data("publicado")) === "1";
+        var datos = { temas: [], grupos: [], avance: [], notas: [], historial: [], temario: {} }, marcas = {};
         var clave = function (g) { return g.Cur_Id + "-" + g.Sec_Id + "-" + g.Mda_Id; };
         var $semanas = $("#tm-semanas");
 
@@ -472,7 +504,7 @@
                 $("#tm-n-temas").text(r.temas.length);
                 $("#tm-n-secciones").text(r.grupos.length);
                 $("#tm-dato-conteo").text(r.temas.length + " temas · " + r.grupos.length + " secciones");
-                pintarSemanas(); pintarGrupos(); pintarMatriz();
+                pintarSemanas(); pintarGrupos(); pintarMatriz(); prepararNotas(); pintarNotas(); pintarHistorial();
             }).fail(function () { $semanas.html('<div class="alert alert-light-danger">No se pudo conectar con el servidor.</div>'); });
         };
 
@@ -538,7 +570,7 @@
         function pintarMatriz() {
             var gs = datos.grupos || [], temas = datos.temas || [], actual = semanaActual(), varios = variosCursos();
             var algunoMio = gs.some(function (g) { return g.PuedeMarcar; });
-            $("#tm-matriz-ayuda").text(!gs.length || !temas.length ? "" :
+            $("#tm-matriz-ayuda").text(!gs.length || !temas.length || !publicadoT ? "" :
                 supervisa ? "Haga clic en una casilla para marcar si el tema se dio en esa sección." :
                 algunoMio ? "Puede marcar las casillas de las secciones a las que usted da la materia; las demás son solo de consulta." :
                 "Solo consulta: usted no da esta materia a ninguna de estas secciones.");
@@ -603,11 +635,194 @@
         });
 
         // ── Confirmar ──
-        var confirmar = function (texto, boton, accion) {
+        var confirmar = function (texto, boton, accion, clase) {
+            $("#tm-confirmar-titulo").text(clase ? boton : "Confirmar");
             $("#tm-confirmar-texto").text(texto);
-            $("#tm-confirmar-si").text(boton).off("click").on("click", function () { $("#tm-modal-confirmar").modal("hide"); accion(); });
+            $("#tm-confirmar-si").text(boton).attr("class", "btn " + (clase || "btn-danger")).off("click").on("click", function () { $("#tm-modal-confirmar").modal("hide"); accion(); });
             $("#tm-modal-confirmar").modal("show");
         };
+
+        // ── Estado del temario: enviar · retirar · publicar · devolver · abrir revisión ──
+        var $flujo = $("#tm-flujo"), urlFlujo = String($flujo.data("url"));
+        var pasoFlujo = function (accion, comentario, $form, $alerta) {
+            if ($form) ocupado($form, true);
+            enviar(urlFlujo, { Tem_Id: temId, Accion: accion, Comentario: comentario || null }).done(function (r) {
+                if (r && r.success) { location.href = r.redirect; return; }
+                if ($form) { mostrarError($form, $alerta, r); ocupado($form, false); }
+                else $flujo.find(".widget-content").prepend('<div class="alert alert-light-danger" role="alert">' + esc((r && r.message) || "No se pudo cambiar el estado.") + "</div>");
+            }).fail(function () { if ($form) fallaRed($form, $alerta); });
+        };
+        var TEXTO_FLUJO = {
+            enviar: ["¿Enviar el temario a revisión? Mientras espera no se puede cambiar.", "Enviar a revisión", "btn-primary"],
+            retirar: ["¿Retirar el temario de revisión para seguir editándolo?", "Retirar para editar", "btn-primary"],
+            publicar: ["¿Publicar el temario? Las secciones lo usarán para el avance, el plan de clases y el portal de padres.", "Publicar", "btn-success"]
+        };
+        $flujo.on("click", "[data-flujo]", function () {
+            var a = String($(this).data("flujo")), x = TEXTO_FLUJO[a];
+            if (a === "publicar" && !(datos.temas || []).length) x = ["El temario no tiene temas: agregue al menos uno antes de publicarlo.", "Publicar", "btn-success"];
+            confirmar(x[0], x[1], function () { pasoFlujo(a); }, x[2]);
+        });
+        var $fDev = $("#tm-form-devolver"), $devError = $("#tm-devolver-error");
+        $("#tm-btn-devolver").on("click", function () { limpiarErrores($fDev, $devError); $("#tm-modal-devolver").modal("show"); });
+        $fDev.on("submit", function (e) {
+            e.preventDefault(); limpiarErrores($fDev, $devError);
+            var c = $("#tm-devolver-comentario").val();
+            if (!String(c || "").trim()) { mostrarError($fDev, $devError, { field: "tm-devolver-comentario", message: "Escriba qué hay que cambiar." }); return; }
+            pasoFlujo("devolver", c, $fDev, $devError);
+        });
+        var $fRev = $("#tm-form-revisar"), $revError = $("#tm-revisar-error");
+        $("#tm-btn-revisar").on("click", function () { limpiarErrores($fRev, $revError); $("#tm-modal-revisar").modal("show"); });
+        $fRev.on("submit", function (e) { e.preventDefault(); limpiarErrores($fRev, $revError); pasoFlujo("revisar", $("#tm-revisar-nota").val(), $fRev, $revError); });
+
+        // ── Notas de clase semanales ──
+        var $notas = $("#tm-notas"), $nfSec = $("#tm-nf-seccion"), $nfEst = $("#tm-nf-estado");
+        var CLASE_NOTA = { borrador: "badge-secondary", enviada: "badge-warning", aprobada: "badge-success", devuelta: "badge-danger" };
+        var gruposPropios = function () { return (datos.grupos || []).filter(function (g) { return g.PuedeMarcar; }); };
+        var textoGrupo = function (g) { return (variosCursos() ? g.Curso + " · " : "") + nombreGrupo(g); };
+        function prepararNotas() {
+            var previo = $nfSec.val();
+            llenar($nfSec, (datos.grupos || []).map(function (g) { return { Value: clave(g), Text: textoGrupo(g) }; }), "Todas");
+            if (previo) $nfSec.val(previo);
+            var propios = gruposPropios();
+            llenar($("#tm-nota-seccion"), propios.map(function (g) { return { Value: clave(g), Text: textoGrupo(g) }; }), propios.length === 1 ? null : "Elija la sección");
+            $("#tm-btn-nota").prop("hidden", !(publicadoT && propios.length));
+            var pend = (datos.notas || []).filter(function (x) { return x.PuedeRevisar; }).length;
+            $("#tm-n-notas").text(pend ? pend + " por revisar" : (datos.notas || []).length || "").toggleClass("badge-warning", pend > 0).toggleClass("badge-light", !pend);
+        }
+        function temasDeSemana(sem) {
+            var $s = $("#tm-nota-tema"), previo = $s.val(), temas = datos.temas || [];
+            var de = temas.filter(function (x) { return x.Tet_Semana === sem; }), otros = temas.filter(function (x) { return x.Tet_Semana !== sem; });
+            $s.empty().append($("<option>", { value: "", text: "Sin tema del temario" }));
+            if (de.length) { var $g = $("<optgroup>", { label: "Semana " + sem }); de.forEach(function (x) { $g.append($("<option>", { value: x.Tet_Id, text: x.Tet_Titulo })); }); $s.append($g); }
+            if (otros.length) { var $o = $("<optgroup>", { label: "Otras semanas" }); otros.forEach(function (x) { $o.append($("<option>", { value: x.Tet_Id, text: "Sem. " + x.Tet_Semana + " · " + x.Tet_Titulo })); }); $s.append($o); }
+            if (previo && $s.data("tocado") && $s.find('option[value="' + previo + '"]').length) $s.val(previo);
+            else if (de.length) $s.val(String(de[0].Tet_Id));
+            $("#tm-nota-fechas").text(sem >= 1 && sem <= 30 ? rangoSemana(inicio, sem) : " ");
+        }
+        function detalleNota(x) {
+            var d = "<dt>Objetivos</dt><dd>" + esc(x.Tnc_Objetivos) + "</dd><dt>Qué se hizo en clase</dt><dd>" + esc(x.Tnc_Actividades) + "</dd>";
+            if (x.Tnc_Tareas) d += "<dt>Tareas</dt><dd>" + esc(x.Tnc_Tareas) + "</dd>";
+            if (x.Tnc_Observaciones) d += "<dt>Evaluación y observaciones</dt><dd>" + esc(x.Tnc_Observaciones) + "</dd>";
+            return '<dl class="tm-tema-detalle">' + d + "</dl>";
+        }
+        function pintarNotas() {
+            var lista = (datos.notas || []).filter(function (x) {
+                if ($nfSec.val() && clave(x) !== $nfSec.val()) return false;
+                if ($nfEst.val() && x.Tnc_Estado !== $nfEst.val()) return false;
+                return true;
+            });
+            if (!lista.length) {
+                $notas.html('<div class="alert alert-light-info mb-0">' + ((datos.notas || []).length ? "No hay notas con estos filtros." : "Todavía no hay notas de clase en este temario.") + "</div>");
+                return;
+            }
+            $notas.html(lista.map(function (x) {
+                var g = { Seccion: x.Seccion, Jornada: x.Jornada, Curso: x.Curso };
+                var quien = esc(x.Autor || "—") + (x.Tnc_FechaEnvio ? " · enviada el " + esc(fecha(x.Tnc_FechaEnvio)) : "") + (x.RevisadoPor ? " · revisó " + esc(x.RevisadoPor) : "");
+                var com = "";
+                if (x.Tnc_ComentarioRevision) com = '<p class="tm-nota-comentario' + (x.Tnc_Estado === "aprobada" ? " tm-ok" : "") + '"><strong>' + (x.Tnc_Estado === "devuelta" ? "Devuelta para cambios: " : "Comentario de la revisión: ") + "</strong>" + esc(x.Tnc_ComentarioRevision) + "</p>";
+                var acc = "";
+                if (x.PuedeEditar) acc += '<button type="button" class="btn btn-sm btn-outline-primary mr-1 mb-1" data-nota-editar="' + x.Tnc_Id + '"><i class="bi bi-pencil mr-1" aria-hidden="true"></i>Cambiar</button>' +
+                    '<button type="button" class="btn btn-sm btn-primary mr-1 mb-1" data-nota-accion="enviar" data-nota="' + x.Tnc_Id + '"><i class="bi bi-send mr-1" aria-hidden="true"></i>Enviar a revisión</button>' +
+                    '<button type="button" class="btn btn-sm btn-outline-danger mr-1 mb-1" data-nota-accion="quitar" data-nota="' + x.Tnc_Id + '"><i class="bi bi-trash mr-1" aria-hidden="true"></i>Quitar</button>';
+                if (x.PuedeRevisar) acc += '<button type="button" class="btn btn-sm btn-warning mr-1 mb-1" data-nota-revisar="' + x.Tnc_Id + '"><i class="bi bi-clipboard-check mr-1" aria-hidden="true"></i>Revisar</button>';
+                return '<article class="tm-nota" aria-label="Nota de la semana ' + x.Tnc_Semana + '"><div class="d-flex flex-wrap justify-content-between align-items-start">' +
+                    "<div class=\"mr-2\"><h6>Semana " + x.Tnc_Semana + (x.Tet_Titulo ? " · " + esc(x.Tet_Titulo) : "") + "</h6>" +
+                    '<span class="tm-sub">' + esc(textoGrupo(g)) + " · " + esc(rangoSemana(inicio, x.Tnc_Semana)) + "</span>" +
+                    '<span class="tm-sub">' + quien + "</span></div>" +
+                    '<span class="badge ' + (CLASE_NOTA[x.Tnc_Estado] || "badge-secondary") + '">' + esc(x.EstadoTexto) + "</span></div>" +
+                    com + detalleNota(x) + (acc ? '<div class="mt-2">' + acc + "</div>" : "") + "</article>";
+            }).join(""));
+        }
+        $nfSec.add($nfEst).on("change", pintarNotas);
+
+        var $fNota = $("#tm-form-nota"), $notaError = $("#tm-nota-error");
+        var abrirNota = function (nota) {
+            limpiarErrores($fNota, $notaError); $fNota[0].reset();
+            $("#tm-nota-titulo").text(nota ? "Cambiar nota de clase" : "Escribir nota de la semana");
+            $("#tm-nota-id").val(nota ? nota.Tnc_Id : 0);
+            var $sec = $("#tm-nota-seccion");
+            if (nota) {
+                if (!$sec.find('option[value="' + clave(nota) + '"]').length) $sec.append($("<option>", { value: clave(nota), text: textoGrupo(nota) }));
+                $sec.val(clave(nota)).prop("disabled", true);
+            } else {
+                $sec.prop("disabled", false);
+                if ($nfSec.val() && $sec.find('option[value="' + $nfSec.val() + '"]').length) $sec.val($nfSec.val());
+            }
+            var sem = nota ? nota.Tnc_Semana : (semanaActual() && semanaActual() <= 30 ? semanaActual() : 1);
+            $("#tm-nota-semana").val(sem);
+            $("#tm-nota-tema").val("").data("tocado", !!nota);
+            temasDeSemana(sem);
+            if (nota) {
+                $("#tm-nota-tema").val(nota.Tet_Id ? String(nota.Tet_Id) : "");
+                $("#tm-nota-objetivos").val(nota.Tnc_Objetivos || ""); $("#tm-nota-actividades").val(nota.Tnc_Actividades || "");
+                $("#tm-nota-tareas").val(nota.Tnc_Tareas || ""); $("#tm-nota-observaciones").val(nota.Tnc_Observaciones || "");
+            }
+            $("#tm-modal-nota").modal("show");
+        };
+        var buscarNota = function (id) { return (datos.notas || []).filter(function (x) { return x.Tnc_Id === id; })[0]; };
+        $("#tm-nota-semana").on("input change", function () { var s = num(this.value); if (s) temasDeSemana(s); });
+        $("#tm-nota-tema").on("change", function () { $(this).data("tocado", true); });
+        $("#tm-btn-nota").on("click", function () { abrirNota(null); });
+        $notas.on("click", "[data-nota-editar]", function () { var n = buscarNota(num($(this).data("nota-editar"))); if (n) abrirNota(n); });
+        $fNota.on("submit", function (e) {
+            e.preventDefault(); limpiarErrores($fNota, $notaError);
+            var k = String($("#tm-nota-seccion").val() || "").split("-");
+            if (k.length !== 3 && !num($("#tm-nota-id").val())) { mostrarError($fNota, $notaError, { field: "tm-nota-seccion", message: "Elija la sección." }); return; }
+            ocupado($fNota, true);
+            enviar($t.data("url-nota"), {
+                Tnc_Id: num($("#tm-nota-id").val()) || 0, Tem_Id: temId, Cur_Id: num(k[0]) || 0, Sec_Id: num(k[1]) || 0, Mda_Id: num(k[2]) || 0,
+                Tnc_Semana: num($("#tm-nota-semana").val()) || 0, Tet_Id: num($("#tm-nota-tema").val()),
+                Tnc_Objetivos: $("#tm-nota-objetivos").val(), Tnc_Actividades: $("#tm-nota-actividades").val(),
+                Tnc_Tareas: $("#tm-nota-tareas").val(), Tnc_Observaciones: $("#tm-nota-observaciones").val()
+            }).done(function (r) {
+                ocupado($fNota, false);
+                if (r && r.success) { $("#tm-modal-nota").modal("hide"); cargar(); return; }
+                mostrarError($fNota, $notaError, r);
+            }).fail(function () { fallaRed($fNota, $notaError); });
+        });
+        var accionNota = function (id, accion, comentario, $form, $alerta) {
+            if ($form) ocupado($form, true);
+            return enviar($t.data("url-nota-accion"), { Tnc_Id: id, Accion: accion, Comentario: comentario || null }).done(function (r) {
+                if ($form) ocupado($form, false);
+                if (r && r.success) { if ($form) $form.closest(".modal").modal("hide"); cargar(); return; }
+                if ($form) mostrarError($form, $alerta, r);
+                else $notas.prepend('<div class="alert alert-light-danger" role="alert">' + esc((r && r.message) || "No se pudo completar la acción.") + "</div>");
+            }).fail(function () { if ($form) fallaRed($form, $alerta); });
+        };
+        $notas.on("click", "[data-nota-accion]", function () {
+            var id = num($(this).data("nota")), a = String($(this).data("nota-accion")), n = buscarNota(id);
+            if (!n) return;
+            if (a === "enviar") confirmar("¿Enviar la nota de la semana " + n.Tnc_Semana + " a revisión? Después ya no se puede cambiar, salvo que se la devuelvan.", "Enviar a revisión", function () { accionNota(id, "enviar"); }, "btn-primary");
+            else confirmar("¿Quitar la nota de la semana " + n.Tnc_Semana + "?", "Quitar nota", function () { accionNota(id, "quitar"); });
+        });
+        var $fNr = $("#tm-form-nota-revisar"), $nrError = $("#tm-nr-error"), notaRev = null;
+        $notas.on("click", "[data-nota-revisar]", function () {
+            notaRev = buscarNota(num($(this).data("nota-revisar")));
+            if (!notaRev) return;
+            limpiarErrores($fNr, $nrError); $fNr[0].reset();
+            $("#tm-nr-nota").text("Semana " + notaRev.Tnc_Semana + " · " + textoGrupo(notaRev) + " · " + (notaRev.Autor || ""));
+            $("#tm-modal-nota-revisar").modal("show");
+        });
+        $fNr.on("click", "[data-nr]", function () {
+            if (!notaRev) return;
+            var a = String($(this).data("nr")), c = $("#tm-nr-comentario").val();
+            limpiarErrores($fNr, $nrError);
+            if (a === "devolver" && !String(c || "").trim()) { mostrarError($fNr, $nrError, { field: "tm-nr-comentario", message: "Escriba qué hay que cambiar." }); return; }
+            accionNota(notaRev.Tnc_Id, a, c, $fNr, $nrError);
+        });
+        $fNr.on("submit", function (e) { e.preventDefault(); });
+
+        // ── Historial ──
+        function pintarHistorial() {
+            var h = datos.historial || [], urlT = String($t.data("url-temario"));
+            if (!h.length) { $("#tm-historial").html('<li class="text-muted">Sin movimientos registrados.</li>'); return; }
+            $("#tm-historial").html(h.map(function (x) {
+                var version = x.Tem_Id === temId ? "esta versión" : '<a href="' + esc(urlT + "/" + x.Tem_Id + "?tab=historial") + '">revisión ' + x.Tem_Revision + "</a>";
+                return '<li><span class="tm-h-accion">' + esc(x.AccionTexto) + "</span> · " + (x.Tem_Revision > 1 || x.Tem_Id !== temId ? version + " · " : "") +
+                    '<span class="text-muted">' + esc(x.Usuario || "—") + " · " + esc(fechaHora(x.Teh_Fecha)) + "</span>" + (x.Quitado ? ' <span class="badge badge-light">quitada</span>' : "") +
+                    (x.Teh_Comentario ? '<span class="d-block tm-pre small">' + esc(x.Teh_Comentario) + "</span>" : "") + "</li>";
+            }).join(""));
+        }
         var avisoError = function (r) {
             $semanas.prepend('<div class="alert alert-light-danger" role="alert">' +
                 esc((r && r.message) || "No se pudo completar la acción.") + "</div>");
@@ -715,7 +930,8 @@
         $("#tm-ver-detalle").on("change", function () { $semanas.toggleClass("tm-oculto-detalle", !this.checked); });
         $("#tm-tabs a[data-toggle=tab]").on("shown.bs.tab", function () {
             var q = new URLSearchParams(location.search);
-            if (this.id === "tm-tab-avance") q.set("tab", "avance"); else q.delete("tab");
+            var tabs = { "tm-tab-avance": "avance", "tm-tab-notas": "notas", "tm-tab-historial": "historial" };
+            if (tabs[this.id]) q.set("tab", tabs[this.id]); else q.delete("tab");
             q.delete("aviso"); q.delete("n");
             history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q.toString() : ""));
         });

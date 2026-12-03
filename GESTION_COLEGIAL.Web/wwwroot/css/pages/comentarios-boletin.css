@@ -1,0 +1,57 @@
+/* Comentarios del docente en el boletín — cuaderno (columna y ventana), comentario del guía, banco de
+   comentarios y bloque "Comentarios de los docentes" debajo del boletín. Solo lo que CORK no trae.
+   Colores explícitos en cada capa para el contraste en tema claro, azul y oscuro. */
+
+/* ── Resumen en la tabla del cuaderno / del guía ── */
+.nc-celda { min-width: 220px; }
+.nc-resumen { display: flex; flex-wrap: wrap; align-items: center; min-width: 0; }
+.nc-texto {
+    display: inline-block; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    font-size: 0.8rem; color: #515365; vertical-align: middle;
+}
+html.gc-dark .nc-texto { color: #bfc9d4; }
+
+/* ── Ventana del comentario ── */
+.mc-elegidos { display: flex; flex-wrap: wrap; gap: 0.4rem; min-height: 1.75rem; }
+.mc-chip {
+    display: inline-flex; align-items: center; padding: 0.25rem 0.5rem; border-radius: 6px;
+    background: #f1f2f3; color: #1f2937; font-size: 0.85rem; max-width: 100%;
+}
+.mc-chip .close { font-size: 1.1rem; line-height: 1; color: #1f2937; opacity: 0.6; }
+html.gc-dark .mc-chip { background: #1b2e4b; color: #e0e6ed; }
+html.gc-dark .mc-chip .close { color: #e0e6ed; }
+.mc-banco {
+    max-height: 280px; overflow-y: auto; border: 1px solid #e0e6ed; border-radius: 6px; padding: 0.5rem 0.75rem;
+}
+html.gc-dark .mc-banco { border-color: #3b3f5c; }
+.mc-categoria {
+    font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
+    color: #515365; margin: 0.6rem 0 0.3rem;
+}
+.mc-categoria:first-child { margin-top: 0; }
+html.gc-dark .mc-categoria { color: #bfc9d4; }
+.mc-opcion { margin-bottom: 0.35rem; }
+.mc-opcion .custom-control-label { cursor: pointer; }
+
+/* ── Banco ── */
+.cb-max { width: 90px; }
+.cb-categorias .list-group-item { padding: 0.6rem 0.9rem; }
+#cb-tabla .cb-celda-texto { white-space: normal; }
+
+/* ── Comentarios debajo del boletín ── */
+.bc-periodo + .bc-periodo { margin-top: 1.25rem; }
+.bc-periodo-titulo { font-size: 1rem; font-weight: 600; margin-bottom: 0.75rem; color: #3b3f5c; }
+html.gc-dark .bc-periodo-titulo { color: #e0e6ed; }
+.bc-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 0.75rem; }
+.bc-item {
+    border-left: 3px solid #bfc9d4; border-radius: 4px; padding: 0.6rem 0.85rem;
+    background: #f8f9fc; color: #3b3f5c;
+}
+html.gc-dark .bc-item { background: #1b2e4b; color: #e0e6ed; border-left-color: #515365; }
+.bc-materia { font-weight: 600; margin-bottom: 0.35rem; }
+.bc-codigos { list-style: none; padding: 0; margin: 0 0 0.35rem; font-size: 0.875rem; }
+.bc-codigos li { margin-bottom: 0.2rem; }
+.bc-codigo { margin-right: 0.4rem; }
+.bc-texto { font-size: 0.875rem; font-style: italic; margin: 0 0 0.35rem; overflow-wrap: anywhere; }
+.bc-autor { font-size: 0.75rem; color: #6b6f89; }
+html.gc-dark .bc-autor { color: #888ea8; }

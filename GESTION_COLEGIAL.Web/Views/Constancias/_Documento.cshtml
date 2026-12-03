@@ -130,6 +130,25 @@
                 {
                     <p class="cst-resultado">Resultado del año: <strong>@D.ResultadoAnio</strong></p>
                 }
+                @if (D.Comentarios.Count > 0)
+                {
+                    <section class="cst-comentarios" aria-label="Comentarios de los docentes">
+                        <h3 class="cst-anio-titulo">Comentarios de los docentes</h3>
+                        @foreach (var grupo in D.Comentarios)
+                        {
+                            <p class="cst-comentarios-periodo">@grupo.Key</p>
+                            <ul class="cst-comentarios-lista">
+                                @foreach (var c in grupo.Value)
+                                {
+                                    var frases = (c.Codigos ?? new List<GESTION_COLEGIAL.Business.Models.ComentarioCodigoViewModel>())
+                                        .Select(k => (k.Texto ?? "").Trim().TrimEnd('.')).Where(hay).ToList();
+                                    if (hay(c.Texto)) { frases.Add(c.Texto.Trim().TrimEnd('.')); }
+                                    <li><strong>@(hay(c.Materia) ? c.Materia : "Comentario general"):</strong> @(string.Join(". ", frases)).</li>
+                                }
+                            </ul>
+                        }
+                    </section>
+                }
             }
         }
         else if (D.Tipo == CatalogoDocumentos.Expediente)

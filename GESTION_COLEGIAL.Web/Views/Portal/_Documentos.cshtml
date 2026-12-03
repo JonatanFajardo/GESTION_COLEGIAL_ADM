@@ -1,0 +1,59 @@
+@model GESTION_COLEGIAL.UI.Models.PortalPaginaViewModel
+@* Portal de padres · Documentos: constancias, boletines y expediente que el colegio ya emitió del hijo.
+   La API solo devuelve los de un hijo de la cuenta y los tipos que el colegio deja ver a las familias. *@
+@using GESTION_COLEGIAL.UI.Models
+@{
+    var M = Model;
+    var documentos = ViewData["PortalDocumentos"] as List<GESTION_COLEGIAL.Business.Models.DocumentoEmitidoViewModel>
+                     ?? new List<GESTION_COLEGIAL.Business.Models.DocumentoEmitidoViewModel>();
+    var vigentes = documentos.Where(d => d.Doc_EsUltima).ToList();
+    var anteriores = documentos.Where(d => !d.Doc_EsUltima).ToList();
+}
+<link href="~/css/pages/portal-documentos.css" rel="stylesheet" asp-append-version="true" />
+
+@if (documentos.Count == 0)
+{
+    <div class="alert alert-light-info mb-4" role="status">
+        <i class="bi bi-file-earmark-text mr-1" aria-hidden="true"></i>
+        El colegio todavía no ha emitido documentos de @M.Hijo.Alu_PrimerNombre. Cuando los emita, los verá aquí.
+        Si necesita una constancia, pídala en <a href="@Url.Action("Solicitudes", "Portal", new { alumno = M.Hijo.Alu_Id, tipo = "constancia" })">Solicitudes</a>.
+    </div>
+}
+else
+{
+    <div class="statbox widget box box-shadow mb-4">
+        <div class="widget-header">
+            <div class="row">
+                <div class="col-12">
+                    <h4>Documentos vigentes</h4>
+                </div>
+            </div>
+        </div>
+        <div class="widget-content widget-content-area">
+            @foreach (var d in vigentes)
+            {
+                <partial name="_DocumentoFila" model="d" />
+            }
+        </div>
+    </div>
+
+    @if (anteriores.Count > 0)
+    {
+        <div class="statbox widget box box-shadow mb-4">
+            <div class="widget-header">
+                <div class="row">
+                    <div class="col-12">
+                        <h4>Versiones anteriores</h4>
+                        <p class="text-muted small px-3 pb-2 mb-0">El colegio corrigió estos documentos con una revisión nueva. Se guardan tal como se emitieron.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="widget-content widget-content-area">
+                @foreach (var d in anteriores)
+                {
+                    <partial name="_DocumentoFila" model="d" />
+                }
+            </div>
+        </div>
+    }
+}

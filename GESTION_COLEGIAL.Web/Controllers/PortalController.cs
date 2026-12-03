@@ -1,5 +1,6 @@
 ﻿using GESTION_COLEGIAL.Business.Models;
 using GESTION_COLEGIAL.Business.Services;
+using GESTION_COLEGIAL.UI.Compat;
 using GESTION_COLEGIAL.UI.Filters;
 using GESTION_COLEGIAL.UI.Models;
 
@@ -16,6 +17,8 @@ namespace GESTION_COLEGIAL.UI.Controllers
     {
         private readonly PortalPadresService _service = new PortalPadresService();
         private readonly PreferenciasAvisosService _avisos = new PreferenciasAvisosService();
+        private readonly DocumentosEmitidosService _documentos = new DocumentosEmitidosService();
+        private readonly EncuestasService _encuestas = new EncuestasService();
 
         private int UsuId() => int.TryParse(Session[SesionUsuario.UserId]?.ToString(), out int v) && v > 0 ? v : 0;
 
@@ -47,6 +50,9 @@ namespace GESTION_COLEGIAL.UI.Controllers
             var todos = await _service.AnunciosAsync(UsuId(), true);
             modelo.AvisosOcultos = todos.Count(a => a.Silenciado);
             modelo.Anuncios = todos.Where(a => !a.Silenciado).Take(3).ToList();
+            // Encuestas abiertas que faltan por responder (sin las de un tipo de aviso que la familia silenció)
+            ViewData["EncuestasPendientes"] = (await _encuestas.PortalListaAsync(UsuId(), null, false))
+                .Where(e => e.Abierta && e.Pendientes > 0).ToList();
             return View("Index", modelo);
         }
 
@@ -55,6 +61,8 @@ namespace GESTION_COLEGIAL.UI.Controllers
             var modelo = await Pagina("notas", alumno);
             if (modelo.Hijo != null)
                 modelo.Notas = await _service.NotasAsync(UsuId(), modelo.Hijo.Alu_Id, modelo.Hijo.Anio);
+            if (modelo.Hijo != null)
+                ViewData["PortalComentarios"] = await new ComentariosBoletinService().PortalAsync(UsuId(), modelo.Hijo.Alu_Id, modelo.Hijo.Anio);
             return View("Index", modelo);
         }
 
@@ -112,6 +120,15 @@ namespace GESTION_COLEGIAL.UI.Controllers
             return View("Index", modelo);
         }
 
+        /// <summary>Temario: lo que cada materia del hijo enseña por semana y cuánto avanzó su sección (script 106).</summary>
+        public async Task<IActionResult> Temario(int? alumno)
+        {
+            var modelo = await Pagina("temario", alumno);
+            ViewData["PortalTemario"] = modelo.Hijo == null ? new List<TemarioPortalFilaViewModel>()
+                : await new TemariosService().PortalAsync(UsuId(), modelo.Hijo.Alu_Id);
+            return View("Index", modelo);
+        }
+
         /// <summary>Avance de graduación del hijo (requisitos de su carrera, script 096).</summary>
         public async Task<IActionResult> Graduacion(int? alumno)
         {
@@ -119,6 +136,80 @@ namespace GESTION_COLEGIAL.UI.Controllers
             if (modelo.Hijo != null)
                 ViewData["PortalGraduacion"] = await new RequisitosGraduacionService().PortalAsync(UsuId(), modelo.Hijo.Alu_Id);
             return View("Index", modelo);
+        }
+
+        /// <summary>
+        /// Documentos ya emitidos del hijo (constancia de estudio, boletín, expediente). La API solo los
+        /// entrega si el alumno es hijo de la cuenta y el colegio los deja ver a las familias.
+        /// </summary>
+        public async Task<IActionResult> Documentos(int? alumno)
+        {
+            var modelo = await Pagina("documentos", alumno);
+            ViewData["PortalDocumentos"] = modelo.Hijo == null ? new List<DocumentoEmitidoViewModel>()
+                : await _documentos.PortalListAsync(UsuId(), modelo.Hijo.Alu_Id);
+            return View("Index", modelo);
+        }
+
+        /// <summary>Un documento emitido, en la misma hoja de Constancias, listo para imprimir.</summary>
+        public async Task<IActionResult> Documento(int id)
+        {
+            var doc = await _documentos.PortalFindAsync(UsuId(), id);
+            if (doc == null)
+            {
+                TempData["PortalError"] = "No encontramos ese documento entre los de sus hijos.";
+                return RedirectToAction("Documentos");
+            }
+            var impreso = DocumentoImpreso.DesdeEmitido(doc, RutasApp.MapPath("~/App_Data/instituto-config.json"));
+
+            // Si el colegio emitió una revisión más nueva, se avisa y se enlaza.
+            int? ultimaId = null;
+            if (!doc.Doc_EsUltima)
+            {
+                var lista = await _documentos.PortalListAsync(UsuId(), doc.Alu_Id);
+                ultimaId = lista.FirstOrDefault(d => d.Doc_EsUltima && d.Doc_Tipo == doc.Doc_Tipo
+                    && (d.Ani_Id ?? 0) == (doc.Ani_Id ?? 0) && (d.Pac_Id ?? 0) == (doc.Pac_Id ?? 0))?.Doc_Id;
+            }
+            ViewData["AluId"] = doc.Alu_Id;
+            ViewData["UltimaId"] = ultimaId;
+            ViewBag.Saludo = (await _service.EncargadoAsync(UsuId()))?.Enc_PrimerNombre;
+            return View("Documento", impreso);
+        }
+
+        /// <summary>Encuestas del colegio para esta familia: responder (o cambiar la respuesta mientras esté abierta) y ver resultados si se permite.</summary>
+        public async Task<IActionResult> Encuestas(int? alumno)
+        {
+            var modelo = await Pagina("encuestas", alumno);
+            var lista = new List<PortalEncuestaCompletaViewModel>();
+            if (modelo.Hijo != null)
+            {
+                foreach (var e in await _encuestas.PortalListaAsync(UsuId(), modelo.Hijo.Alu_Id, true))
+                {
+                    var filas = await _encuestas.PortalDetalleAsync(UsuId(), e.Enq_Id, modelo.Hijo.Alu_Id);
+                    lista.Add(EncuestasService.Armar(e, filas, e.Enq_PorHijo ? modelo.Hijo.Alu_Id : 0, e.Enq_PorHijo ? modelo.Hijo.Alu_Nombre : null));
+                }
+            }
+            ViewData["Encuestas"] = lista;
+            return View("Index", modelo);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ResponderEncuesta(int enqId, int? alumno)
+        {
+            var model = new EncuestaResponderViewModel { Usuario = UsuId(), Enq_Id = enqId, Alu_Id = alumno };
+            foreach (var clave in Request.Form.Keys.Where(k => k.StartsWith("q_")))
+            {
+                if (!int.TryParse(clave.Substring(2), out int pregunta)) continue;
+                foreach (var valor in Request.Form[clave])
+                    if (int.TryParse(valor, out int opcion))
+                        model.Respuestas.Add(new EncuestaRespuestaItemViewModel { Pregunta = pregunta, Opcion = opcion });
+            }
+            var r = await _encuestas.PortalResponderAsync(model);
+            if (r.Ok)
+                TempData["PortalAviso"] = "Listo, el colegio recibió su respuesta. Puede cambiarla mientras la encuesta siga abierta.";
+            else
+                TempData["PortalError"] = r.Mensaje ?? "No se pudo guardar su respuesta.";
+            return RedirectToAction("Encuestas", new { alumno });
         }
 
         public async Task<IActionResult> Anuncios(int? alumno, bool todos = false)

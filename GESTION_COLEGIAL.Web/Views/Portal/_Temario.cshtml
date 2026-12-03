@@ -1,0 +1,78 @@
+@model GESTION_COLEGIAL.UI.Models.PortalPaginaViewModel
+@using GESTION_COLEGIAL.Business.Models
+@* Portal de padres · Temario (espejo de Skuul portal/syllabi): los temarios PUBLICADOS del año de las
+   materias que lleva la sección del hijo, tema por tema, con la semana actual destacada y el avance de su
+   sección. La API solo devuelve datos si el alumno es hijo del encargado de la cuenta. *@
+@{
+    var filas = ViewData["PortalTemario"] as List<TemarioPortalFilaViewModel> ?? new List<TemarioPortalFilaViewModel>();
+    var temarios = filas.GroupBy(f => f.Tem_Id).Select(g => g.ToList()).ToList();
+    var es = new System.Globalization.CultureInfo("es-HN");
+}
+<link href="~/css/pages/temarios.css" rel="stylesheet" asp-append-version="true" />
+@if (temarios.Count == 0)
+{
+    <div class="statbox widget box box-shadow mb-4">
+        <div class="widget-content widget-content-area">
+            <p class="text-muted mb-0">Todavía no hay temarios publicados para las materias de este año. Cuando Coordinación los publique, aparecerán aquí.</p>
+        </div>
+    </div>
+}
+@foreach (var temas in temarios)
+{
+    var t = temas[0];
+    bool nombrePropio = !string.IsNullOrWhiteSpace(t.Tem_Nombre) && !t.Tem_Nombre.Contains(t.Semestre ?? "", StringComparison.OrdinalIgnoreCase);
+    int pct = t.Total == 0 ? 0 : (int)Math.Round(t.Dados * 100.0 / t.Total);
+    string estado = t.SemanaActual == null ? "Las clases aún no empiezan"
+        : t.Atrasados > 0 ? t.Atrasados + (t.Atrasados == 1 ? " tema atrasado" : " temas atrasados")
+        : t.Esperados > 0 ? "Al día con el plan" : "Recién empieza";
+    string claseEstado = t.SemanaActual == null ? "badge-secondary" : t.Atrasados > 2 ? "badge-danger" : t.Atrasados > 0 ? "badge-warning" : "badge-success";
+    <section class="statbox widget box box-shadow mb-4" aria-labelledby="pt-tem-@t.Tem_Id">
+        <div class="widget-header">
+            <div class="row"><div class="col-12">
+                <h4 id="pt-tem-@t.Tem_Id">@t.Materia @if (t.EsSemestreActual){<span class="badge outline-badge-primary align-middle ml-1">Semestre actual</span>}</h4>
+            </div></div>
+        </div>
+        <div class="widget-content widget-content-area">
+            <p class="text-muted small mb-2">@(nombrePropio ? t.Tem_Nombre + " · " : "")@t.Semestre @t.Tem_Anio@(string.IsNullOrWhiteSpace(t.Docentes) ? "" : " · " + t.Docentes)</p>
+            <div class="d-flex flex-wrap align-items-center mb-3">
+                <span class="mr-3 mb-1"><strong>@t.Dados de @t.Total</strong> temas dados@(t.Parciales > 0 ? " · " + t.Parciales + " en parte" : "")</span>
+                <span class="badge @claseEstado mb-1 mr-3">@estado</span>
+                <div class="tm-barra pt-barra flex-grow-1 mb-1" role="img" aria-label="@pct por ciento del temario dado"><span style="width:@pct%"></span></div>
+            </div>
+            @if (!string.IsNullOrWhiteSpace(t.Tem_Descripcion))
+            {
+                <p class="tm-pre small mb-3">@t.Tem_Descripcion</p>
+            }
+            <details @(t.EsSemestreActual ? "open" : null)>
+                <summary class="mb-2 font-weight-bold">Temas por semana (@temas.Count)</summary>
+                <ol class="list-unstyled mb-0">
+                    @foreach (var x in temas)
+                    {
+                        bool actual = t.SemanaActual.HasValue && x.Tet_Semana == t.SemanaActual.Value;
+                        bool atrasado = t.SemanaActual.HasValue && x.Tet_Semana < t.SemanaActual.Value && x.Tav_Estado != "dado" && x.Tav_Estado != "omitido";
+                        string avance = x.Tav_Estado switch
+                        {
+                            "dado" => "Dado" + (x.Tav_Fecha.HasValue ? " el " + x.Tav_Fecha.Value.ToString("d MMM", es) : ""),
+                            "parcial" => "Dado en parte",
+                            "omitido" => "No se dará",
+                            _ => atrasado ? "Pendiente (atrasado)" : "Pendiente"
+                        };
+                        string claseAvance = x.Tav_Estado == "dado" ? "text-success" : atrasado ? "text-danger" : x.Tav_Estado == "parcial" ? "text-warning" : "text-muted";
+                        <li class="tm-tema @(actual ? "pt-tema-actual" : "")">
+                            <span class="tm-tema-num" title="Semana @x.Tet_Semana">@x.Tet_Semana</span>
+                            <div class="tm-tema-cuerpo">
+                                <div class="tm-tema-titulo">@x.Tet_Titulo @if (actual){<span class="badge badge-info ml-1">Esta semana</span>}</div>
+                                <span class="tm-sub">Semana @x.Tet_Semana@(t.Inicio.HasValue ? " · desde el " + CatalogoTemario.InicioSemana(t.Inicio.Value, x.Tet_Semana).ToString("d 'de' MMMM", es) : "")</span>
+                                @if (!string.IsNullOrWhiteSpace(x.Tet_Objetivos))
+                                {
+                                    <span class="d-block small tm-pre">@x.Tet_Objetivos</span>
+                                }
+                            </div>
+                            <span class="small font-weight-bold text-nowrap @claseAvance">@avance</span>
+                        </li>
+                    }
+                </ol>
+            </details>
+        </div>
+    </section>
+}

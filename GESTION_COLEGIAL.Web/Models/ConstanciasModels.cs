@@ -176,6 +176,9 @@ namespace GESTION_COLEGIAL.UI.Models
         /// <summary>Decisión del cierre del año (boletín y constancia de estudio).</summary>
         public string ResultadoAnio { get; set; }
 
+        /// <summary>Comentarios de los docentes del boletín, agrupados por parcial ("I Sem · 1er P").</summary>
+        public List<KeyValuePair<string, List<DocumentoContenidoComentario>>> Comentarios { get; set; } = new List<KeyValuePair<string, List<DocumentoContenidoComentario>>>();
+
         private static decimal? Media(IEnumerable<decimal?> valores)
         {
             var v = valores.Where(x => x.HasValue).Select(x => x.Value).ToList();
@@ -206,6 +209,28 @@ namespace GESTION_COLEGIAL.UI.Models
             string sem = SemestreCorto(n.Semestre) ?? (n.Sem_Id.HasValue ? "Sem " + n.Sem_Id.Value : null);
             string par = ParcialCorto(n.Parcial);
             return sem == null ? par : sem + " · " + par;
+        }
+
+        /// <summary>
+        /// La hoja de un documento ya emitido, con membrete, referencia, revisión y fecha. La usan
+        /// Constancias (administración) y el portal de padres, así se ven iguales.
+        /// </summary>
+        public static DocumentoImpreso DesdeEmitido(DocumentoEmitidoViewModel doc, string rutaInstituto)
+        {
+            var impreso = Desde(doc.Doc_Tipo, GESTION_COLEGIAL.Business.Services.DocumentosEmitidosService.LeerContenido(doc.Doc_Contenido));
+            var inst = new GESTION_COLEGIAL.Business.Services.InstitutoConfigService().Load(rutaInstituto);
+            impreso.Institucion = inst.Nombre;
+            impreso.Direccion = inst.Direccion;
+            impreso.Referencia = doc.Doc_Referencia;
+            impreso.Revision = doc.Doc_Revision;
+            impreso.Motivo = doc.Doc_Motivo;
+            impreso.FechaEmision = doc.Doc_FechaEmision;
+            impreso.EmitidoPor = doc.Doc_EmitidoPor;
+            impreso.AnioNombre = doc.Ani_Nombre;
+            if (string.IsNullOrWhiteSpace(impreso.Parcial)) impreso.Parcial = doc.Pac_Descripcion;
+            if (string.IsNullOrWhiteSpace(impreso.Alumno.Nombre)) impreso.Alumno.Nombre = doc.Alu_Nombre;
+            if (string.IsNullOrWhiteSpace(impreso.Alumno.Identidad)) impreso.Alumno.Identidad = doc.Alu_Identidad;
+            return impreso;
         }
 
         /// <summary>Arma el documento a partir del contenido congelado: agrupa y calcula los promedios.</summary>
@@ -260,6 +285,17 @@ namespace GESTION_COLEGIAL.UI.Models
                         }
                     d.PromedioGeneral = Media(d.Filas.Select(f => f.NotaFinal ?? f.Promedio));
                 }
+
+                // Comentarios de los docentes por parcial: el general del docente guía primero.
+                d.Comentarios = (contenido.Comentarios ?? new List<DocumentoContenidoComentario>())
+                    .Where(c => !string.IsNullOrWhiteSpace(c.Texto) || (c.Codigos?.Count ?? 0) > 0)
+                    .GroupBy(c => new { c.Sem_Id, c.Pac_Id })
+                    .OrderBy(g => g.Key.Sem_Id ?? int.MaxValue).ThenBy(g => g.Key.Pac_Id ?? int.MaxValue)
+                    .Select(g => new KeyValuePair<string, List<DocumentoContenidoComentario>>(
+                        Columna(new DocumentoContenidoNota { Semestre = g.First().Semestre, Sem_Id = g.Key.Sem_Id, Parcial = g.First().Parcial }),
+                        g.OrderBy(c => c.Materia == null ? 0 : 1)
+                         .ThenBy(c => c.Materia ?? "", StringComparer.Create(CatalogoDocumentos.Cultura, true)).ToList()))
+                    .ToList();
             }
             else if (tipo == CatalogoDocumentos.Expediente)
             {

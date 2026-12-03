@@ -2,6 +2,9 @@
     ViewBag.Title = "Boletín de Calificaciones";
     Layout = "~/Views/Shared/_Layout.cshtml";
 }
+@section Styles{
+    <link href="~/css/pages/comentarios-boletin.css" rel="stylesheet" asp-append-version="true" />
+}
 <div class="breadcrumb-wrapper-content">
     <nav class="breadcrumb-style-one" aria-label="breadcrumb">
         <ol class="breadcrumb">
@@ -53,11 +56,14 @@
             </div>
         </div>
     </div>
+    <partial name="_BoletinComentarios" />
 </div>
 @section Scripts{
     <script src="~/Content/js/components/boletin-provisional.js" asp-append-version="true"></script>
     <script src="~/Content/js/components/boletin-notas.js" asp-append-version="true"></script>
+    <script src="~/Content/js/components/boletin-comentarios.js" asp-append-version="true"></script>
     <script>
+        BoletinComentarios.init({ url: "@Url.Action("AlumnoAsync", "ComentariosBoletin")" });
         BoletinNotas.init({
             urlGet:           "@Url.Action("GetAsync")",
             urlAlumnos:       "@Url.Action("DropdownsAsync")",

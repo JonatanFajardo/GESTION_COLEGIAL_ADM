@@ -1,0 +1,63 @@
+@* Comentarios de los docentes del hijo (script 102): solo de los parciales publicados en Cierre de
+   parciales, igual que las notas. Por parcial: el comentario general del docente guía y el de cada materia. *@
+@{
+    var comentarios = ViewData["PortalComentarios"] as List<GESTION_COLEGIAL.Business.Models.ComentarioAlumnoViewModel>
+                      ?? new List<GESTION_COLEGIAL.Business.Models.ComentarioAlumnoViewModel>();
+    Func<string, string> Ordinal = t => string.Equals(t?.Trim(), "Primero", StringComparison.OrdinalIgnoreCase) ? "Primer" : t?.Trim();
+    var periodos = comentarios.GroupBy(c => new { c.Sem_Id, c.Pac_Id }).OrderBy(g => g.Key.Sem_Id).ThenBy(g => g.Key.Pac_Id).ToList();
+}
+@if (periodos.Count > 0)
+{
+    <link href="~/css/pages/comentarios-boletin.css" rel="stylesheet" asp-append-version="true" />
+    <div class="statbox widget box box-shadow mb-4">
+        <div class="widget-header">
+            <div class="pt-3 pb-2 px-3">
+                <h4 class="p-0 mb-1"><i class="bi bi-chat-square-text mr-2" aria-hidden="true"></i>Comentarios de los docentes</h4>
+                <p class="text-muted small mb-0">Lo que escribieron el docente guía y los docentes de cada materia en cada parcial publicado.</p>
+            </div>
+        </div>
+        <div class="widget-content widget-content-area">
+            @foreach (var g in periodos)
+            {
+                var primero = g.First();
+                <section class="bc-periodo">
+                    <h5 class="bc-periodo-titulo">@Ordinal(primero.Pac_Descripcion) parcial · @Ordinal(primero.Sem_Descripcion) semestre</h5>
+                    <div class="bc-lista">
+                        @foreach (var c in g.OrderBy(x => x.Mat_Id.HasValue ? 1 : 0).ThenBy(x => x.Mat_Nombre))
+                        {
+                            <div class="bc-item">
+                                <div class="bc-materia">
+                                    @if (c.Mat_Id.HasValue)
+                                    {
+                                        @c.Mat_Nombre
+                                    }
+                                    else
+                                    {
+                                        <i class="bi bi-person-badge mr-1" aria-hidden="true"></i><text>Comentario general del docente guía</text>
+                                    }
+                                </div>
+                                @if (c.ListaCodigos.Count > 0)
+                                {
+                                    <ul class="bc-codigos">
+                                        @foreach (var k in c.ListaCodigos)
+                                        {
+                                            <li>@k.Texto</li>
+                                        }
+                                    </ul>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(c.Cbl_Texto))
+                                {
+                                    <p class="bc-texto">@c.Cbl_Texto</p>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(c.Autor))
+                                {
+                                    <div class="bc-autor">@c.Autor</div>
+                                }
+                            </div>
+                        }
+                    </div>
+                </section>
+            }
+        </div>
+    </div>
+}

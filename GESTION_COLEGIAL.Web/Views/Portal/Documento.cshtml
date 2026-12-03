@@ -1,0 +1,48 @@
+@model GESTION_COLEGIAL.UI.Models.DocumentoImpreso
+@* Portal de padres · un documento emitido: la misma hoja de Constancias, con el botón Imprimir. *@
+@using GESTION_COLEGIAL.UI.Models
+@{
+    Layout = "~/Views/Shared/_LayoutPortal.cshtml";
+    var D = Model;
+    var tipo = D.TipoInfo;
+    int aluId = (int)ViewData["AluId"];
+    int? ultimaId = ViewData["UltimaId"] as int?;
+    ViewBag.Title = tipo.Titulo + " " + D.Referencia + " · Portal de padres";
+}
+<link href="~/css/pages/constancias.css" rel="stylesheet" asp-append-version="true" />
+<link href="~/css/pages/portal-documentos.css" rel="stylesheet" asp-append-version="true" />
+
+<div class="d-flex flex-wrap align-items-center justify-content-between mb-3 widget encabezado-pagina portal-no-imprimir">
+    <div class="mr-3">
+        <h4 class="mb-1">@tipo.Titulo</h4>
+        <p class="text-muted mb-0">@D.Alumno.Nombre · revisión @D.Revision · emitido el @CatalogoDocumentos.Fecha(D.FechaEmision)</p>
+    </div>
+    <div class="mt-2 mt-md-0">
+        <button type="button" class="btn btn-primary" data-imprimir>
+            <i class="bi bi-printer mr-1" aria-hidden="true"></i> Imprimir
+        </button>
+    </div>
+</div>
+
+@if (ultimaId.HasValue)
+{
+    <div class="alert alert-light-warning portal-no-imprimir" role="alert">
+        <i class="bi bi-exclamation-triangle mr-1" aria-hidden="true"></i>
+        El colegio emitió después una revisión más nueva de este documento. Esta página queda tal como se emitió.
+        <a href="@Url.Action("Documento", "Portal", new { id = ultimaId.Value })">Abrir la revisión vigente</a>
+    </div>
+}
+
+<p class="portal-no-imprimir">
+    <a class="portal-volver" href="@Url.Action("Documentos", "Portal", new { alumno = aluId })">
+        <i class="bi bi-arrow-left mr-1" aria-hidden="true"></i> Volver a documentos
+    </a>
+</p>
+
+<div class="portal-hoja">
+    <partial name="~/Views/Constancias/_Documento.cshtml" model="D" />
+</div>
+
+@section Scripts{
+    <script src="~/Content/js/pages/constancias.js" asp-append-version="true"></script>
+}

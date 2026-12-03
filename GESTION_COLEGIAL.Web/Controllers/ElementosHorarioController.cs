@@ -55,6 +55,16 @@ namespace GESTION_COLEGIAL.UI.Controllers
                 ? Json(Error(r?.Mensaje ?? general))
                 : Json(new { success = true, id = r.Id, choques = r.ClasesEnChoque, message = aviso });
 
+        /// <summary>Clases que quedarían encima del elemento, para mostrarlas antes de guardar.</summary>
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> AfectadasAsync([FromBody] HorarioElementoGuardarViewModel model)
+        {
+            if (!PuedeEditar()) return Json(Error("No tiene permiso para editar los elementos del horario."));
+            if (model == null || model.Ani_Id <= 0) return Json(Error("Elija el año lectivo."));
+            return AjaxResult(await _service.AfectadasAsync(model));
+        }
+
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> GuardarAsync([FromBody] HorarioElementoGuardarViewModel model)

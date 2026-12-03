@@ -1,0 +1,165 @@
+@model GESTION_COLEGIAL.Business.Models.AlumnoFichaImprimibleViewModel
+@using GESTION_COLEGIAL.UI.Models
+@{
+    var A = Model.Alumno;
+    var U = Model.Ubicacion;
+    var S = Model.Salud;
+    string nombre = !string.IsNullOrWhiteSpace(A.Alu_Nombre)
+        ? A.Alu_Nombre
+        : string.Join(" ", new[] { A.Per_PrimerNombre, A.Per_SegundoNombre, A.Per_ApellidoPaterno, A.Per_ApellidoMaterno }.Where(x => !string.IsNullOrWhiteSpace(x)));
+    ViewBag.Title = "Ficha del alumno · " + nombre;
+    Func<string, string> v = s => FormatoSalud.Texto(s) ?? "—";
+    string grado = U?.Grado ?? A.Cun_Descripcion;
+    string seccion = U?.Seccion ?? A.Sec_Descripcion;
+    string nivel = U?.Nivel ?? A.Niv_Descripcion;
+    string curso = U?.Curso ?? A.Cur_Descripcion;
+    string modalidad = U?.Modalidad ?? A.Mda_Descripcion;
+    string foto = string.IsNullOrWhiteSpace(A.Per_Imagen) ? null : A.Per_Imagen.Replace("~/", "/");
+    string iniciales = string.Concat(new[] { A.Per_PrimerNombre, A.Per_ApellidoPaterno }.Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => char.ToUpper(x.Trim()[0])));
+    var conTelefono = Model.Encargados.Where(c => !string.IsNullOrWhiteSpace(c.Telefono)).ToList();
+}
+
+@section Styles{
+    <link href="~/css/pages/fichas-salud-imprimir.css" rel="stylesheet" asp-append-version="true" />
+    <link href="~/css/pages/alumno-imprimir.css" rel="stylesheet" asp-append-version="true" />
+}
+
+<div class="breadcrumb-wrapper-content fsa-no-imprimir">
+    <nav class="breadcrumb-style-one" aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="/">Inicio</a></li>
+            <li class="breadcrumb-item"><a href="@Url.Action("Index")">Alumnos</a></li>
+            <li class="breadcrumb-item"><a href="@Url.Action("Detalle", new { id = A.Alu_Id })">@nombre</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Imprimir ficha</li>
+        </ol>
+    </nav>
+</div>
+
+<div class="d-flex flex-wrap align-items-center justify-content-between layout-top-spacing mb-4 widget encabezado-pagina fsa-no-imprimir">
+    <div class="mr-3">
+        <h4 class="mb-1">Imprimir ficha del alumno</h4>
+        <p class="text-muted mb-0">Hoja tamaño carta con los datos del alumno, sus encargados y su ubicación en el año lectivo.</p>
+    </div>
+    <div class="mt-2 mt-md-0">
+        <button type="button" class="btn btn-primary mb-1" data-imprimir>
+            <i class="bi bi-printer mr-1" aria-hidden="true"></i> Imprimir
+        </button>
+        <a class="btn btn-outline-secondary mb-1" href="@Url.Action("Detalle", new { id = A.Alu_Id })">
+            <i class="bi bi-arrow-left mr-1" aria-hidden="true"></i> Volver a la ficha
+        </a>
+    </div>
+</div>
+
+<div class="fsa-papel">
+    <article class="fsa-hoja">
+        <header class="fsa-hoja-membrete">
+            <div>
+                <div class="fsa-hoja-institucion">@(string.IsNullOrWhiteSpace(Model.Institucion) ? "Ficha del alumno" : Model.Institucion)</div>
+                @if (!string.IsNullOrWhiteSpace(Model.DireccionInstitucion)) { <div class="fsa-hoja-pequeno">@Model.DireccionInstitucion</div> }
+            </div>
+            <div class="fsa-hoja-titulo">FICHA DEL ALUMNO<span>@(U?.Anio != null ? "Año lectivo " + U.Anio : "Uso del colegio")</span></div>
+        </header>
+
+        <section class="fsa-hoja-alumno ai-alumno">
+            @if (foto != null)
+            {
+                <img class="ai-foto" src="@foto" alt="Foto de @nombre" />
+            }
+            else
+            {
+                <div class="ai-foto ai-foto-iniciales" aria-hidden="true">@iniciales</div>
+            }
+            <div>
+                <div class="fsa-hoja-nombre">@nombre</div>
+                <div class="fsa-hoja-pequeno">
+                    Código #@A.Alu_Id.ToString().PadLeft(4, '0')
+                    @if (!string.IsNullOrWhiteSpace(A.Per_Identidad)) { <span> · Identidad @A.Per_Identidad</span> }
+                    @if (!string.IsNullOrWhiteSpace(A.Est_Descripcion)) { <span> · @A.Est_Descripcion</span> }
+                </div>
+            </div>
+        </section>
+
+        <div class="fsa-hoja-dos">
+            <section>
+                <h2>Datos personales</h2>
+                <dl>
+                    <dt>Fecha de nacimiento</dt><dd>@(A.Per_FechaNacimiento.Year > 1900 ? FormatoSalud.Dia(A.Per_FechaNacimiento) : "—")</dd>
+                    <dt>Sexo</dt><dd>@(A.Per_Sexo == "M" ? "Masculino" : A.Per_Sexo == "F" ? "Femenino" : "—")</dd>
+                    <dt>Teléfono</dt><dd>@(FormatoSalud.Telefono(A.Per_Telefono) ?? "—")</dd>
+                    <dt>Correo</dt><dd>@v(A.Per_CorreoElectronico)</dd>
+                    <dt>Dirección</dt><dd>@v(A.Per_Direccion)</dd>
+                </dl>
+            </section>
+            <section>
+                <h2>Ubicación en el año lectivo</h2>
+                <dl>
+                    <dt>Nivel educativo</dt><dd>@v(nivel)</dd>
+                    <dt>Grado y sección</dt><dd>@(string.IsNullOrWhiteSpace(grado) ? "—" : grado + (string.IsNullOrWhiteSpace(seccion) ? "" : " · Sección " + seccion))</dd>
+                    <dt>Curso</dt><dd>@v(curso)</dd>
+                    <dt>Modalidad</dt><dd>@v(modalidad)</dd>
+                    <dt>Matrícula del año</dt><dd>@(U == null ? "—" : U.Matriculado ? "Matriculado en " + U.Anio : "Sin matrícula en " + U.Anio)</dd>
+                </dl>
+            </section>
+        </div>
+
+        <section>
+            <h2>Encargados</h2>
+            @if (Model.Encargados.Count == 0)
+            {
+                <p class="fsa-hoja-aviso">Este alumno no tiene encargados registrados.</p>
+            }
+            else
+            {
+                <ul class="fsa-hoja-contactos">
+                    @foreach (var c in Model.Encargados)
+                    {
+                        <li>
+                            <strong>@c.Nombre</strong>
+                            <span class="fsa-hoja-pequeno">@(string.IsNullOrWhiteSpace(c.Parentesco) ? "" : " · " + c.Parentesco)</span>
+                            · @(FormatoSalud.Telefono(c.Telefono) ?? "sin teléfono")
+                            @if (!string.IsNullOrWhiteSpace(c.Correo)) { <span class="fsa-hoja-pequeno"> · @c.Correo</span> }
+                        </li>
+                    }
+                </ul>
+            }
+        </section>
+
+        @if (Model.PuedeVerSalud)
+        {
+            <section>
+                <h2>Salud básica</h2>
+                @if (S == null || !S.TieneFicha)
+                {
+                    <p class="fsa-hoja-aviso">Este alumno todavía no tiene ficha de salud.</p>
+                }
+                else
+                {
+                    if (S.Fsa_TieneAlerta && !string.IsNullOrWhiteSpace(S.Fsa_Alerta))
+                    {
+                        <div class="fsa-hoja-alerta"><strong>ALERTA CRÍTICA:</strong> @S.Fsa_Alerta</div>
+                    }
+                    <div class="fsa-hoja-dos">
+                        <dl>
+                            <dt>Tipo de sangre</dt><dd class="fsa-hoja-fuerte">@(string.IsNullOrWhiteSpace(S.Fsa_TipoSangre) ? "Desconocido" : S.Fsa_TipoSangre)</dd>
+                            <dt>Alergias</dt><dd>@v(S.Fsa_Alergias)</dd>
+                            <dt>Condiciones médicas</dt><dd>@v(S.Fsa_Condiciones)</dd>
+                        </dl>
+                        <dl>
+                            <dt>Medicamentos</dt><dd>@v(S.Fsa_Medicamentos)</dd>
+                            <dt>Contacto de emergencia</dt>
+                            <dd>@(FormatoSalud.Texto(S.Fsa_ContactoEmergenciaNombre) == null ? "—" : S.Fsa_ContactoEmergenciaNombre.Trim() + (FormatoSalud.Telefono(S.Fsa_ContactoEmergenciaTelefono) == null ? "" : " · " + FormatoSalud.Telefono(S.Fsa_ContactoEmergenciaTelefono)))</dd>
+                        </dl>
+                    </div>
+                }
+            </section>
+        }
+
+        <footer class="fsa-hoja-pie">
+            Impreso el @FormatoSalud.DiaHora(Model.Impreso) · Verifique con secretaría si la información cambió.
+        </footer>
+    </article>
+</div>
+
+@section Scripts{
+    <script src="~/Content/js/pages/alumno-imprimir.js" asp-append-version="true"></script>
+}

@@ -160,6 +160,8 @@ namespace GESTION_COLEGIAL.Business.Models
         public bool Forzar { get; set; }
         public bool PasarActivo { get; set; }
         public int? Usuario { get; set; }
+        /// <summary>Empleado (docente) de la sesión; la API lo vuelve a fijar con el usuario firmado.</summary>
+        public int? Emp_Id { get; set; }
         public bool PuedeCerrar { get; set; }
         public bool PuedeReabrir { get; set; }
     }
@@ -206,5 +208,27 @@ namespace GESTION_COLEGIAL.Business.Models
         public int? Quitados { get; set; }
         public int? AnioDestino { get; set; }
         public int? Deshechos { get; set; }
+    }
+
+    /// <summary>Materia en recuperación de las clases del docente (API RecuperacionesDocente/ListAsync).</summary>
+    public class RecuperacionDocenteViewModel
+    {
+        public int Rea_Id { get; set; }
+        public int Ani_Id { get; set; }
+        public int Anio { get; set; }
+        public string Alumno { get; set; }
+        public string Identidad { get; set; }
+        public string Materia { get; set; }
+        public string Grado { get; set; }
+        public string Seccion { get; set; }
+        public decimal? Promedio { get; set; }
+        public decimal? NotaRecuperacion { get; set; }
+        public decimal? NotaFinal { get; set; }
+        public string Resultado { get; set; }
+        public bool? AproboRecuperacion { get; set; }
+        public decimal? NotaMinima { get; set; }
+        public bool Editable { get; set; }
+        public bool Confirmada { get; set; }
+        public DateTime? FechaRecuperacion { get; set; }
     }
 }

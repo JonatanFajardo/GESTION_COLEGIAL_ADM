@@ -1,0 +1,49 @@
+/* Portal de padres · Documentos */
+.portal-documento + .portal-documento {
+    border-top: 1px solid #e0e6ed;
+    margin-top: 14px;
+    padding-top: 14px;
+}
+
+.portal-documento--vieja h6,
+.portal-documento--vieja p {
+    color: #6c757d;
+}
+
+.portal-documento .btn {
+    min-height: 38px;
+}
+
+/* El documento dentro del portal: la hoja carta se desplaza de lado en pantallas angostas. */
+.portal-hoja {
+    overflow-x: auto;
+    margin-bottom: 1.5rem;
+}
+
+@media print {
+    html body .portal-barra,
+    html body .portal-secciones,
+    html body .portal-no-imprimir {
+        display: none !important;
+    }
+
+    html body .portal-contenido {
+        margin: 0 !important;
+        padding: 0 !important;
+        max-width: none !important;
+        width: auto !important;
+    }
+
+    .portal-hoja {
+        margin: 0 !important;
+        overflow: visible !important;
+    }
+}
+
+.portal-volver,
+.portal-volver:hover {
+    background: transparent;
+    padding: 0;
+    text-decoration: none;
+    font-weight: 600;
+}

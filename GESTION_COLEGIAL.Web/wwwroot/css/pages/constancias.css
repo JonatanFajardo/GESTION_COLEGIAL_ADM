@@ -160,6 +160,12 @@
 .cst-resultado { font-family: Arial, sans-serif; font-size: 10.5pt; margin: 0 0 0.9rem; color: #111827; }
 .cst-promedio-general + .cst-leyenda { margin-top: 0.5rem; }
 
+/* Comentarios de los docentes en el boletín (script 102). */
+.cst-comentarios { margin: 0.2rem 0 0.6rem; }
+.cst-comentarios-periodo { font-family: Arial, sans-serif; font-size: 9.5pt; font-weight: 700; margin: 0.35rem 0 0.15rem; color: #374151; }
+.cst-comentarios-lista { margin: 0 0 0.3rem; padding-left: 1.1rem; font-family: Arial, sans-serif; font-size: 9.5pt; color: #111827; }
+.cst-comentarios-lista li { margin-bottom: 0.15rem; overflow-wrap: anywhere; }
+
 .cst-lugar { margin: 1.2rem 0 0; font-size: 11pt; color: #111827; }
 
 .cst-firmas {

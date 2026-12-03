@@ -149,6 +149,16 @@
                     <input type="checkbox" class="custom-control-input" id="elh-activo" checked />
                     <label class="custom-control-label" for="elh-activo">Activo (se muestra en el horario)</label>
                 </div>
+                <div class="alert alert-light-warning mt-3 mb-0" id="elh-clases" role="alert" hidden>
+                    <p class="mb-2"><i class="bi bi-exclamation-triangle mr-1" aria-hidden="true"></i><strong id="elh-clases-titulo"></strong> Si guarda igual, esas clases seguirán en el horario pero chocarán con este elemento.</p>
+                    <div class="elh-clases-lista">
+                        <table class="table table-sm mb-0">
+                            <thead><tr><th>Día y hora</th><th>Grado y sección</th><th>Materia</th><th>Docente</th></tr></thead>
+                            <tbody id="elh-clases-cuerpo"></tbody>
+                        </table>
+                    </div>
+                    <p class="small mb-0 mt-2" id="elh-clases-mas" hidden></p>
+                </div>
                 <p class="text-danger small mt-3 mb-0" id="elh-error" role="alert" hidden></p>
             </div>
             <div class="modal-footer">

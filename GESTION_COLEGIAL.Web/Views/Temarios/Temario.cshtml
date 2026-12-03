@@ -4,7 +4,16 @@
     var M = Model;
     var T = M.Temario;
     ViewBag.Title = "Temario · " + T.Materia + " · " + T.Grado;
-    bool avance = M.Tab == "avance";
+    string tab = M.Tab;
+    bool avance = tab == "avance";
+    bool publicado = T.EsPublicado;
+    // Flujo de revisión (espejo de la Policy de Skuul)
+    bool puedeEnviar = T.PuedeEditar && T.EsBorrador && !T.PuedeSupervisar;
+    bool puedePublicar = T.PuedeSupervisar && (T.EsBorrador || T.EnRevision);
+    bool puedeRetirar = T.PuedeEditar && T.EnRevision;
+    bool puedeDevolver = T.PuedeSupervisar && T.EnRevision;
+    bool puedeRevisar = T.PuedeEditar && publicado && !T.RevisionAbiertaId.HasValue;
+    string claseEstado = CatalogoTemario.ClaseEstado(T.Tem_Estado, T.EsDevuelto);
     var es = new System.Globalization.CultureInfo("es-HN");
     string semanaTexto = T.SemanaActual.HasValue ? "Semana " + T.SemanaActual + " de clases" : "Las clases aún no empiezan";
     var copiaModal = new GESTION_COLEGIAL.UI.Models.TemarioCopiarModalViewModel
@@ -31,7 +40,7 @@
 
 <div class="d-flex flex-wrap align-items-center justify-content-between layout-top-spacing mb-4 widget encabezado-pagina">
     <div class="mr-3">
-        <h4 class="mb-1">@T.Materia · @T.Ubicacion</h4>
+        <h4 class="mb-1">@T.Materia · @T.Ubicacion <span class="badge @claseEstado align-middle ml-1">@T.EstadoTexto</span>@if (T.Tem_Revision > 1){<span class="badge outline-badge-primary align-middle ml-1">Revisión @T.Tem_Revision</span>}</h4>
         <p class="text-muted mb-0">@T.Periodo · @semanaTexto</p>
     </div>
     <div class="d-flex flex-wrap mt-2 mt-md-0">
@@ -42,7 +51,7 @@
         {
             <button type="button" class="btn btn-outline-primary mb-1 mr-2" id="tm-btn-copiar"><i class="bi bi-files mr-1" aria-hidden="true"></i> Copiar</button>
         }
-        @if (T.PuedeEditar)
+        @if (T.SeEdita)
         {
             <button type="button" class="btn btn-outline-primary mb-1 mr-2" id="tm-btn-editar"><i class="bi bi-pencil mr-1" aria-hidden="true"></i> Editar datos</button>
             <button type="button" class="btn btn-outline-danger mb-1" id="tm-btn-eliminar"><i class="bi bi-trash mr-1" aria-hidden="true"></i> Quitar</button>
@@ -80,16 +89,104 @@
     </div>
 </section>
 
+@* ── Estado del temario: borrador → en revisión → publicado (Skuul SyllabusWorkflowControl) ── *@
+<section class="statbox widget box box-shadow mb-4" aria-labelledby="tm-flujo-titulo" id="tm-flujo" data-url="@Url.Action("FlujoAsync")">
+    <div class="widget-header">
+        <div class="row"><div class="col-12"><h4 id="tm-flujo-titulo">Estado del temario</h4></div></div>
+    </div>
+    <div class="widget-content widget-content-area">
+        @if (T.EsReemplazado)
+        {
+            <div class="alert alert-light-warning mb-3" role="status">
+                <i class="bi bi-archive mr-1" aria-hidden="true"></i> Esta versión fue reemplazada por una revisión nueva y queda solo de consulta.
+                @if (T.VigenteId.HasValue)
+                {
+                    <a class="font-weight-bold" href="@Url.Action("Temario", new { id = T.VigenteId })">Abrir el temario vigente</a>
+                }
+            </div>
+        }
+        @if (T.EsDevuelto)
+        {
+            <div class="alert alert-light-danger mb-3" role="status">
+                <strong><i class="bi bi-arrow-return-left mr-1" aria-hidden="true"></i> Devuelto con cambios:</strong>
+                <span class="tm-pre">@T.Tem_NotaRevision</span>
+                <span class="d-block small mt-1">Haga los cambios y vuelva a enviarlo a revisión.</span>
+            </div>
+        }
+        <ol class="tm-pasos mb-3" aria-label="Pasos del temario">
+            <li class="@(T.EsBorrador ? "tm-paso-actual" : "tm-paso-hecho")"><span>1</span> Borrador</li>
+            <li class="@(T.EnRevision ? "tm-paso-actual" : (publicado || T.EsReemplazado ? "tm-paso-hecho" : ""))"><span>2</span> En revisión</li>
+            <li class="@(publicado ? "tm-paso-actual" : (T.EsReemplazado ? "tm-paso-hecho" : ""))"><span>3</span> Publicado</li>
+        </ol>
+        <p class="mb-2">
+            @if (T.EsBorrador)
+            {
+                <span>Solo lo ven quienes arman temarios. @(T.PuedeSupervisar ? "Cuando esté listo, publíquelo." : "Cuando esté listo, envíelo a revisión: Coordinación lo publica o se lo devuelve con comentarios.")</span>
+            }
+            else if (T.EnRevision)
+            {
+                <span>Enviado a revisión por <strong>@(T.EnviadoPor ?? "—")</strong>@(T.Tem_FechaEnvio.HasValue ? " el " + T.Tem_FechaEnvio.Value.ToString("d 'de' MMMM, h:mm tt", es) : "").
+                    @(T.PuedeSupervisar ? "Revíselo y publíquelo, o devuélvalo con lo que hay que cambiar." : "Mientras espera no se puede cambiar; si necesita hacerlo, retírelo de revisión.")</span>
+            }
+            else if (publicado)
+            {
+                <span>Publicado@(T.PublicadoPor != null ? " por " : "")<strong>@T.PublicadoPor</strong>@(T.Tem_FechaPublica.HasValue ? " el " + T.Tem_FechaPublica.Value.ToString("d 'de' MMMM yyyy", es) : "").
+                    Cuenta para el avance, el plan de clases y el portal de padres. Para cambiarlo, abra una revisión: este sigue vigente hasta que la revisión se publique.</span>
+            }
+        </p>
+        @if (T.Tem_RevisionDe.HasValue)
+        {
+            <p class="small text-muted mb-2">
+                Revisión @T.Tem_Revision de <a href="@Url.Action("Temario", new { id = T.Tem_RevisionDe })">la versión anterior</a>.
+                @if (!string.IsNullOrWhiteSpace(T.Tem_NotaCambio)) { <span>Qué cambia: <span class="tm-pre">@T.Tem_NotaCambio</span></span> }
+            </p>
+        }
+        @if (T.RevisionAbiertaId.HasValue)
+        {
+            <div class="alert alert-light-info mb-2" role="status">
+                <i class="bi bi-pencil-square mr-1" aria-hidden="true"></i> Hay una revisión @T.RevisionAbierta en curso.
+                <a class="font-weight-bold" href="@Url.Action("Temario", new { id = T.RevisionAbiertaId })">Abrir la revisión</a>
+            </div>
+        }
+        @if (puedeEnviar || puedePublicar || puedeRetirar || puedeDevolver || puedeRevisar)
+        {
+            <div class="d-flex flex-wrap">
+                @if (puedeEnviar)
+                {
+                    <button type="button" class="btn btn-primary mb-1 mr-2" data-flujo="enviar"><i class="bi bi-send mr-1" aria-hidden="true"></i> Enviar a revisión</button>
+                }
+                @if (puedePublicar)
+                {
+                    <button type="button" class="btn btn-success mb-1 mr-2" data-flujo="publicar"><i class="bi bi-check2-circle mr-1" aria-hidden="true"></i> @(T.EnRevision ? "Aprobar y publicar" : "Publicar")</button>
+                }
+                @if (puedeDevolver)
+                {
+                    <button type="button" class="btn btn-outline-danger mb-1 mr-2" id="tm-btn-devolver"><i class="bi bi-arrow-return-left mr-1" aria-hidden="true"></i> Devolver con comentarios</button>
+                }
+                @if (puedeRetirar)
+                {
+                    <button type="button" class="btn btn-outline-primary mb-1 mr-2" data-flujo="retirar"><i class="bi bi-arrow-counterclockwise mr-1" aria-hidden="true"></i> Retirar para editar</button>
+                }
+                @if (puedeRevisar)
+                {
+                    <button type="button" class="btn btn-outline-primary mb-1 mr-2" id="tm-btn-revisar"><i class="bi bi-pencil-square mr-1" aria-hidden="true"></i> Abrir una revisión</button>
+                }
+            </div>
+        }
+    </div>
+</section>
+
 <div id="tm-temario" data-id="@T.Tem_Id" data-url-datos="@Url.Action("DatosAsync", new { id = T.Tem_Id })"
      data-url-tema="@Url.Action("GuardarTemaAsync")" data-url-mover="@Url.Action("MoverTemaAsync")" data-url-quitar-tema="@Url.Action("QuitarTemaAsync")"
      data-url-marcar="@Url.Action("MarcarAvanceAsync")" data-url-quitar-marca="@Url.Action("QuitarAvanceAsync")"
      data-url-editar="@Url.Action("EditarAsync")" data-url-eliminar="@Url.Action("EliminarAsync")" data-url-lista="@Url.Action("ListAsync")"
      data-inicio="@T.Tem_FechaInicio.ToString("yyyy-MM-dd")" data-hoy="@M.Hoy" data-mat="@T.Mat_Id"
-     data-edita="@(T.PuedeEditar ? "1" : "0")" data-supervisa="@(T.PuedeSupervisar ? "1" : "0")">
+     data-edita="@(T.SeEdita ? "1" : "0")" data-supervisa="@(T.PuedeSupervisar ? "1" : "0")" data-publicado="@(publicado ? "1" : "0")"
+     data-url-nota="@Url.Action("GuardarNotaAsync")" data-url-nota-accion="@Url.Action("NotaAccionAsync")" data-url-temario="@Url.Action("Temario")">
 
     <ul class="nav nav-tabs mb-3" id="tm-tabs" role="tablist">
         <li class="nav-item">
-            <a class="nav-link @(avance ? "" : "active")" id="tm-tab-temas" data-toggle="tab" href="#tm-panel-temas" role="tab" aria-controls="tm-panel-temas" aria-selected="@(avance ? "false" : "true")">
+            <a class="nav-link @(tab == "temas" ? "active" : "")" id="tm-tab-temas" data-toggle="tab" href="#tm-panel-temas" role="tab" aria-controls="tm-panel-temas" aria-selected="@(tab == "temas" ? "true" : "false")">
                 <i class="bi bi-list-ol mr-1" aria-hidden="true"></i> Temas por semana <span class="badge badge-light ml-1" id="tm-n-temas">@T.Temas</span>
             </a>
         </li>
@@ -98,14 +195,24 @@
                 <i class="bi bi-check2-square mr-1" aria-hidden="true"></i> Avance por sección <span class="badge badge-light ml-1" id="tm-n-secciones">@T.Secciones</span>
             </a>
         </li>
+        <li class="nav-item">
+            <a class="nav-link @(tab == "notas" ? "active" : "")" id="tm-tab-notas" data-toggle="tab" href="#tm-panel-notas" role="tab" aria-controls="tm-panel-notas" aria-selected="@(tab == "notas" ? "true" : "false")">
+                <i class="bi bi-journal-check mr-1" aria-hidden="true"></i> Notas de clase <span class="badge @(T.NotasPendientes > 0 && T.PuedeSupervisar ? "badge-warning" : "badge-light") ml-1" id="tm-n-notas">@(T.NotasPendientes > 0 && T.PuedeSupervisar ? T.NotasPendientes + " por revisar" : "")</span>
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link @(tab == "historial" ? "active" : "")" id="tm-tab-historial" data-toggle="tab" href="#tm-panel-historial" role="tab" aria-controls="tm-panel-historial" aria-selected="@(tab == "historial" ? "true" : "false")">
+                <i class="bi bi-clock-history mr-1" aria-hidden="true"></i> Historial
+            </a>
+        </li>
     </ul>
 
     <div class="tab-content">
         @* ── Temas por semana ── *@
-        <div class="tab-pane fade @(avance ? "" : "show active")" id="tm-panel-temas" role="tabpanel" aria-labelledby="tm-tab-temas">
+        <div class="tab-pane fade @(tab == "temas" ? "show active" : "")" id="tm-panel-temas" role="tabpanel" aria-labelledby="tm-tab-temas">
             <div class="d-flex flex-wrap align-items-center justify-content-between mb-3">
                 <div class="d-flex flex-wrap">
-                    @if (T.PuedeEditar)
+                    @if (T.SeEdita)
                     {
                         <button type="button" class="btn btn-primary mb-1 mr-2" id="tm-btn-tema"><i class="bi bi-plus-lg mr-1" aria-hidden="true"></i> Agregar tema</button>
                         <button type="button" class="btn btn-outline-primary mb-1 mr-2" id="tm-btn-traer"><i class="bi bi-box-arrow-in-down mr-1" aria-hidden="true"></i> Traer temas de otro temario</button>
@@ -121,6 +228,10 @@
 
         @* ── Avance por sección ── *@
         <div class="tab-pane fade @(avance ? "show active" : "")" id="tm-panel-avance" role="tabpanel" aria-labelledby="tm-tab-avance">
+            @if (!publicado)
+            {
+                <div class="alert alert-light-info" role="status"><i class="bi bi-info-circle mr-1" aria-hidden="true"></i> El avance se marca cuando el temario está publicado. @(T.Tem_RevisionDe.HasValue ? "El avance de las secciones sigue en la versión vigente y pasa a esta revisión cuando se publique." : "")</div>
+            }
             <div class="row" id="tm-grupos"></div>
             <section class="statbox widget box box-shadow mb-4" aria-labelledby="tm-matriz-titulo">
                 <div class="widget-header">
@@ -136,6 +247,45 @@
                     </div>
                     <p class="text-muted small" id="tm-matriz-ayuda"></p>
                     <div class="table-responsive" id="tm-matriz"></div>
+                </div>
+            </section>
+        </div>
+
+        @* ── Notas de clase semanales (Skuul lesson notes) ── *@
+        <div class="tab-pane fade @(tab == "notas" ? "show active" : "")" id="tm-panel-notas" role="tabpanel" aria-labelledby="tm-tab-notas">
+            @if (!publicado)
+            {
+                <div class="alert alert-light-info" role="status"><i class="bi bi-info-circle mr-1" aria-hidden="true"></i> Las notas de clase se escriben sobre el temario publicado.@(T.Tem_RevisionDe.HasValue ? " Las de la versión vigente pasan a esta revisión cuando se publique." : "")</div>
+            }
+            <div class="d-flex flex-wrap align-items-end justify-content-between mb-3">
+                <div class="form-row flex-grow-1 mr-2">
+                    <div class="col-sm-6 col-lg-4 form-group mb-2">
+                        <label for="tm-nf-seccion">Sección</label>
+                        <select id="tm-nf-seccion" class="custom-select"><option value="">Todas</option></select>
+                    </div>
+                    <div class="col-sm-6 col-lg-3 form-group mb-2">
+                        <label for="tm-nf-estado">Estado</label>
+                        <select id="tm-nf-estado" class="custom-select">
+                            <option value="">Todas las notas</option>
+                            <option value="borrador">Borrador</option>
+                            <option value="enviada">Por revisar</option>
+                            <option value="devuelta">Devuelta</option>
+                            <option value="aprobada">Revisada</option>
+                        </select>
+                    </div>
+                </div>
+                <button type="button" class="btn btn-primary mb-2" id="tm-btn-nota" hidden><i class="bi bi-plus-lg mr-1" aria-hidden="true"></i> Escribir nota de la semana</button>
+            </div>
+            <p class="text-muted small" id="tm-notas-ayuda">Una nota por semana y sección: objetivos, qué se hizo en clase, tareas y observaciones. Coordinación la revisa después de que usted la envía.</p>
+            <div id="tm-notas"><p class="text-muted">Cargando notas…</p></div>
+        </div>
+
+        @* ── Historial de la línea del temario ── *@
+        <div class="tab-pane fade @(tab == "historial" ? "show active" : "")" id="tm-panel-historial" role="tabpanel" aria-labelledby="tm-tab-historial">
+            <section class="statbox widget box box-shadow mb-4" aria-label="Historial del temario">
+                <div class="widget-content widget-content-area">
+                    <p class="text-muted small">Cada envío, devolución, publicación y revisión de este temario (todas sus versiones), lo más reciente primero.</p>
+                    <ul class="tm-historial list-unstyled mb-0" id="tm-historial"><li class="text-muted">Cargando…</li></ul>
                 </div>
             </section>
         </div>
@@ -192,7 +342,7 @@
     </div>
 </div>
 
-@if (T.PuedeEditar)
+@if (T.SeEdita)
 {
     @* ── Agregar / editar tema ── *@
     <div class="modal fade" id="tm-modal-tema" tabindex="-1" role="dialog" aria-labelledby="tm-tema-titulo-modal" aria-hidden="true" data-backdrop="static">
@@ -301,6 +451,146 @@
         </div>
     </div>
 }
+
+@if (puedeDevolver)
+{
+    @* ── Devolver el temario con comentarios ── *@
+    <div class="modal fade" id="tm-modal-devolver" tabindex="-1" role="dialog" aria-labelledby="tm-devolver-titulo" aria-hidden="true" data-backdrop="static">
+        <div class="modal-dialog" role="document">
+            <form class="modal-content" id="tm-form-devolver" novalidate>
+                <div class="modal-header">
+                    <h5 class="modal-title" id="tm-devolver-titulo">Devolver con comentarios</h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button>
+                </div>
+                <div class="modal-body">
+                    <p class="text-muted small">El temario vuelve a borrador y su autor ve este comentario para hacer los cambios.</p>
+                    <div class="alert alert-light-danger" id="tm-devolver-error" role="alert" hidden></div>
+                    <div class="form-group mb-0">
+                        <label for="tm-devolver-comentario">Qué hay que cambiar *</label>
+                        <textarea id="tm-devolver-comentario" class="form-control" rows="4" maxlength="2000" placeholder="Ej.: faltan los temas de las semanas 9 a 12; los objetivos de la semana 3 no son medibles."></textarea>
+                        <p class="invalid-feedback d-block mb-0" data-error="tm-devolver-comentario"></p>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn" data-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-danger"><i class="bi bi-arrow-return-left mr-1" aria-hidden="true"></i> Devolver</button>
+                </div>
+            </form>
+        </div>
+    </div>
+}
+@if (puedeRevisar)
+{
+    @* ── Abrir una revisión del temario publicado ── *@
+    <div class="modal fade" id="tm-modal-revisar" tabindex="-1" role="dialog" aria-labelledby="tm-revisar-titulo-modal" aria-hidden="true" data-backdrop="static">
+        <div class="modal-dialog" role="document">
+            <form class="modal-content" id="tm-form-revisar" novalidate>
+                <div class="modal-header">
+                    <h5 class="modal-title" id="tm-revisar-titulo-modal">Abrir una revisión</h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button>
+                </div>
+                <div class="modal-body">
+                    <p class="text-muted small">Se crea un borrador con los mismos temas. Las secciones y los padres siguen viendo esta versión hasta que la revisión se publique; entonces el avance y las notas de clase pasan a la versión nueva.</p>
+                    <div class="alert alert-light-danger" id="tm-revisar-error" role="alert" hidden></div>
+                    <div class="form-group mb-0">
+                        <label for="tm-revisar-nota">Qué cambia y por qué <span class="text-muted">(opcional)</span></label>
+                        <textarea id="tm-revisar-nota" class="form-control" rows="3" maxlength="1000" placeholder="Ej.: se adelanta la unidad de fracciones por la feria de ciencias."></textarea>
+                        <p class="invalid-feedback d-block mb-0" data-error="tm-revisar-nota"></p>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn" data-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-pencil-square mr-1" aria-hidden="true"></i> Crear borrador de revisión</button>
+                </div>
+            </form>
+        </div>
+    </div>
+}
+
+@* ── Nota de clase (escribir / cambiar) ── *@
+<div class="modal fade" id="tm-modal-nota" tabindex="-1" role="dialog" aria-labelledby="tm-nota-titulo" aria-hidden="true" data-backdrop="static">
+    <div class="modal-dialog modal-lg" role="document">
+        <form class="modal-content" id="tm-form-nota" novalidate>
+            <div class="modal-header">
+                <h5 class="modal-title" id="tm-nota-titulo">Nota de clase</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="tm-nota-id" value="0" />
+                <div class="alert alert-light-danger" id="tm-nota-error" role="alert" hidden></div>
+                <div class="form-row">
+                    <div class="col-md-5 form-group">
+                        <label for="tm-nota-seccion">Sección *</label>
+                        <select id="tm-nota-seccion" class="custom-select"></select>
+                        <p class="invalid-feedback d-block mb-0" data-error="tm-nota-seccion"></p>
+                    </div>
+                    <div class="col-md-2 form-group">
+                        <label for="tm-nota-semana">Semana *</label>
+                        <input type="number" id="tm-nota-semana" class="form-control" min="1" max="30" step="1" />
+                        <p class="invalid-feedback d-block mb-0" data-error="tm-nota-semana"></p>
+                    </div>
+                    <div class="col-md-5 form-group">
+                        <label for="tm-nota-tema">Tema del temario</label>
+                        <select id="tm-nota-tema" class="custom-select"></select>
+                        <small class="form-text text-muted" id="tm-nota-fechas">&nbsp;</small>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="tm-nota-objetivos">Objetivos de la semana *</label>
+                    <textarea id="tm-nota-objetivos" class="form-control" rows="2" maxlength="2000" placeholder="Al terminar la semana, los alumnos pueden…"></textarea>
+                    <p class="invalid-feedback d-block mb-0" data-error="tm-nota-objetivos"></p>
+                </div>
+                <div class="form-group">
+                    <label for="tm-nota-actividades">Qué se hizo en clase *</label>
+                    <textarea id="tm-nota-actividades" class="form-control" rows="4" maxlength="4000" placeholder="Introducción, explicación, ejercicios, materiales y trabajo en clase"></textarea>
+                    <p class="invalid-feedback d-block mb-0" data-error="tm-nota-actividades"></p>
+                </div>
+                <div class="form-row">
+                    <div class="col-md-6 form-group mb-0">
+                        <label for="tm-nota-tareas">Tareas <span class="text-muted">(opcional)</span></label>
+                        <textarea id="tm-nota-tareas" class="form-control" rows="3" maxlength="2000" placeholder="Tareas asignadas y fecha de entrega"></textarea>
+                        <p class="invalid-feedback d-block mb-0" data-error="tm-nota-tareas"></p>
+                    </div>
+                    <div class="col-md-6 form-group mb-0">
+                        <label for="tm-nota-observaciones">Evaluación y observaciones <span class="text-muted">(opcional)</span></label>
+                        <textarea id="tm-nota-observaciones" class="form-control" rows="3" maxlength="2000" placeholder="Cómo comprobó lo aprendido, qué quedó pendiente"></textarea>
+                        <p class="invalid-feedback d-block mb-0" data-error="tm-nota-observaciones"></p>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn" data-dismiss="modal">Cancelar</button>
+                <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg mr-1" aria-hidden="true"></i> Guardar borrador</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@* ── Revisar una nota de clase ── *@
+<div class="modal fade" id="tm-modal-nota-revisar" tabindex="-1" role="dialog" aria-labelledby="tm-nr-titulo" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <form class="modal-content" id="tm-form-nota-revisar" novalidate>
+            <div class="modal-header">
+                <h5 class="modal-title" id="tm-nr-titulo">Revisar nota de clase</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button>
+            </div>
+            <div class="modal-body">
+                <p class="font-weight-bold mb-1" id="tm-nr-nota"></p>
+                <div class="alert alert-light-danger" id="tm-nr-error" role="alert" hidden></div>
+                <div class="form-group mb-0">
+                    <label for="tm-nr-comentario">Comentario para el docente <span class="text-muted" id="tm-nr-opcional">(obligatorio para devolver)</span></label>
+                    <textarea id="tm-nr-comentario" class="form-control" rows="3" maxlength="2000"></textarea>
+                    <p class="invalid-feedback d-block mb-0" data-error="tm-nr-comentario"></p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn mr-auto" data-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-outline-danger" data-nr="devolver"><i class="bi bi-arrow-return-left mr-1" aria-hidden="true"></i> Devolver</button>
+                <button type="button" class="btn btn-success" data-nr="aprobar"><i class="bi bi-check2-circle mr-1" aria-hidden="true"></i> Marcar revisada</button>
+            </div>
+        </form>
+    </div>
+</div>
 
 @* ── Confirmar (quitar tema / quitar temario) ── *@
 <div class="modal fade" id="tm-modal-confirmar" tabindex="-1" role="dialog" aria-labelledby="tm-confirmar-titulo" aria-hidden="true">

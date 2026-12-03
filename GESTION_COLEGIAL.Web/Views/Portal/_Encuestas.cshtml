@@ -1,0 +1,120 @@
+@model GESTION_COLEGIAL.UI.Models.PortalPaginaViewModel
+@using GESTION_COLEGIAL.Business.Models
+@{
+    var lista = ViewData["Encuestas"] as List<PortalEncuestaCompletaViewModel> ?? new List<PortalEncuestaCompletaViewModel>();
+    var M = Model;
+}
+<link href="~/css/pages/encuestas.css" rel="stylesheet" asp-append-version="true" />
+
+@if (lista.Count == 0)
+{
+    <div class="statbox widget box box-shadow mb-4">
+        <div class="widget-content widget-content-area">
+            <p class="text-muted mb-0">El colegio no tiene encuestas para @M.Hijo.Alu_PrimerNombre por ahora.</p>
+        </div>
+    </div>
+}
+
+@foreach (var c in lista)
+{
+    var e = c.Encuesta;
+    bool abierta = e.Abierta;
+    <div class="statbox widget box box-shadow mb-4" id="encuesta-@e.Enq_Id">
+        <div class="widget-header">
+            <div class="row">
+                <div class="col-12 d-flex flex-wrap align-items-center justify-content-between">
+                    <h4>@e.Enq_Titulo</h4>
+                    <span class="mr-3">
+                        <span class="badge @(abierta ? "badge-success" : "badge-secondary")">@(abierta ? "Abierta" : "Cerrada")</span>
+                        @if (c.Respondida) { <span class="badge badge-info ml-1">Respondida</span> }
+                        else if (abierta) { <span class="badge badge-warning ml-1">Falta responder</span> }
+                    </span>
+                </div>
+            </div>
+        </div>
+        <div class="widget-content widget-content-area">
+            <p class="small text-muted mb-2">
+                @(abierta ? "Cierra el " : "Cerró el ")@e.Enq_FechaCierre.ToString("dd/MM/yyyy")
+                @if (e.Enq_PorHijo) { <text> · Para: @c.AlumnoNombre</text> }
+                else { <text> · Una respuesta por encargado</text> }
+            </p>
+            @if (!string.IsNullOrWhiteSpace(e.Enq_Descripcion))
+            {
+                <p class="portal-texto">@e.Enq_Descripcion</p>
+            }
+
+            @if (abierta)
+            {
+                <form asp-action="ResponderEncuesta" asp-controller="Portal" method="post">
+                    <input type="hidden" name="enqId" value="@e.Enq_Id" />
+                    <input type="hidden" name="alumno" value="@M.Hijo.Alu_Id" />
+                    @for (int i = 0; i < c.Preguntas.Count; i++)
+                    {
+                        var p = c.Preguntas[i];
+                        <fieldset class="mb-3">
+                            <legend class="h6 mb-1">@(i + 1). @p.Texto</legend>
+                            <p class="small text-muted mb-2">@(p.Multiple ? "Elija todas las que quiera." : "Elija una.")</p>
+                            @foreach (var o in p.Opciones)
+                            {
+                                string id = $"e{e.Enq_Id}-p{p.Id}-o{o.Id}";
+                                <div class="custom-control @(p.Multiple ? "custom-checkbox" : "custom-radio")">
+                                    <input type="@(p.Multiple ? "checkbox" : "radio")" class="custom-control-input" id="@id" name="q_@p.Id" value="@o.Id" checked="@o.Elegida" />
+                                    <label class="custom-control-label" for="@id">@o.Texto</label>
+                                </div>
+                            }
+                        </fieldset>
+                    }
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-send mr-1" aria-hidden="true"></i> @(c.Respondida ? "Cambiar mi respuesta" : "Enviar mi respuesta")
+                    </button>
+                    @if (c.Respondida && e.FechaRespuesta.HasValue)
+                    {
+                        <span class="small text-muted ml-2">Respondió el @e.FechaRespuesta.Value.ToString("dd/MM/yyyy")</span>
+                    }
+                </form>
+            }
+
+            @if (c.VerResultados)
+            {
+                <hr class="my-4" />
+                <h6 class="mb-1">Resultados hasta ahora</h6>
+                <p class="small text-muted mb-3">Respondieron @c.Respondieron @(c.Respondieron == 1 ? "familia" : "familias").@(abierta ? " Cambian si alguien modifica su respuesta." : "")</p>
+                @for (int i = 0; i < c.Preguntas.Count; i++)
+                {
+                    var p = c.Preguntas[i];
+                    <div class="mb-3">
+                        <p class="mb-2 font-weight-bold">@(i + 1). @p.Texto</p>
+                        @foreach (var o in p.Opciones)
+                        {
+                            <div class="enq-barra-fila @(o.Elegida ? "enq-elegida" : "")">
+                                <div class="enq-barra-texto">
+                                    <span>@o.Texto@(o.Elegida ? " (su respuesta)" : "")</span>
+                                    <span class="enq-barra-cifra">@o.Votos · @o.Porcentaje%</span>
+                                </div>
+                                <div class="enq-barra" role="img" aria-label="@o.Texto: @o.Porcentaje por ciento"><span style="width:@(o.Porcentaje)%"></span></div>
+                            </div>
+                        }
+                    </div>
+                }
+            }
+            else if (!abierta && c.Respondida)
+            {
+                <p class="small text-muted mb-0">Su respuesta quedó registrada. El colegio no muestra los resultados de esta encuesta.</p>
+                @for (int i = 0; i < c.Preguntas.Count; i++)
+                {
+                    var p = c.Preguntas[i];
+                    <p class="mb-1 mt-2"><span class="font-weight-bold">@(i + 1). @p.Texto</span><br />
+                        @string.Join(", ", p.Opciones.Where(o => o.Elegida).Select(o => o.Texto))</p>
+                }
+            }
+            else if (!abierta)
+            {
+                <p class="small text-muted mb-0">Esta encuesta ya cerró y no recibimos su respuesta.</p>
+            }
+            else if (!c.Respondida && e.Enq_MostrarResultados)
+            {
+                <p class="small text-muted mt-3 mb-0">Verá los resultados cuando responda o cuando la encuesta cierre.</p>
+            }
+        </div>
+    </div>
+}

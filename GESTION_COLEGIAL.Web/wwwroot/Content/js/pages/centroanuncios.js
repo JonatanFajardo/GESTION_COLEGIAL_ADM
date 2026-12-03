@@ -32,6 +32,10 @@ var CentroAnuncios = (function () {
                 alert("El título y el contenido son obligatorios.");
                 return;
             }
+            if ($("#anu-publico").val() === "grupo" && !$("#anu-grupo").val()) {
+                alert("Elija el grupo al que va dirigido el anuncio.");
+                return;
+            }
             $.post(urlCreate, $(this).serialize(), function (res) {
                 if (res && res.success) {
                     $("#modal-nuevo").modal("hide");
@@ -39,6 +43,8 @@ var CentroAnuncios = (function () {
                     reiniciarPublico();
                     llenarTipos();
                     cargarAnuncios();
+                } else {
+                    alert((res && res.message) || "No se pudo publicar el anuncio. Intente de nuevo.");
                 }
             });
         });
@@ -67,8 +73,21 @@ var CentroAnuncios = (function () {
         });
     }
 
+    // Grupos que quien publica puede ver (los restringidos solo si tiene permiso); la API filtra por la sesión.
+    function cargarGrupos() {
+        var $g = $("#anu-grupo");
+        vaciar($g, "Cargando grupos…", true);
+        $.getJSON(urlOpciones, { tipo: "grupo" }, function (res) {
+            var filas = res.data || [];
+            vaciar($g, filas.length ? "Elija un grupo" : "No hay grupos activos que pueda ver", !filas.length);
+            filas.forEach(function (o) { $g.append($("<option>").val(o.Id).text(o.Texto)); });
+        });
+    }
+
     function reiniciarPublico() {
         $("#anu-familias").hide();
+        $("#anu-grupo-caja").hide();
+        vaciar($("#anu-grupo"), "Elija un grupo", true);
         vaciar($("#anu-grado"), "Todos los grados", true);
         vaciar($("#anu-seccion"), "Todas las secciones", true);
         llenar($("#anu-nivel"), "nivel", null, "Todas las familias", function () { $("#anu-nivel").prop("disabled", false); });
@@ -77,7 +96,10 @@ var CentroAnuncios = (function () {
     function iniciarPublico() {
         reiniciarPublico();
         $("#anu-publico").on("change", function () {
-            $("#anu-familias").toggle($(this).val() === "familias");
+            var v = $(this).val();
+            $("#anu-familias").toggle(v === "familias");
+            $("#anu-grupo-caja").toggle(v === "grupo");
+            if (v === "grupo") cargarGrupos();
         });
         $("#anu-nivel").on("change", function () {
             var v = $(this).val();
@@ -117,7 +139,7 @@ var CentroAnuncios = (function () {
         var publico = $("#anu-publico").val();
         var vistos = {}, opciones = [];
         tiposAviso.forEach(function (f) {
-            var aplica = publico === "todos" || (publico === "familias" && f.Audiencia === "familias") || (publico === "personal" && f.Audiencia === "personal");
+            var aplica = publico === "todos" || ((publico === "familias" || publico === "grupo") && f.Audiencia === "familias") || (publico === "personal" && f.Audiencia === "personal");
             if (aplica && !vistos[f.Tav_Codigo]) { vistos[f.Tav_Codigo] = 1; opciones.push(f); }
         });
         var $t = $("#anu-tipo"), actual = $t.val();
@@ -127,8 +149,8 @@ var CentroAnuncios = (function () {
     }
 
     function insigniaPublico(a) {
-        var cls = a.Anu_Publico === "personal" ? "badge-secondary" : (a.Anu_Publico === "familias" ? "badge-info" : "badge-primary");
-        var ico = a.Anu_Publico === "personal" ? "bi-person-badge" : (a.Anu_Publico === "familias" ? "bi-people" : "bi-building");
+        var cls = a.Anu_Publico === "personal" ? "badge-secondary" : (a.Anu_Publico === "familias" ? "badge-info" : (a.Anu_Publico === "grupo" ? "badge-success" : "badge-primary"));
+        var ico = a.Anu_Publico === "personal" ? "bi-person-badge" : (a.Anu_Publico === "familias" ? "bi-people" : (a.Anu_Publico === "grupo" ? "bi-collection" : "bi-building"));
         return '<span class="badge ' + cls + '"><i class="bi ' + ico + ' mr-1"></i>' + escapeHtml(a.PublicoTexto || "") + '</span>';
     }
 

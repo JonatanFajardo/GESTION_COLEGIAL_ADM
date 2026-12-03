@@ -215,16 +215,7 @@ namespace GESTION_COLEGIAL.UI.Controllers
             if (doc == null || doc.Doc_Id == 0) return RedirectToAction("Index", new { aviso = "noencontrado" });
 
             var contenido = DocumentosEmitidosService.LeerContenido(doc.Doc_Contenido);
-            var impreso = ConMembrete(DocumentoImpreso.Desde(doc.Doc_Tipo, contenido));
-            impreso.Referencia = doc.Doc_Referencia;
-            impreso.Revision = doc.Doc_Revision;
-            impreso.Motivo = doc.Doc_Motivo;
-            impreso.FechaEmision = doc.Doc_FechaEmision;
-            impreso.EmitidoPor = doc.Doc_EmitidoPor;
-            impreso.AnioNombre = doc.Ani_Nombre;
-            if (string.IsNullOrWhiteSpace(impreso.Parcial)) impreso.Parcial = doc.Pac_Descripcion;
-            if (string.IsNullOrWhiteSpace(impreso.Alumno.Nombre)) impreso.Alumno.Nombre = doc.Alu_Nombre;
-            if (string.IsNullOrWhiteSpace(impreso.Alumno.Identidad)) impreso.Alumno.Identidad = doc.Alu_Identidad;
+            var impreso = DocumentoImpreso.DesdeEmitido(doc, RutaInstituto);
 
             // Todas las revisiones del mismo documento (mismo tipo, alumno, año y parcial).
             var revisiones = (await _service.ListAsync(doc.Doc_Tipo, doc.Alu_Id, doc.Ani_Id))

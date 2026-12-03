@@ -112,6 +112,25 @@
     </div>
 </div>
 
+@if (M.PuedeSupervisar)
+{
+    @* ── Bandeja del revisor (Skuul: "Awaiting review" y notas de clase por revisar) ── *@
+    <section class="statbox widget box box-shadow mb-4" aria-labelledby="tm-revisar-titulo" id="tm-por-revisar" data-url="@Url.Action("PorRevisarAsync")" data-url-temario="@Url.Action("Temario")" hidden>
+        <div class="widget-header">
+            <div class="row"><div class="col-12"><h4 id="tm-revisar-titulo">Por revisar <span class="badge badge-warning ml-1" id="tm-revisar-total">0</span></h4></div></div>
+        </div>
+        <div class="widget-content widget-content-area">
+            <p class="text-muted small">Temarios que los docentes enviaron a revisión (el más antiguo primero) y notas de clase que esperan su revisión.</p>
+            <div class="table-responsive">
+                <table class="table table-sm mb-0">
+                    <thead><tr><th scope="col">Qué</th><th scope="col">Materia</th><th scope="col">Grado y período</th><th scope="col">Enviado por</th><th scope="col"><span class="sr-only">Abrir</span></th></tr></thead>
+                    <tbody id="tm-revisar-cuerpo"></tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+}
+
 <section class="statbox widget box box-shadow mb-4" aria-labelledby="tm-filtros-titulo">
     <div class="widget-header">
         <div class="row"><div class="col-12"><h4 id="tm-filtros-titulo">Buscar temarios</h4></div></div>
@@ -166,7 +185,17 @@
                 <label for="tm-buscar" class="sr-only">Buscar</label>
                 <input type="search" id="tm-buscar" class="form-control" placeholder="Buscar materia o temario" autocomplete="off" />
             </div>
-            <div class="col-md-6 col-xl-8 d-flex flex-wrap align-items-center form-group">
+            <div class="col-md-6 col-xl-2 form-group">
+                <label for="tm-f-estado" class="sr-only">Estado</label>
+                <select id="tm-f-estado" class="custom-select" aria-label="Estado del temario">
+                    <option value="">Todos los estados</option>
+                    <option value="borrador">Borrador</option>
+                    <option value="devuelto">Devuelto</option>
+                    <option value="revision">En revisión</option>
+                    <option value="publicado">Publicado</option>
+                </select>
+            </div>
+            <div class="col-md-12 col-xl-6 d-flex flex-wrap align-items-center form-group">
                 <div class="custom-control custom-switch mr-4 my-1">
                     <input type="checkbox" class="custom-control-input" id="tm-solo-atrasados" />
                     <label class="custom-control-label" for="tm-solo-atrasados">Solo con secciones atrasadas</label>

@@ -4,6 +4,7 @@ $(function () {
     var HOY = String($app.attr("data-hoy"));
     var PUEDE = String($app.attr("data-puede-registrar")) === "1";
     var ADMIN = String($app.attr("data-puede-administrar")) === "1";
+    var SALDO = String($app.attr("data-puede-saldo")) === "1";
     var esc = Caja.esc, dinero = Caja.dinero;
     var estado = { cuentas: [], caja: 0, filas: {}, anulando: null };
 
@@ -221,6 +222,47 @@ $(function () {
         }).fail(function (x) { error($e, Caja.errorDe(x)); }).always(function () { $b.prop("disabled", false); });
     });
 
+    /* ───────────── saldo inicial de efectivo ───────────── */
+
+    function cargarSaldoInicial() {
+        return $.getJSON("/DepositosBanco/SaldoInicialAsync").done(function (r) {
+            var s = (r && !Array.isArray(r) && r.Sie_Id) ? r : null;
+            $("#si-texto").html(s
+                ? '<i class="bi bi-cash-coin mr-1" aria-hidden="true"></i><strong>Saldo inicial de efectivo:</strong> ' + esc(dinero(s.Sie_Monto)) + " al " + esc(fecha(s.Sie_Fecha)) +
+                  ' · <span class="text-muted">' + esc(s.Sie_Motivo) + (s.RegistradoPor ? " (" + esc(s.RegistradoPor) + ")" : "") + "</span>"
+                : '<i class="bi bi-cash-coin mr-1" aria-hidden="true"></i>No hay saldo inicial de efectivo. Si al empezar a usar el sistema ya había efectivo sin depositar, ' + (SALDO ? "regístrelo (una sola vez)." : "pida a contabilidad que lo registre."));
+            $("#si-registrar").prop("hidden", !!s || !SALDO);
+            $("#si-anular").prop("hidden", !s || !SALDO);
+        }).fail(function () { $("#si-texto").text("No se pudo cargar el saldo inicial."); });
+    }
+    $("#si-registrar").on("click", function () {
+        $("#si-fecha").val(HOY); $("#si-monto").val(""); $("#si-motivo").val("");
+        error($("#si-error"), "");
+        $("#si-modal").modal("show");
+    });
+    $("#si-guardar").on("click", function () {
+        var $b = $(this), $e = $("#si-error");
+        var datos = { Fecha: $("#si-fecha").val(), Monto: parseFloat($("#si-monto").val()), Motivo: $.trim($("#si-motivo").val()) };
+        if (!datos.Fecha) { error($e, "Indique la fecha del saldo inicial."); return; }
+        if (isNaN(datos.Monto) || datos.Monto <= 0) { error($e, "Escriba un monto mayor que cero."); return; }
+        if (!datos.Motivo) { error($e, "Escriba el motivo."); return; }
+        $b.prop("disabled", true);
+        enviar("/DepositosBanco/GuardarSaldoInicialAsync", datos).done(function (r) {
+            if (r && r.success) { $("#si-modal").modal("hide"); Caja.avisar("success", r.message); cargarSaldoInicial(); cargarEfectivo(); cargarCuadre(); return; }
+            error($e, (r && r.message) || "No se pudo registrar el saldo inicial.");
+        }).fail(function (x) { error($e, Caja.errorDe(x)); }).always(function () { $b.prop("disabled", false); });
+    });
+    $("#si-anular").on("click", function () { $("#si-anular-motivo").val(""); error($("#si-anular-error"), ""); $("#si-modal-anular").modal("show"); });
+    $("#si-anular-ok").on("click", function () {
+        var $b = $(this), $e = $("#si-anular-error"), motivo = $.trim($("#si-anular-motivo").val());
+        if (!motivo) { error($e, "Escriba por qué se anula el saldo inicial."); return; }
+        $b.prop("disabled", true);
+        enviar("/DepositosBanco/AnularSaldoInicialAsync", { Motivo: motivo }).done(function (r) {
+            if (r && r.success) { $("#si-modal-anular").modal("hide"); Caja.avisar("success", r.message); cargarSaldoInicial(); cargarEfectivo(); cargarCuadre(); return; }
+            error($e, (r && r.message) || "No se pudo anular el saldo inicial.");
+        }).fail(function (x) { error($e, Caja.errorDe(x)); }).always(function () { $b.prop("disabled", false); });
+    });
+
     /* ───────────── efectivo vs depositado ───────────── */
 
     function cargarCuadre() {
@@ -231,12 +273,14 @@ $(function () {
             if (r && r.success === false) { $("#c-filas").html(vacio(6, r.message)); return; }
             var filas = Caja.filas(r);
             if (!filas.length) { $("#c-filas").html(vacio(6, "Sin cobros en efectivo, gastos en efectivo ni depósitos en este rango.")); return; }
-            var t = { c: 0, g: 0, d: 0 };
+            var t = { c: 0, g: 0, d: 0, a: 0 };
             var html = '<tr class="text-muted"><td colspan="5">Por depositar al empezar el rango</td><td class="egr-num">' + dinero(filas[0].SaldoInicial) + "</td></tr>";
             html += filas.map(function (f) {
                 t.c += +f.EfectivoCobrado; t.g += +f.GastosEfectivo; t.d += +f.Depositado;
                 var dif = +f.Diferencia, pd = +f.PorDepositar;
-                return "<tr><td>" + esc(a === "mes" ? f.Etiqueta : fecha(f.Periodo)) + "</td>" +
+                t.a += +f.SaldoApertura || 0;
+                return "<tr><td>" + esc(a === "mes" ? f.Etiqueta : fecha(f.Periodo)) +
+                    (+f.SaldoApertura > 0 ? ' <span class="small text-muted">(incluye saldo inicial de ' + esc(dinero(f.SaldoApertura)) + ")</span>" : "") + "</td>" +
                     '<td class="egr-num">' + dinero(f.EfectivoCobrado) + "</td>" +
                     '<td class="egr-num">' + dinero(f.GastosEfectivo) + "</td>" +
                     '<td class="egr-num">' + dinero(f.Depositado) + (f.Depositos > 1 ? ' <span class="small text-muted">(' + f.Depositos + ")</span>" : "") + "</td>" +
@@ -245,11 +289,11 @@ $(function () {
             }).join("");
             var fin = +filas[filas.length - 1].PorDepositar;
             html += '<tr class="font-weight-bold"><td>Total del rango</td><td class="egr-num">' + dinero(t.c) + '</td><td class="egr-num">' + dinero(t.g) +
-                '</td><td class="egr-num">' + dinero(t.d) + '</td><td class="egr-num">' + dinero(t.c - t.g - t.d) + '</td><td class="egr-num">' + dinero(fin) + "</td></tr>";
+                '</td><td class="egr-num">' + dinero(t.d) + '</td><td class="egr-num">' + dinero(t.a + t.c - t.g - t.d) + '</td><td class="egr-num">' + dinero(fin) + "</td></tr>";
             $("#c-filas").html(html);
         }).fail(function () { $("#c-filas").html(vacio(6, "No se pudo cargar el cuadre.")); });
     }
-    $("#tab-cuadre-link").on("shown.bs.tab", cargarCuadre);
+    $("#tab-cuadre-link").on("shown.bs.tab", function () { cargarSaldoInicial(); cargarCuadre(); });
     $("#c-ver").on("click", cargarCuadre);
 
     /* ───────────── cuentas ───────────── */

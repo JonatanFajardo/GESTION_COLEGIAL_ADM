@@ -238,7 +238,7 @@
             }
             *@
 
-            @if (tiene("Listado de alumnos") || tiene("Directorio de Alumnos") || tiene("Pirámide de Matrícula") || tiene("Mensajes a Encargados") || tiene("Documentos alumno") || tiene("Matrícula nueva") || tiene("Fichas de salud") || tiene("Lista de espera") || tiene("Invitaciones al portal") || tiene("Solicitudes del portal"))
+            @if (tiene("Listado de alumnos") || tiene("Directorio de Alumnos") || tiene("Pirámide de Matrícula") || tiene("Mensajes a Encargados") || tiene("Documentos alumno") || tiene("Matrícula nueva") || tiene("Fichas de salud") || tiene("Carnets y etiquetas") || tiene("Lista de espera") || tiene("Invitaciones al portal") || tiene("Solicitudes del portal"))
             {
                 <li class="menu">
                     <a href="#Alumnos" data-toggle="collapse" aria-expanded="false" class="dropdown-toggle">
@@ -265,6 +265,7 @@
                         @if (tiene("Editar alumnos") || esAdmin) { <li>@Html.ActionLink("Vínculos familiares",     "Index", "VinculosFamiliares")</li> }
                         @if (tiene("Documentos alumno"))         { <li>@Html.ActionLink("Documentos del alumno",           "Index", "DocumentosAlumnoAdm")</li> }
                         @if (tiene("Fichas de salud") || esAdmin) { <li>@Html.ActionLink("Fichas de salud",                 "Index", "FichasSalud")</li> }
+                        @if (tiene("Carnets y etiquetas") || esAdmin) { <li>@Html.ActionLink("Carnets y etiquetas",           "Index", "Carnets")</li> }
                         @if (tiene("Invitaciones al portal") || esAdmin) { <li>@Html.ActionLink("Invitaciones al portal",   "Index", "InvitacionesPortal")</li> }
                         @if (tiene("Solicitudes del portal") || esAdmin) { <li>@Html.ActionLink("Solicitudes del portal",   "Index", "SolicitudesPortal")</li> }
                         @* Parentescos → consolidado en hub "Catálogos Comunes" (CatalogosComunes). Link suelto deshabilitado (test §7, ver TODO.md). Controller Parentescos sigue vivo: el hub lo reutiliza.
@@ -304,7 +305,7 @@
                 </li>
             }
 
-            @if (tiene("Cuaderno de notas") || tiene("Cierre de parciales") || tiene("Cierre del año") || tiene("Plantillas de evaluación") || tiene("Pase de lista") || tiene("Boletín de calificaciones") || tiene("Centro de anuncios") || tiene("Calendario escolar") || tiene("Casos de disciplina") || tiene("Planes de apoyo") || tiene("Sustituciones de docentes") || tiene("Grupos y actividades") || tiene("Temario y avance") || tiene("Reporte de asistencia de alumnos") || tiene("Constancias y expediente") || tiene("Rendimiento por Sección") || tiene("KPIs Académicos") || tiene("Alumnos en Riesgo Académico") || tiene("Búsqueda de Alumnos"))
+            @if (tiene("Cuaderno de notas") || tiene("Cierre de parciales") || tiene("Cierre del año") || tiene("Plantillas de evaluación") || tiene("Pase de lista") || tiene("Boletín de calificaciones") || tiene("Centro de anuncios") || tiene("Calendario escolar") || tiene("Casos de disciplina") || tiene("Planes de apoyo") || tiene("Sustituciones de docentes") || tiene("Grupos y actividades") || tiene("Temario y avance") || tiene("Reporte de asistencia de alumnos") || tiene("Constancias y expediente") || tiene("Cartas a padres") || tiene("Rendimiento por Sección") || tiene("KPIs Académicos") || tiene("Alumnos en Riesgo Académico") || tiene("Búsqueda de Alumnos") || tiene("Encuestas") || tiene("Registrar recuperaciones"))
             {
                 <li class="menu">
                     <a href="#Academico" data-toggle="collapse" aria-expanded="false" class="dropdown-toggle">
@@ -321,6 +322,7 @@
                         @if (tiene("Cuaderno de notas") || tiene("Boletín de calificaciones")) { <li>@Html.ActionLink("Notas y boletín", "Index", "NotasAdm")</li> }
                         @if (tiene("Cierre de parciales") || esAdmin) { <li>@Html.ActionLink("Cierre de parciales", "Index", "CierreParciales")</li> }
                         @if (tiene("Cierre del año") || esAdmin) { <li>@Html.ActionLink("Cierre del año", "Index", "CierreAnio")</li> }
+                        @if (tiene("Registrar recuperaciones") || esAdmin) { <li>@Html.ActionLink("Mis recuperaciones", "Index", "MisRecuperaciones")</li> }
                         @if (tiene("Plantillas de evaluación") || esAdmin) { <li>@Html.ActionLink("Plantillas de evaluación", "Index", "PlantillasEvaluacion")</li> }
                         @if (tiene("Escala de notas") || esAdmin) { <li>@Html.ActionLink("Escala de notas", "Index", "EscalaNotas")</li> }
                         @if (tiene("Cuadro de honor") || esAdmin) { <li>@Html.ActionLink("Cuadro de honor", "Index", "CuadroHonor")</li> }
@@ -332,12 +334,14 @@
                         @if (tiene("Planes de graduación") || esAdmin) { <li>@Html.ActionLink("Planes de graduación", "Index", "RequisitosGraduacion")</li> }
                         @if (tiene("Avance de graduación") || esAdmin) { <li>@Html.ActionLink("Avance de graduación", "Index", "AvanceGraduacion")</li> }
                         @if (tiene("Centro de anuncios"))              { <li>@Html.ActionLink("Comunicados",   "Index", "CentroAnuncios")</li> }
+                        @if (tiene("Encuestas"))                       { <li>@Html.ActionLink("Encuestas",     "Index", "Encuestas")</li> }
                         @if (tiene("Casos de disciplina") || esAdmin)  { <li>@Html.ActionLink("Disciplina",    "Index", "Disciplina")</li> }
                         @if (tiene("Planes de apoyo") || esAdmin)      { <li>@Html.ActionLink("Planes de apoyo", "Index", "PlanesApoyo")</li> }
                         @if (tiene("Sustituciones de docentes") || esAdmin) { <li>@Html.ActionLink("Sustituciones", "Index", "Sustituciones")</li> }
                         @if (tiene("Grupos y actividades") || esAdmin) { <li>@Html.ActionLink("Grupos y actividades", "Index", "GruposActividades")</li> }
                         @if (tiene("Reporte de asistencia de alumnos") || esAdmin) { <li>@Html.ActionLink("Reporte de asistencia", "Index", "ReporteAsistencia")</li> }
                         @if (tiene("Constancias y expediente") || esAdmin) { <li>@Html.ActionLink("Constancias y expediente", "Index", "Constancias")</li> }
+                        @if (tiene("Cartas a padres") || esAdmin) { <li>@Html.ActionLink("Cartas a padres", "Index", "CartasPadres")</li> }
                         @* Deshabilitadas por test de utilidad §7 (ver TODO.md — decisión 2026-07-08):
                            - Mis Alumnos (MisAlumnosAdm): galería sin acciones ni enlace a ficha; redundante con Alumnos/Index
                            - Mapa de Aulas (MapaAulasAdm): sin capacidad ni sección; data aislada que nadie consume

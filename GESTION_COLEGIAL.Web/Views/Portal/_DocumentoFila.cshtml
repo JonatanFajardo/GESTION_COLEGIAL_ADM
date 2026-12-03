@@ -1,0 +1,34 @@
+@model GESTION_COLEGIAL.Business.Models.DocumentoEmitidoViewModel
+@using GESTION_COLEGIAL.UI.Models
+@{
+    var d = Model;
+    var tipo = CatalogoDocumentos.Tipo(d.Doc_Tipo);
+    string detalle = string.Join(" · ", new[] { d.Ani_Nombre, d.Pac_Descripcion }.Where(x => !string.IsNullOrWhiteSpace(x)));
+}
+<div class="portal-documento @(d.Doc_EsUltima ? "" : "portal-documento--vieja")">
+    <div class="d-flex justify-content-between align-items-start">
+        <div class="portal-min-w-0 mr-2">
+            <h6 class="mb-1"><i class="@tipo.Icono text-primary mr-1" aria-hidden="true"></i>@tipo.Titulo</h6>
+            @if (detalle != "") { <p class="mb-1">@detalle</p> }
+            <p class="small text-muted mb-1">
+                Referencia @d.Doc_Referencia · revisión @d.Doc_Revision · emitido el @CatalogoDocumentos.Fecha(d.Doc_FechaEmision)
+            </p>
+            @if (d.Doc_Promedio.HasValue)
+            {
+                <p class="small text-muted mb-1">Promedio @CatalogoDocumentos.Promedio(d.Doc_Promedio)</p>
+            }
+        </div>
+        @if (d.Doc_EsUltima)
+        {
+            <span class="badge badge-success">Vigente</span>
+        }
+        else
+        {
+            <span class="badge badge-secondary">Reemplazado</span>
+        }
+    </div>
+    <a class="btn btn-sm btn-outline-primary mt-1" href="@Url.Action("Documento", "Portal", new { id = d.Doc_Id })"
+       aria-label="Ver e imprimir @tipo.Titulo @d.Doc_Referencia">
+        <i class="bi bi-printer mr-1" aria-hidden="true"></i> Ver e imprimir
+    </a>
+</div>

@@ -1,0 +1,276 @@
+@model GESTION_COLEGIAL.UI.Models.CartasIndexViewModel
+@using GESTION_COLEGIAL.UI.Models
+@{
+    ViewBag.Title = "Cartas a padres";
+    var M = Model;
+}
+
+@section Styles{
+    <link href="~/css/pages/cartas-padres.css" rel="stylesheet" asp-append-version="true" />
+}
+
+<div class="breadcrumb-wrapper-content">
+    <nav class="breadcrumb-style-one" aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="/">Inicio</a></li>
+            <li class="breadcrumb-item">Académico</li>
+            <li class="breadcrumb-item active" aria-current="page">Cartas a padres</li>
+        </ol>
+    </nav>
+</div>
+
+<div class="d-flex flex-wrap align-items-center justify-content-between layout-top-spacing mb-4 widget encabezado-pagina">
+    <div class="mr-3">
+        <h4 class="mb-1">Cartas a padres</h4>
+        <p class="text-muted mb-0">Elija una plantilla y los alumnos: se arma una carta por alumno, dirigida a su encargado, lista para imprimir en lote.</p>
+    </div>
+    @if (M.PuedeEditar)
+    {
+        <div class="mt-2 mt-md-0">
+            <button type="button" class="btn btn-primary" id="crt-nueva-plantilla">
+                <i class="bi bi-plus-lg mr-1" aria-hidden="true"></i> Nueva plantilla
+            </button>
+        </div>
+    }
+</div>
+
+<div id="crt-app"
+     data-editar="@(M.PuedeEditar ? "1" : "0")" data-saldo="@(M.PuedeVerSaldo ? "1" : "0")"
+     data-url-plantillas="@Url.Action("PlantillasAsync")" data-url-guardar="@Url.Action("GuardarPlantillaAsync")"
+     data-url-eliminar="@Url.Action("EliminarPlantillaAsync")" data-url-opciones="@Url.Action("OpcionesAsync")"
+     data-url-destinatarios="@Url.Action("DestinatariosAsync")" data-url-previa="@Url.Action("VistaPreviaAsync")"
+     data-url-generar="@Url.Action("GenerarAsync")" data-url-historial="@Url.Action("HistorialAsync")"
+     data-url-imprimir="@Url.Action("Imprimir")">
+    @Html.AntiForgeryToken()
+
+    <ul class="nav nav-tabs mb-4" role="tablist">
+        <li class="nav-item">
+            <a class="nav-link active" id="crt-tab-generar" data-toggle="tab" href="#crt-generar" role="tab" aria-controls="crt-generar" aria-selected="true">
+                <i class="bi bi-printer mr-1" aria-hidden="true"></i> Generar cartas
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" id="crt-tab-plantillas" data-toggle="tab" href="#crt-plantillas" role="tab" aria-controls="crt-plantillas" aria-selected="false">
+                <i class="bi bi-file-earmark-text mr-1" aria-hidden="true"></i> Plantillas
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" id="crt-tab-historial" data-toggle="tab" href="#crt-historial" role="tab" aria-controls="crt-historial" aria-selected="false">
+                <i class="bi bi-clock-history mr-1" aria-hidden="true"></i> Historial
+            </a>
+        </li>
+    </ul>
+
+    <div class="alert alert-light-danger" id="crt-error" role="alert" hidden></div>
+    <div class="alert alert-light-success" id="crt-aviso" role="status" hidden></div>
+
+    <div class="tab-content">
+        @* ───────────── Generar ───────────── *@
+        <div class="tab-pane fade show active" id="crt-generar" role="tabpanel" aria-labelledby="crt-tab-generar">
+            <section class="statbox widget box box-shadow mb-4" aria-label="Plantilla">
+                <div class="widget-content widget-content-area">
+                    <h5 class="mb-3"><span class="badge badge-primary mr-2">1</span> Qué carta</h5>
+                    <div class="row">
+                        <div class="col-md-6 form-group mb-0">
+                            <label for="crt-plantilla">Plantilla</label>
+                            <select id="crt-plantilla" class="custom-select"><option value="">Cargando…</option></select>
+                            <small class="form-text text-muted" id="crt-plantilla-nota"></small>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="statbox widget box box-shadow mb-4" aria-label="Alumnos">
+                <div class="widget-content widget-content-area">
+                    <h5 class="mb-3"><span class="badge badge-primary mr-2">2</span> A quiénes</h5>
+                    <form id="crt-filtros" novalidate>
+                        <div class="row">
+                            <div class="col-md-3 form-group">
+                                <label for="crt-nivel">Nivel</label>
+                                <select id="crt-nivel" class="custom-select"><option value="">Todos los niveles</option></select>
+                            </div>
+                            <div class="col-md-3 form-group">
+                                <label for="crt-grado">Grado</label>
+                                <select id="crt-grado" class="custom-select" disabled><option value="">Elija un nivel</option></select>
+                            </div>
+                            <div class="col-md-3 form-group">
+                                <label for="crt-seccion">Sección</label>
+                                <select id="crt-seccion" class="custom-select" disabled><option value="">Elija un grado</option></select>
+                            </div>
+                            <div class="col-md-3 form-group">
+                                <label for="crt-estado">Estado</label>
+                                <select id="crt-estado" class="custom-select"></select>
+                            </div>
+                        </div>
+                        <div class="row align-items-end">
+                            <div class="col-md-6 form-group">
+                                <label for="crt-buscar">Un alumno en particular (nombre o identidad)</label>
+                                <input type="text" id="crt-buscar" class="form-control" maxlength="100" autocomplete="off" placeholder="Escriba y busque; marque los que quiera" />
+                            </div>
+                            <div class="col-md-3 form-group">
+                                @if (M.PuedeVerSaldo)
+                                {
+                                    <div class="custom-control custom-checkbox">
+                                        <input type="checkbox" class="custom-control-input" id="crt-solo-saldo" />
+                                        <label class="custom-control-label" for="crt-solo-saldo">Solo con saldo pendiente</label>
+                                    </div>
+                                }
+                            </div>
+                            <div class="col-md-3 form-group text-md-right">
+                                <button type="submit" class="btn btn-primary"><i class="bi bi-search mr-1" aria-hidden="true"></i> Buscar alumnos</button>
+                            </div>
+                        </div>
+                    </form>
+
+                    <div class="d-flex flex-wrap align-items-center justify-content-between mb-2">
+                        <span id="crt-resumen" class="text-muted" role="status">Use los filtros y presione «Buscar alumnos».</span>
+                        <span>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" id="crt-marcar-todos" disabled>Marcar los que se ven</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" id="crt-quitar-todos" disabled>Quitar la selección</button>
+                        </span>
+                    </div>
+                    <div class="crt-lista-alumnos" id="crt-lista" hidden>
+                        <table class="table table-hover table-sm mb-0">
+                            <thead>
+                                <tr>
+                                    <th scope="col"><span class="sr-only">Elegir</span></th>
+                                    <th scope="col">Alumno</th>
+                                    <th scope="col">Identidad</th>
+                                    <th scope="col">Grado y sección</th>
+                                    <th scope="col">Encargado</th>
+                                    @if (M.PuedeVerSaldo)
+                                    {
+                                        <th scope="col" class="text-right">Saldo</th>
+                                    }
+                                </tr>
+                            </thead>
+                            <tbody id="crt-filas"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <section class="statbox widget box box-shadow mb-4" aria-label="Imprimir">
+                <div class="widget-content widget-content-area">
+                    <h5 class="mb-3"><span class="badge badge-primary mr-2">3</span> Revisar e imprimir</h5>
+                    <p class="text-muted" id="crt-seleccion">No hay alumnos elegidos.</p>
+                    <button type="button" class="btn btn-outline-primary mr-2" id="crt-ver-previa" disabled>
+                        <i class="bi bi-eye mr-1" aria-hidden="true"></i> Ver la primera carta
+                    </button>
+                    <button type="button" class="btn btn-primary" id="crt-generar-btn" disabled>
+                        <i class="bi bi-printer mr-1" aria-hidden="true"></i> Preparar e imprimir
+                    </button>
+                    <div class="crt-previa-marco" id="crt-previa" aria-live="polite"></div>
+                </div>
+            </section>
+        </div>
+
+        @* ───────────── Plantillas ───────────── *@
+        <div class="tab-pane fade" id="crt-plantillas" role="tabpanel" aria-labelledby="crt-tab-plantillas">
+            <section class="statbox widget box box-shadow mb-4" id="crt-lista-plantillas" aria-label="Plantillas">
+                <div class="widget-content widget-content-area">
+                    <div class="table-responsive">
+                        <table class="table table-hover crt-tabla-plantillas mb-0">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Plantilla</th>
+                                    <th scope="col">Asunto</th>
+                                    <th scope="col">Cambiada</th>
+                                    <th scope="col" class="text-right">@(M.PuedeEditar ? "Acciones" : "")</th>
+                                </tr>
+                            </thead>
+                            <tbody id="crt-filas-plantillas"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            @if (M.PuedeEditar)
+            {
+                <section class="statbox widget box box-shadow mb-4" id="crt-editor-panel" aria-label="Editar plantilla" hidden>
+                    <div class="widget-content widget-content-area">
+                        <h5 class="mb-3" id="crt-editor-titulo">Nueva plantilla</h5>
+                        <input type="hidden" id="crt-ed-id" />
+                        <div class="row">
+                            <div class="col-md-5 form-group">
+                                <label for="crt-ed-nombre">Nombre de la plantilla</label>
+                                <input type="text" id="crt-ed-nombre" class="form-control" maxlength="100" />
+                                <div class="invalid-feedback" data-error="nombre"></div>
+                            </div>
+                            <div class="col-md-7 form-group">
+                                <label for="crt-ed-asunto">Asunto de la carta</label>
+                                <input type="text" id="crt-ed-asunto" class="form-control" maxlength="200" />
+                                <div class="invalid-feedback" data-error="asunto"></div>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <span class="d-block mb-1" id="crt-ed-campos-etiqueta">Campos: se cambian por el dato de cada alumno al imprimir</span>
+                            <div class="crt-barra-campos" role="group" aria-labelledby="crt-ed-campos-etiqueta">
+                                @foreach (var c in M.Campos)
+                                {
+                                    <button type="button" class="btn btn-sm @(c.UsaSaldo ? "btn-outline-warning" : "btn-outline-primary")" data-campo="@c.Clave"
+                                            title="Inserta {@c.Clave}@(c.UsaSaldo ? ". Usa el saldo: solo lo genera quien ve cuentas por cobrar." : "")">
+                                        @c.Etiqueta@(c.UsaSaldo ? " ($)" : "")
+                                    </button>
+                                }
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="crt-ed-cuerpo">Texto de la carta</label>
+                            <div class="crt-editor-barra" role="toolbar" aria-label="Formato del texto">
+                                <button type="button" class="btn btn-sm btn-outline-secondary" data-formato="bold" title="Negrita"><i class="bi bi-type-bold" aria-hidden="true"></i><span class="sr-only">Negrita</span></button>
+                                <button type="button" class="btn btn-sm btn-outline-secondary" data-formato="italic" title="Cursiva"><i class="bi bi-type-italic" aria-hidden="true"></i><span class="sr-only">Cursiva</span></button>
+                                <button type="button" class="btn btn-sm btn-outline-secondary" data-formato="underline" title="Subrayado"><i class="bi bi-type-underline" aria-hidden="true"></i><span class="sr-only">Subrayado</span></button>
+                                <button type="button" class="btn btn-sm btn-outline-secondary" data-formato="insertUnorderedList" title="Lista con viñetas"><i class="bi bi-list-ul" aria-hidden="true"></i><span class="sr-only">Lista con viñetas</span></button>
+                                <button type="button" class="btn btn-sm btn-outline-secondary" data-formato="insertOrderedList" title="Lista numerada"><i class="bi bi-list-ol" aria-hidden="true"></i><span class="sr-only">Lista numerada</span></button>
+                                <button type="button" class="btn btn-sm btn-outline-secondary" data-formato="titulo" title="Subtítulo"><i class="bi bi-type-h3" aria-hidden="true"></i><span class="sr-only">Subtítulo</span></button>
+                                <button type="button" class="btn btn-sm btn-outline-secondary" data-formato="removeFormat" title="Quitar formato"><i class="bi bi-eraser" aria-hidden="true"></i><span class="sr-only">Quitar formato</span></button>
+                            </div>
+                            <div id="crt-ed-cuerpo" class="crt-editor" contenteditable="true" role="textbox" aria-multiline="true"
+                                 data-vacio="Escriba aquí la carta. Use los botones de arriba para insertar campos como el nombre del alumno."></div>
+                            <div class="invalid-feedback d-block" data-error="cuerpo"></div>
+                        </div>
+
+                        <div class="d-flex flex-wrap justify-content-between">
+                            <button type="button" class="btn btn-outline-primary mb-2" id="crt-ed-previa"><i class="bi bi-eye mr-1" aria-hidden="true"></i> Ver cómo queda (alumno de ejemplo)</button>
+                            <span>
+                                <button type="button" class="btn btn-outline-secondary mb-2 mr-2" id="crt-ed-cancelar">Cancelar</button>
+                                <button type="button" class="btn btn-primary mb-2" id="crt-ed-guardar"><i class="bi bi-check2-circle mr-1" aria-hidden="true"></i> Guardar plantilla</button>
+                            </span>
+                        </div>
+                        <div class="crt-previa-marco" id="crt-ed-previa-marco" aria-live="polite"></div>
+                    </div>
+                </section>
+            }
+        </div>
+
+        @* ───────────── Historial ───────────── *@
+        <div class="tab-pane fade" id="crt-historial" role="tabpanel" aria-labelledby="crt-tab-historial">
+            <section class="statbox widget box box-shadow mb-4" aria-label="Historial de cartas">
+                <div class="widget-content widget-content-area">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Fecha</th>
+                                    <th scope="col">Plantilla</th>
+                                    <th scope="col">Alumno</th>
+                                    <th scope="col">Por</th>
+                                    <th scope="col" class="text-right">Imprimir</th>
+                                </tr>
+                            </thead>
+                            <tbody id="crt-filas-historial"></tbody>
+                        </table>
+                    </div>
+                    <p class="text-muted small mt-2 mb-0" id="crt-historial-nota"></p>
+                </div>
+            </section>
+        </div>
+    </div>
+</div>
+
+@section Scripts{
+    <script src="~/Content/js/pages/cartas-padres.js" asp-append-version="true"></script>
+}

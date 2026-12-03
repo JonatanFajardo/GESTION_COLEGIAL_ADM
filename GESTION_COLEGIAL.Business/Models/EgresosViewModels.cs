@@ -77,6 +77,16 @@ namespace GESTION_COLEGIAL.Business.Models
         public int RefId { get; set; }
         public decimal Monto { get; set; }
         public string Nota { get; set; }
+        /// <summary>Vacío = monto del año; 1 a 4 = monto de ese trimestre.</summary>
+        public int? Trimestre { get; set; }
+    }
+
+    /// <summary>Saldo inicial de efectivo sin depositar: fecha, monto y motivo (se registra una sola vez).</summary>
+    public class SaldoInicialGuardarViewModel : EgresoEscritorViewModel
+    {
+        public DateTime? Fecha { get; set; }
+        public decimal Monto { get; set; }
+        public string Motivo { get; set; }
     }
 
     public class PresupuestoQuitarViewModel : EgresoEscritorViewModel
