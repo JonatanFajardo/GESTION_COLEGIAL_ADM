@@ -61,6 +61,8 @@ namespace GESTION_COLEGIAL.UI.Controllers
             var modelo = await Pagina("notas", alumno);
             if (modelo.Hijo != null)
                 modelo.Notas = await _service.NotasAsync(UsuId(), modelo.Hijo.Alu_Id, modelo.Hijo.Anio);
+            if (modelo.Hijo != null)
+                ViewData["PortalComentarios"] = await new ComentariosBoletinService().PortalAsync(UsuId(), modelo.Hijo.Alu_Id, modelo.Hijo.Anio);
             return View("Index", modelo);
         }
 

@@ -72,6 +72,21 @@ namespace GESTION_COLEGIAL.Business.Models
 
         /// <summary>Promedio y decisión de cada año con el cierre confirmado.</summary>
         public List<DocumentoContenidoResultado> Resultados { get; set; } = new List<DocumentoContenidoResultado>();
+
+        /// <summary>Comentarios de los docentes (solo boletín; los emitidos antes del script 102 no los traen).</summary>
+        public List<DocumentoContenidoComentario> Comentarios { get; set; } = new List<DocumentoContenidoComentario>();
+    }
+
+    /// <summary>Comentario de un docente en el boletín: Materia null = comentario general del docente guía.</summary>
+    public class DocumentoContenidoComentario
+    {
+        public int? Sem_Id { get; set; }
+        public string Semestre { get; set; }
+        public int? Pac_Id { get; set; }
+        public string Parcial { get; set; }
+        public string Materia { get; set; }
+        public string Texto { get; set; }
+        public List<ComentarioCodigoViewModel> Codigos { get; set; } = new List<ComentarioCodigoViewModel>();
     }
 
     /// <summary>Nota final de una materia en el cierre del año (con la recuperación ya aplicada).</summary>

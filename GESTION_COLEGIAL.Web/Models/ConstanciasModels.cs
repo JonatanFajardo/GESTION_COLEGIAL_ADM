@@ -176,6 +176,9 @@ namespace GESTION_COLEGIAL.UI.Models
         /// <summary>Decisión del cierre del año (boletín y constancia de estudio).</summary>
         public string ResultadoAnio { get; set; }
 
+        /// <summary>Comentarios de los docentes del boletín, agrupados por parcial ("I Sem · 1er P").</summary>
+        public List<KeyValuePair<string, List<DocumentoContenidoComentario>>> Comentarios { get; set; } = new List<KeyValuePair<string, List<DocumentoContenidoComentario>>>();
+
         private static decimal? Media(IEnumerable<decimal?> valores)
         {
             var v = valores.Where(x => x.HasValue).Select(x => x.Value).ToList();
@@ -282,6 +285,17 @@ namespace GESTION_COLEGIAL.UI.Models
                         }
                     d.PromedioGeneral = Media(d.Filas.Select(f => f.NotaFinal ?? f.Promedio));
                 }
+
+                // Comentarios de los docentes por parcial: el general del docente guía primero.
+                d.Comentarios = (contenido.Comentarios ?? new List<DocumentoContenidoComentario>())
+                    .Where(c => !string.IsNullOrWhiteSpace(c.Texto) || (c.Codigos?.Count ?? 0) > 0)
+                    .GroupBy(c => new { c.Sem_Id, c.Pac_Id })
+                    .OrderBy(g => g.Key.Sem_Id ?? int.MaxValue).ThenBy(g => g.Key.Pac_Id ?? int.MaxValue)
+                    .Select(g => new KeyValuePair<string, List<DocumentoContenidoComentario>>(
+                        Columna(new DocumentoContenidoNota { Semestre = g.First().Semestre, Sem_Id = g.Key.Sem_Id, Parcial = g.First().Parcial }),
+                        g.OrderBy(c => c.Materia == null ? 0 : 1)
+                         .ThenBy(c => c.Materia ?? "", StringComparer.Create(CatalogoDocumentos.Cultura, true)).ToList()))
+                    .ToList();
             }
             else if (tipo == CatalogoDocumentos.Expediente)
             {
