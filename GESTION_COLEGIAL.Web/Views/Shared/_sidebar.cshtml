@@ -238,7 +238,7 @@
             }
             *@
 
-            @if (tiene("Listado de alumnos") || tiene("Directorio de Alumnos") || tiene("Pirámide de Matrícula") || tiene("Mensajes a Encargados") || tiene("Documentos alumno") || tiene("Matrícula nueva") || tiene("Fichas de salud") || tiene("Lista de espera") || tiene("Invitaciones al portal") || tiene("Solicitudes del portal"))
+            @if (tiene("Listado de alumnos") || tiene("Directorio de Alumnos") || tiene("Pirámide de Matrícula") || tiene("Mensajes a Encargados") || tiene("Documentos alumno") || tiene("Matrícula nueva") || tiene("Fichas de salud") || tiene("Carnets y etiquetas") || tiene("Lista de espera") || tiene("Invitaciones al portal") || tiene("Solicitudes del portal"))
             {
                 <li class="menu">
                     <a href="#Alumnos" data-toggle="collapse" aria-expanded="false" class="dropdown-toggle">
@@ -265,6 +265,7 @@
                         @if (tiene("Editar alumnos") || esAdmin) { <li>@Html.ActionLink("Vínculos familiares",     "Index", "VinculosFamiliares")</li> }
                         @if (tiene("Documentos alumno"))         { <li>@Html.ActionLink("Documentos del alumno",           "Index", "DocumentosAlumnoAdm")</li> }
                         @if (tiene("Fichas de salud") || esAdmin) { <li>@Html.ActionLink("Fichas de salud",                 "Index", "FichasSalud")</li> }
+                        @if (tiene("Carnets y etiquetas") || esAdmin) { <li>@Html.ActionLink("Carnets y etiquetas",           "Index", "Carnets")</li> }
                         @if (tiene("Invitaciones al portal") || esAdmin) { <li>@Html.ActionLink("Invitaciones al portal",   "Index", "InvitacionesPortal")</li> }
                         @if (tiene("Solicitudes del portal") || esAdmin) { <li>@Html.ActionLink("Solicitudes del portal",   "Index", "SolicitudesPortal")</li> }
                         @* Parentescos → consolidado en hub "Catálogos Comunes" (CatalogosComunes). Link suelto deshabilitado (test §7, ver TODO.md). Controller Parentescos sigue vivo: el hub lo reutiliza.
