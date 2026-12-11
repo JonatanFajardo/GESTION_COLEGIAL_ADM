@@ -127,36 +127,37 @@ var DashboardSecretaria = (function () {
         });
 
         var iconos = {
-            'cumple':    '&#x1F382;',   // cake
-            'documento': '&#x1F4C4;',   // page
-            'foto':      '&#x1F4F7;'    // camera
+            'cumple':    'fa-cake-candles',
+            'documento': 'fa-file-lines',
+            'foto':      'fa-camera'
         };
 
-        var html = '';
+        // Una fila por trámite; el color sale de la urgencia (paleta estándar: rojo / ámbar / cian).
+        var html = '<ul class="list-unstyled mb-0">';
         for (var i = 0; i < data.length; i++) {
             var t = data[i];
             var tipo = (t.Tipo || '').toLowerCase();
             var urgencia = (t.Urgencia || 'baja').toLowerCase();
-            var icono = iconos[tipo] || '&#x2139;&#xFE0F;';
+            var icono = iconos[tipo] || 'fa-circle-info';
 
-            var badgeClass = 'badge-info', alertClass = 'alert-light-info';
-            if (urgencia === 'alta')  { badgeClass = 'badge-danger'; alertClass = 'alert-light-danger'; }
-            if (urgencia === 'media') { badgeClass = 'badge-warning'; alertClass = 'alert-light-warning'; }
+            var badgeClass = 'outline-badge-info', colorClass = 'c-cian';
+            if (urgencia === 'alta')  { badgeClass = 'outline-badge-danger';  colorClass = 'c-rojo'; }
+            if (urgencia === 'media') { badgeClass = 'outline-badge-warning'; colorClass = 'c-ambar'; }
 
             var urgLabel = urgencia.charAt(0).toUpperCase() + urgencia.slice(1);
             var alumno  = escapeHtml(cleanText(t.Alumno));
             var detalle = escapeHtml(cleanText(t.Detalle));
 
-            html += '<div class="alert ' + alertClass + ' d-flex align-items-start mb-2">'
-                +   '<span class="mr-2">' + icono + '</span>'
-                +   '<div class="flex-grow-1">'
-                +     '<div class="font-weight-bold">' + (alumno || '—') + '</div>'
-                +     (detalle ? '<div class="small">' + detalle + '</div>' : '')
-                +     '<span class="badge ' + badgeClass + ' mt-1">' + urgLabel + '</span>'
+            html += '<li class="d-flex align-items-center py-2' + (i < data.length - 1 ? ' border-bottom' : '') + '">'
+                +   '<i class="fas ' + icono + ' ' + colorClass + ' mr-3" style="width:18px;text-align:center"></i>'
+                +   '<div class="flex-grow-1 mr-2">'
+                +     '<span class="font-weight-bold">' + (alumno || '—') + '</span>'
+                +     (detalle ? ' <span class="small text-muted">· ' + detalle + '</span>' : '')
                 +   '</div>'
-                + '</div>';
+                +   '<span class="badge ' + badgeClass + '">' + urgLabel + '</span>'
+                + '</li>';
         }
-        cont.innerHTML = html;
+        cont.innerHTML = html + '</ul>';
     }
 
     // Chart Matricula por Mes (line, 2 series)
@@ -198,11 +199,11 @@ var DashboardSecretaria = (function () {
                     {
                         label: 'Año Actual',
                         data: nuevasActual,
-                        borderColor: '#3b82f6',
-                        backgroundColor: 'rgba(59,130,246,.12)',
+                        borderColor: GCColores.indigo,
+                        backgroundColor: GCColores.suave(GCColores.indigo),
                         fill: true,
                         tension: 0.4,
-                        pointBackgroundColor: '#3b82f6',
+                        pointBackgroundColor: GCColores.indigo,
                         pointBorderColor: '#fff',
                         pointBorderWidth: 2,
                         pointRadius: 5,
@@ -310,7 +311,7 @@ var DashboardSecretaria = (function () {
                 datasets: [{
                     label: 'Alumnos',
                     data: valores,
-                    backgroundColor: '#6366f1',
+                    backgroundColor: GCColores.indigo,
                     borderRadius: 4,
                     borderSkipped: false
                 }]
@@ -344,68 +345,45 @@ var DashboardSecretaria = (function () {
         });
     }
 
-    // Tabla Documentos por Tipo (barra de progreso proporcional al máximo)
+    // Documentos pendientes por tipo: un mini-indicador por tipo arriba de la lista de alumnos.
 
     function renderDocsPorTipo(data) {
-        var tbody = document.getElementById('tabla-docs-tipo');
-        if (!tbody) return;
-
-        if (!data || data.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="3" class="text-center text-muted small py-4">Sin datos disponibles.</td></tr>';
-            return;
-        }
-
-        var max = 0;
-        for (var j = 0; j < data.length; j++) {
-            if ((data[j].Pendientes || 0) > max) max = data[j].Pendientes || 0;
-        }
-        if (max <= 0) max = 1;
-
-        var html = '';
-        for (var i = 0; i < data.length; i++) {
-            var row = data[i];
-            var pend = row.Pendientes || 0;
-            var pct = Math.round((pend / max) * 100);
-            var tipo = escapeHtml(cleanText(row.TipoDocumento) || '—');
-            html += '<tr>'
-                + '<td class="font-weight-bold">' + tipo + '</td>'
-                + '<td class="text-center font-weight-bold text-danger">' + fmtNum(pend) + '</td>'
-                + '<td>'
-                +   '<div class="progress mb-0">'
-                +     '<div class="progress-bar bg-danger" role="progressbar" style="width:' + pct + '%;"></div>'
-                +   '</div>'
-                + '</td>'
-                + '</tr>';
-        }
-        tbody.innerHTML = html;
+        var cont = document.getElementById('docs-tipos');
+        if (!cont) return;
+        if (!data || data.length === 0) { cont.innerHTML = ''; cont.style.display = 'none'; return; }
+        cont.style.display = '';
+        cont.innerHTML = data.map(function (row) {
+            return '<div class="mini-stat">'
+                + '<div class="mini-stat-valor c-ambar">' + fmtNum(row.Pendientes || 0) + '</div>'
+                + '<p class="mini-stat-label">' + escapeHtml(cleanText(row.TipoDocumento) || '—') + '</p>'
+                + '</div>';
+        }).join('');
     }
 
-    // Tabla Top alumnos con docs pendientes
+    // Alumnos con documentos pendientes: una línea por alumno (el detalle vive en Documentos del alumno).
 
     function renderAlumnosDocs(data) {
-        var tbody = document.getElementById('tabla-alumnos-docs');
-        if (!tbody) return;
+        var cont = document.getElementById('lista-alumnos-docs');
+        if (!cont) return;
 
         if (!data || data.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted small py-4">Sin datos disponibles.</td></tr>';
+            cont.innerHTML = '<p class="text-center text-muted small py-4 mb-0">Ningún alumno debe documentos.</p>';
             return;
         }
 
-        var rankClasses = ['badge-warning', 'badge-secondary', 'badge-info'];
-        var html = '';
+        var html = '<ul class="list-unstyled mb-0">';
         for (var i = 0; i < data.length; i++) {
             var row = data[i];
-            var rClass = i < 3 ? rankClasses[i] : 'outline-badge-secondary';
-            var alumno = escapeHtml(cleanText(row.Alumno) || '—');
-            var curso  = escapeHtml(cleanText(row.Curso)  || '—');
-            html += '<tr>'
-                + '<td><span class="badge ' + rClass + '">' + (i + 1) + '</span></td>'
-                + '<td class="font-weight-bold">' + alumno + '</td>'
-                + '<td class="text-muted">' + curso + '</td>'
-                + '<td class="text-center font-weight-bold text-danger">' + fmtNum(row.DocsPendientes) + '</td>'
-                + '</tr>';
+            var n = row.DocsPendientes || 0;
+            html += '<li class="d-flex align-items-center py-2' + (i < data.length - 1 ? ' border-bottom' : '') + '">'
+                +   '<div class="flex-grow-1 mr-2" style="min-width:0">'
+                +     '<span class="font-weight-bold">' + escapeHtml(cleanText(row.Alumno) || '—') + '</span>'
+                +     ' <span class="small text-muted">· ' + escapeHtml(cleanText(row.Curso) || '—') + '</span>'
+                +   '</div>'
+                +   '<span class="small font-weight-bold c-ambar text-nowrap">' + fmtNum(n) + (n === 1 ? ' documento' : ' documentos') + '</span>'
+                + '</li>';
         }
-        tbody.innerHTML = html;
+        cont.innerHTML = html + '</ul>';
     }
 
     // Tabla Encargados Incompletos

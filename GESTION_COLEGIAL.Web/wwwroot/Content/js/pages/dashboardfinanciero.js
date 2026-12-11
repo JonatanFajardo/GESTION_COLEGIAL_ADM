@@ -116,9 +116,9 @@ var DashboardFinanciero = (function () {
             data: {
                 labels: labels,
                 datasets: [
-                    { label: 'Facturado', data: facturado, borderColor: '#0ea5e9', backgroundColor: 'rgba(14,165,233,.12)', fill: true, tension: 0.4, pointBackgroundColor: '#0ea5e9', pointBorderColor: '#fff', pointBorderWidth: 2, pointRadius: 4, pointHoverRadius: 6, borderWidth: 2 },
-                    { label: 'Cobrado',   data: cobrado,   borderColor: '#14b8a6', backgroundColor: 'rgba(20,184,166,.10)', fill: true, tension: 0.4, pointBackgroundColor: '#14b8a6', pointBorderColor: '#fff', pointBorderWidth: 2, pointRadius: 4, pointHoverRadius: 6, borderWidth: 2 },
-                    { label: 'Pendiente', data: pendiente, borderColor: '#f59e0b', backgroundColor: 'transparent', fill: false, tension: 0.4, pointBackgroundColor: '#f59e0b', pointBorderColor: '#fff', pointBorderWidth: 2, pointRadius: 3, pointHoverRadius: 5, borderWidth: 2, borderDash: [5, 4] }
+                    { label: 'Facturado', data: facturado, borderColor: GCColores.gris, backgroundColor: GCColores.suave(GCColores.gris, .10), fill: true, tension: 0.4, pointBackgroundColor: GCColores.gris, pointBorderColor: '#fff', pointBorderWidth: 2, pointRadius: 4, pointHoverRadius: 6, borderWidth: 2 },
+                    { label: 'Cobrado',   data: cobrado,   borderColor: GCColores.esmeralda, backgroundColor: GCColores.suave(GCColores.esmeralda, .10), fill: true, tension: 0.4, pointBackgroundColor: GCColores.esmeralda, pointBorderColor: '#fff', pointBorderWidth: 2, pointRadius: 4, pointHoverRadius: 6, borderWidth: 2 },
+                    { label: 'Pendiente', data: pendiente, borderColor: GCColores.ambar, backgroundColor: 'transparent', fill: false, tension: 0.4, pointBackgroundColor: GCColores.ambar, pointBorderColor: '#fff', pointBorderWidth: 2, pointRadius: 3, pointHoverRadius: 5, borderWidth: 2, borderDash: [5, 4] }
                 ]
             },
             options: {
@@ -141,12 +141,12 @@ var DashboardFinanciero = (function () {
         var ctx = document.getElementById('chart-estado-cartera');
         if (!ctx) return;
         var labels = [], valores = [];
-        var colorMap = { 'Cobrado': '#22c55e', 'Pendiente': '#f59e0b', 'Mora': '#ef4444' };
+        var colorMap = { 'Cobrado': GCColores.esmeralda, 'Pendiente': GCColores.ambar, 'Mora': GCColores.rojo };
         var colors = [];
         for (var i = 0; i < data.length; i++) {
             labels.push(data[i].Estado || '—');
             valores.push(Number(data[i].Total) || 0);
-            colors.push(colorMap[data[i].Estado] || '#94a3b8');
+            colors.push(colorMap[data[i].Estado] || GCColores.gris);
         }
         _charts['estado'] = new Chart(ctx, {
             type: 'pie',
@@ -166,7 +166,7 @@ var DashboardFinanciero = (function () {
         var ctx = document.getElementById('chart-forma-pago');
         if (!ctx) return;
         var labels = [], valores = [], total = 0;
-        var palette = ['#14b8a6','#0ea5e9','#6366f1','#a855f7','#f59e0b','#ef4444'];
+        var palette = GCColores.serie;
         for (var i = 0; i < data.length; i++) {
             labels.push(data[i].Fpa_Descripcion || '—');
             valores.push(Number(data[i].Total) || 0);
@@ -198,7 +198,7 @@ var DashboardFinanciero = (function () {
         }
         _charts['cobros-cpa'] = new Chart(ctx, {
             type: 'bar',
-            data: { labels: labels, datasets: [{ label: 'Cobrado', data: valores, backgroundColor: '#0ea5e9', borderRadius: 5, borderSkipped: false }] },
+            data: { labels: labels, datasets: [{ label: 'Cobrado', data: valores, backgroundColor: GCColores.esmeralda, borderRadius: 5, borderSkipped: false }] },
             options: {
                 indexAxis: 'y', responsive: true, maintainAspectRatio: true,
                 plugins: {
@@ -224,7 +224,7 @@ var DashboardFinanciero = (function () {
         }
         _charts['mor-cpa'] = new Chart(ctx, {
             type: 'bar',
-            data: { labels: labels, datasets: [{ label: 'Mora', data: valores, backgroundColor: '#ef4444', borderRadius: 5, borderSkipped: false }] },
+            data: { labels: labels, datasets: [{ label: 'Mora', data: valores, backgroundColor: GCColores.rojo, borderRadius: 5, borderSkipped: false }] },
             options: {
                 indexAxis: 'y', responsive: true, maintainAspectRatio: true,
                 plugins: {
@@ -281,7 +281,7 @@ var DashboardFinanciero = (function () {
         if (stat) stat.textContent = 'Total mes: ' + fmtMoney(total);
         _charts['dia'] = new Chart(ctx, {
             type: 'bar',
-            data: { labels: labels, datasets: [{ label: 'Cobrado', data: valores, backgroundColor: 'rgba(34,197,94,.75)', borderRadius: 4, borderSkipped: false, borderColor: '#16a34a', borderWidth: 1 }] },
+            data: { labels: labels, datasets: [{ label: 'Cobrado', data: valores, backgroundColor: GCColores.esmeralda, borderRadius: 4, borderSkipped: false, borderColor: GCColores.esmeralda, borderWidth: 1 }] },
             options: {
                 responsive: true, maintainAspectRatio: true,
                 plugins: {

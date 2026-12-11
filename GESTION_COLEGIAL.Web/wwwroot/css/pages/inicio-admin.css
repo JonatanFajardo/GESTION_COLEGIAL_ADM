@@ -1,0 +1,158 @@
+/* Inicio del administrador: saludo, frase del día, aviso, grilla "Tus módulos" y ayuda.
+   Colores de la marca: naranja #f97316 (barra superior), azul noche #1b2e4b y gris #888ea8. */
+
+.inicio-admin { --ini-naranja: #f97316; --ini-noche: #1b2e4b; --ini-gris: #94a3b8; --ini-borde: #e0e6ed; --ini-texto: #0e1726; }
+html.gc-dark .inicio-admin { --ini-noche: #0b1220; --ini-borde: #334155; --ini-texto: #e2e8f0; }
+
+.inicio-admin > section { margin-bottom: 18px; }
+
+/* ── Saludo ── */
+.inicio-hero {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    gap: 28px;
+    padding: 30px 32px 26px;
+    border-radius: 10px;
+}
+.inicio-hero::before {          /* franja superior en tres colores */
+    content: "";
+    position: absolute;
+    left: 0; right: 0; top: 0;
+    height: 4px;
+    background: linear-gradient(90deg, var(--ini-naranja) 0 33.3%, #64748b 33.3% 66.6%, var(--ini-noche) 66.6% 100%);
+}
+.inicio-hero::after {           /* anillos decorativos a la derecha */
+    content: "";
+    position: absolute;
+    right: -40px; top: -60px;
+    width: 240px; height: 240px;
+    border-radius: 50%;
+    border: 26px solid rgba(249, 115, 22, .07);
+    box-shadow: 120px 30px 0 -26px transparent, 110px 20px 0 0 rgba(100, 116, 139, .07);
+    pointer-events: none;
+}
+.inicio-hero-logo { width: 92px; height: 92px; flex-shrink: 0; position: relative; z-index: 1; }
+.inicio-hero-texto { position: relative; z-index: 1; min-width: 0; }
+.inicio-hero-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 3px 12px;
+    border-radius: 999px;
+    background: #fff1e6;
+    color: #c2410c;
+    font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+}
+.inicio-hero h2 { margin: 10px 0 4px; font-size: 1.9rem; font-weight: 800; color: var(--ini-texto); }
+.inicio-hero-nombre { color: var(--ini-naranja); }
+.inicio-hero-sub { margin-bottom: 12px; color: #888ea8; }
+.inicio-hero-sub b { color: var(--ini-texto); }
+.inicio-hero-meta { display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: 13px; color: #888ea8; }
+.inicio-hero-meta .font-weight-bold { color: var(--ini-noche); }
+.inicio-hero-meta i { margin-right: 4px; }
+html.gc-dark .inicio-hero-chip { background: rgba(249, 115, 22, .16); color: #fdba74; }
+html.gc-dark .inicio-hero-meta .font-weight-bold { color: #e2e8f0; }
+
+/* ── Frase del día y ayuda: tarjeta con borde naranja a la izquierda ── */
+.inicio-frase,
+.inicio-ayuda {
+    display: flex; align-items: center; gap: 16px;
+    padding: 18px 24px;
+    border-radius: 10px;
+    border-left: 4px solid var(--ini-naranja);
+}
+.inicio-frase-icono {
+    width: 34px; height: 34px; flex-shrink: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    border-radius: 50%;
+    background: #fff1e6; color: var(--ini-naranja);
+    font-size: 14px;
+}
+html.gc-dark .inicio-frase-icono { background: rgba(249, 115, 22, .16); }
+.inicio-etiqueta { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #888ea8; margin-bottom: 4px; }
+#frase-dia { font-size: 1.05rem; font-weight: 600; font-style: italic; color: var(--ini-texto); }
+.inicio-ayuda { margin-top: 6px; }
+.inicio-ayuda-titulo { color: var(--ini-texto); }
+
+/* ── Aviso azul noche ── */
+.inicio-aviso {
+    display: flex; align-items: center; gap: 18px;
+    padding: 18px 22px;
+    border-radius: 10px;
+    background: var(--ini-noche);
+    box-shadow: 0 6px 16px rgba(27, 46, 75, .18);
+}
+.inicio-aviso-icono {
+    width: 42px; height: 42px; flex-shrink: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    border-radius: 50%;
+    background: var(--ini-naranja); color: #fff;
+    font-size: 20px;
+}
+.inicio-aviso-titulo { color: #fff; font-weight: 700; font-size: 1.05rem; }
+.inicio-aviso-sub { color: #cbd5e1; font-size: 13px; }
+
+/* ── Tus módulos ── */
+.inicio-titulo { margin: 26px 0 2px; font-weight: 800; color: var(--ini-texto); }
+
+.inicio-modulo {
+    height: 100%;
+    display: flex; flex-direction: column;
+    padding: 18px 18px 14px;
+    background: #fff;
+    border: 1px solid var(--ini-borde);
+    border-top: 4px solid var(--ini-naranja);
+    border-radius: 10px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, .04);
+}
+.inicio-modulo.acento-1 { border-top-color: var(--ini-noche); }
+.inicio-modulo.acento-2 { border-top-color: #64748b; }
+html.gc-dark .inicio-modulo { background: #1e293b; }
+html.gc-dark .inicio-modulo.acento-1 { border-top-color: #475569; }
+
+.inicio-modulo-cabeza { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.inicio-modulo-cabeza h6 { margin: 0; font-weight: 700; font-size: 15px; color: var(--ini-texto); }
+.inicio-modulo-cabeza small { color: #888ea8; }
+.inicio-modulo-icono {
+    width: 38px; height: 38px; flex-shrink: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    border-radius: 8px;
+    background: #f1f5f9; color: #475569;
+}
+.inicio-modulo.acento-0 .inicio-modulo-icono { background: #fff1e6; color: var(--ini-naranja); }
+.inicio-modulo-icono svg { width: 18px; height: 18px; stroke: currentColor; }
+html.gc-dark .inicio-modulo-icono { background: #334155; color: #cbd5e1; }
+html.gc-dark .inicio-modulo.acento-0 .inicio-modulo-icono { background: rgba(249, 115, 22, .16); }
+
+.inicio-modulo-enlaces { list-style: none; margin: 0; padding: 0; }
+.inicio-modulo-enlaces li + li { border-top: 1px solid #f1f5f9; }
+html.gc-dark .inicio-modulo-enlaces li + li { border-top-color: #334155; }
+.inicio-modulo-enlaces a {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 8px 2px;
+    font-size: 13.5px;
+    color: #3b3f5c;
+}
+.inicio-modulo-enlaces a i { font-size: 11px; color: #bfc9d4; transition: transform .15s; }
+.inicio-modulo-enlaces a:hover { color: var(--ini-naranja); text-decoration: none; }
+.inicio-modulo-enlaces a:hover i { color: var(--ini-naranja); transform: translateX(2px); }
+html.gc-dark .inicio-modulo-enlaces a { color: #cbd5e1; }
+.inicio-modulo-enlaces .inicio-nuevo { font-size: 10px; padding: 1px 6px; margin-left: 4px; vertical-align: 1px; }
+
+.inicio-ver-mas {
+    align-self: flex-start;
+    margin-top: 6px;
+    padding: 2px 0;
+    border: 0; background: none;
+    font-size: 12.5px; font-weight: 700;
+    color: #3b3f5c;
+    cursor: pointer;
+}
+.inicio-ver-mas:hover { color: var(--ini-naranja); }
+html.gc-dark .inicio-ver-mas { color: #cbd5e1; }
+
+@media (max-width: 575px) {
+    .inicio-hero { flex-direction: column; align-items: flex-start; gap: 14px; padding: 24px 18px 20px; }
+    .inicio-hero-logo { width: 64px; height: 64px; }
+    .inicio-hero h2 { font-size: 1.5rem; }
+}

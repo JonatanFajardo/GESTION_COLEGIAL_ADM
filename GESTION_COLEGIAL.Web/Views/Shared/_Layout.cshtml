@@ -5,11 +5,14 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Gestion colegial administrativo</title>
-    <!-- App favicon -->
-    <link rel="shortcut icon" href="~/Content/img/favicon.ico">
+    <!-- Icono (guara): fuente editable en Content/img/guara/guara-icono.svg -->
+    <link rel="icon" href="~/Content/img/favicon.ico" sizes="48x48" />
+    <link rel="icon" type="image/svg+xml" href="~/Content/img/guara/favicon.svg" id="gc-favicon"
+          data-logo-cabeza="@Url.Content("~/Content/img/guara/favicon.svg")"
+          data-logo-g="@Url.Content("~/Content/img/guara/favicon-g.svg")" />
+    <link rel="apple-touch-icon" href="~/Content/img/guara/apple-touch-icon.png" />
 
     <!-- App css -->
-    <link rel="icon" type="image/x-icon" href="~/Content/img/favicon.ico" />
 
     <link href="~/Content/plugins/bootstrap/css/bootstrap.css" rel="stylesheet" type="text/css" />
 
@@ -67,7 +70,7 @@
     @RenderSection("Styles", required: false)
 
     @* Aplicar tema guardado antes de que cargue el body para evitar flash *@
-    <script>(function(){var t=localStorage.getItem('gc-theme');if(t)document.documentElement.classList.add(t);if(localStorage.getItem('gc-dark-mode')==='1')document.documentElement.classList.add('gc-dark');if(localStorage.getItem('gc-density')==='compact')document.documentElement.classList.add('gc-density-compact');})();</script>
+    <script>(function(){var t=localStorage.getItem('gc-theme');if(t)document.documentElement.classList.add(t);if(localStorage.getItem('gc-dark-mode')==='1')document.documentElement.classList.add('gc-dark');if(localStorage.getItem('gc-density')==='compact')document.documentElement.classList.add('gc-density-compact');if(localStorage.getItem('gc-logo')==='g'){document.documentElement.classList.add('gc-logo-g');var f=document.getElementById('gc-favicon');if(f)f.href=f.getAttribute('data-logo-g');}})();</script>
 
 </head>
 <body data-spy="scroll" data-target="#navSection" data-offset="140">
@@ -183,6 +186,7 @@
 
     @* Charts *@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="~/Content/js/graficos-comun.js" asp-append-version="true"></script>
 
     @* pdfmake — usado por la generación de constancias de graduados *@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/pdfmake.min.js"></script>
@@ -261,6 +265,19 @@
                         <input type="checkbox" id="toggle-dark-mode">
                         <span class="ajustes-toggle-track"></span>
                     </label>
+                </div>
+
+                <!-- Logo (menú lateral y pestaña del navegador) -->
+                <div class="ajustes-row-between mt-3">
+                    <span class="ajustes-item-label mb-0">Logo</span>
+                    <div class="ajustes-segmented">
+                        <button class="ajustes-seg-btn ajustes-logo-btn" data-logo="" title="Cabeza de guara">
+                            <img src="~/Content/img/guara/guara-icono.svg" alt="" width="18" height="18" /> Cabeza
+                        </button>
+                        <button class="ajustes-seg-btn ajustes-logo-btn" data-logo="g" title="Letra g de Guara">
+                            <img src="~/Content/img/guara/guara-g.svg" alt="" width="18" height="18" /> Letra g
+                        </button>
+                    </div>
                 </div>
 
                 <!-- Interfaz -->

@@ -70,11 +70,54 @@
         transform: translate3d(-141px, 0, 0px);
     }
 
+/* Las vistas usan el HTML del demo de CORK (cifra en h6.value, sin fila .w-header), mientras
+   este archivo es de una versión anterior (cifra en p.value y 36px arriba para la cabecera).
+   El espacio de arriba solo se deja cuando hay cabecera, y h6.value lleva el estilo de cifra. */
 .widget-card-four .w-content {
     display: flex;
     justify-content: space-between;
+    gap: 12px;
+}
+
+.widget-card-four .w-header + .w-content {
     margin-top: 36px;
 }
+
+/* Filas de 6 tarjetas (col-*-2): cifra e ícono no caben lado a lado → ícono arriba,
+   menos relleno lateral y cifra que se achica con la pantalla (L 36,200.00 cabe desde 1366px). */
+.col-md-2 > .widget.widget-card-four,
+.col-lg-2 > .widget.widget-card-four,
+.col-xl-2 > .widget.widget-card-four {
+    padding: 20px 16px;
+}
+
+.col-md-2 > .widget-card-four .w-content,
+.col-lg-2 > .widget-card-four .w-content,
+.col-xl-2 > .widget-card-four .w-content {
+    flex-direction: column-reverse;
+    align-items: flex-start;
+    gap: 10px;
+}
+
+.col-md-2 > .widget-card-four .w-info h6.value,
+.col-lg-2 > .widget-card-four .w-info h6.value,
+.col-xl-2 > .widget-card-four .w-info h6.value {
+    font-size: clamp(18px, 1.4vw, 23px);
+}
+
+    /* Selector corto a propósito: el modo oscuro de theme.css (html.gc-dark ... .w-info h6) debe ganar. */
+    .widget-card-four .w-info h6.value {
+        font-weight: 600;
+        font-size: 23px;
+        line-height: 1.2;
+        letter-spacing: 0;
+        color: #0e1726;
+        margin-bottom: 4px;
+    }
+
+    .widget-card-four .w-content .w-info p {
+        margin-bottom: 0;
+    }
 
     .widget-card-four .w-content .w-info p.value {
         font-weight: 500;

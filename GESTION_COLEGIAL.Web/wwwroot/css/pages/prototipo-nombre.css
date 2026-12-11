@@ -1,0 +1,53 @@
+/* Prototipo: comparación de nombres del sistema. Solo maquetas (no reemplazan las piezas reales). */
+
+.pn-card .widget-content-area { padding: 20px; }
+
+.pn-card.pn-recomendado { box-shadow: 0 0 0 2px #1abc9c, 0 4px 16px rgba(0, 0, 0, .06); }
+
+.pn-titulo { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+.pn-titulo h5 { margin: 0; font-weight: 700; color: #0e1726; }
+.pn-significado { color: #515365; font-size: 13px; margin-bottom: 16px; min-height: 38px; }
+
+.pn-seccion { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: #888ea8; margin: 16px 0 6px; }
+
+/* Logo (cuadro con degradado) */
+.pn-logo { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; color: #fff; flex-shrink: 0; font-size: 16px; }
+.pn-logo svg { width: 20px; height: 20px; }
+.pn-logo-grande { width: 56px; height: 56px; border-radius: 14px; font-size: 26px; }
+.pn-logo-grande svg { width: 30px; height: 30px; }
+
+/* Pantalla de ingreso */
+.pn-login { border-radius: 10px; padding: 22px 16px; text-align: center; color: #fff; background: linear-gradient(135deg, #1b2e4b, #3b3f5c); }
+.pn-login .pn-logo { margin: 0 auto 10px; box-shadow: 0 6px 18px rgba(0, 0, 0, .25); }
+.pn-login-nombre { font-size: 24px; font-weight: 800; color: #fff; line-height: 1.1; }
+.pn-login-sub { font-size: 12px; color: #d3d6e4; margin-top: 4px; }
+
+/* Barra lateral */
+.pn-sidebar { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border: 1px solid #e0e6ed; border-radius: 10px; background: #fff; }
+.pn-sb-nombre { font-size: 13px; font-weight: 700; color: #0e1726; line-height: 1.3; }
+.pn-sb-sub { font-size: 11px; color: #888ea8; }
+
+/* Pestaña del navegador + encabezado */
+.pn-navegador { border: 1px solid #e0e6ed; border-radius: 10px; overflow: hidden; }
+.pn-tab { display: inline-flex; align-items: center; gap: 6px; background: #fff; color: #3b3f5c; font-size: 12px; padding: 6px 12px; border-radius: 8px 8px 0 0; margin: 6px 0 0 8px; max-width: 85%; }
+.pn-tab-barra { background: #e9ecf3; }
+.pn-tab .pn-logo { width: 16px; height: 16px; border-radius: 4px; font-size: 9px; }
+.pn-tab .pn-logo svg { width: 10px; height: 10px; }
+.pn-header { background: #0e1726; color: #fff; font-weight: 700; font-size: 13px; letter-spacing: .03em; padding: 10px 14px; }
+
+/* Pie del recibo */
+.pn-recibo { border: 1px dashed #bfc9d4; border-radius: 10px; padding: 10px 14px; text-align: center; font-size: 12px; color: #515365; background: #fafafa; }
+.pn-recibo strong { color: #0e1726; }
+
+/* Así suena */
+.pn-frases { margin: 0; padding-left: 18px; font-size: 13px; color: #3b3f5c; }
+.pn-frases li { margin-bottom: 3px; }
+
+/* ¿Ya lo usa otro? */
+.pn-choque { font-size: 13px; border-radius: 8px; padding: 10px 12px; }
+.pn-choque-ok { background: #e6f7f3; color: #0b6b56; }
+.pn-choque-riesgo { background: #fff6e5; color: #8a5a00; }
+.pn-choque-malo { background: #fdecee; color: #a01f2e; }
+.pn-dominios { font-size: 12px; color: #515365; margin-top: 8px; }
+
+.pn-probar { margin-top: 18px; }

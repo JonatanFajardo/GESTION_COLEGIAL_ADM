@@ -135,17 +135,17 @@ var DashboardCajero = (function () {
                         type: 'line',
                         label: 'Monto',
                         data: montos,
-                        borderColor: '#15803d',
-                        backgroundColor: 'rgba(21,128,61,.12)',
+                        borderColor: GCColores.esmeralda,
+                        backgroundColor: GCColores.suave(GCColores.esmeralda),
                         fill: true, tension: 0.4,
-                        pointBackgroundColor: '#15803d', pointBorderColor: '#fff',
+                        pointBackgroundColor: GCColores.esmeralda, pointBorderColor: '#fff',
                         pointBorderWidth: 2, pointRadius: 3, pointHoverRadius: 5,
                         borderWidth: 2, yAxisID: 'y1'
                     },
                     {
                         label: '# Cobros',
                         data: cantidades,
-                        backgroundColor: '#f59e0b',
+                        backgroundColor: GCColores.indigo,
                         borderRadius: 4, borderSkipped: false,
                         yAxisID: 'y'
                     }
@@ -179,7 +179,7 @@ var DashboardCajero = (function () {
         var ctx = document.getElementById('chart-forma-pago');
         if (!ctx) return;
         var labels = [], valores = [], total = 0;
-        var palette = ['#22c55e','#3b82f6','#a855f7','#f59e0b','#ef4444','#14b8a6'];
+        var palette = GCColores.serie;
         for (var i = 0; i < data.length; i++) {
             labels.push(data[i].Fpa_Descripcion || '—');
             valores.push(Number(data[i].Total || 0));
@@ -245,7 +245,7 @@ var DashboardCajero = (function () {
 
         _charts['concepto'] = new Chart(ctx, {
             type: 'bar',
-            data: { labels: labels, datasets: [{ label: 'Monto', data: valores, backgroundColor: '#14b8a6', borderRadius: 5, borderSkipped: false }] },
+            data: { labels: labels, datasets: [{ label: 'Monto', data: valores, backgroundColor: GCColores.esmeralda, borderRadius: 5, borderSkipped: false }] },
             options: {
                 indexAxis: 'y', responsive: true, maintainAspectRatio: true,
                 plugins: {
@@ -279,8 +279,8 @@ var DashboardCajero = (function () {
             data: {
                 labels: labels,
                 datasets: [
-                    { label: 'Monto', data: montos, borderColor: '#3b82f6', backgroundColor: 'rgba(59,130,246,.12)', fill: true, tension: 0.4, pointBackgroundColor: '#3b82f6', pointBorderColor: '#fff', pointBorderWidth: 2, pointRadius: 5, pointHoverRadius: 7, borderWidth: 3, yAxisID: 'y1' },
-                    { label: '# Cobros', data: cant, borderColor: '#f59e0b', backgroundColor: 'transparent', fill: false, tension: 0.4, pointBackgroundColor: '#f59e0b', pointBorderColor: '#fff', pointBorderWidth: 2, pointRadius: 4, pointHoverRadius: 6, borderWidth: 2, yAxisID: 'y' }
+                    { label: 'Monto', data: montos, borderColor: GCColores.esmeralda, backgroundColor: GCColores.suave(GCColores.esmeralda), fill: true, tension: 0.4, pointBackgroundColor: GCColores.esmeralda, pointBorderColor: '#fff', pointBorderWidth: 2, pointRadius: 5, pointHoverRadius: 7, borderWidth: 3, yAxisID: 'y1' },
+                    { label: '# Cobros', data: cant, borderColor: GCColores.indigo, backgroundColor: 'transparent', fill: false, tension: 0.4, pointBackgroundColor: GCColores.indigo, pointBorderColor: '#fff', pointBorderWidth: 2, pointRadius: 4, pointHoverRadius: 6, borderWidth: 2, yAxisID: 'y' }
                 ]
             },
             options: {
