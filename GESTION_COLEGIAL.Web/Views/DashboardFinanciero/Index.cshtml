@@ -24,94 +24,11 @@
         </div>
     </div>
 
-    <!-- ══ Evolución mensual ══ -->
-    <h6 class="text-muted text-uppercase font-weight-bold small mb-3"><i class="fas fa-chart-line mr-1"></i>Evolución Mensual (12 Meses)</h6>
-    <div class="row">
-        <div class="col-md-12 layout-spacing">
-            <div class="statbox widget box box-shadow">
-                <div class="widget-header">
-                    <div class="row"><div class="col-12 d-flex flex-wrap align-items-center justify-content-between"><h4><i class="fas fa-arrow-trend-up mr-1"></i>Facturado vs. Cobrado</h4><span class="small font-weight-bold text-muted" id="stat-evol"></span></div></div>
-                </div>
-                <div class="widget-content widget-content-area">
-                <canvas class="dash-chart-h260" id="chart-ingresos-mensuales"></canvas>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- ══ Calendario escolar ══ -->
-    <h6 class="text-muted text-uppercase font-weight-bold small mb-3"><i class="bi bi-calendar3 mr-1"></i>Calendario</h6>
-    <div class="row mb-4">
-        <div class="col-md-12">
-            @await Html.PartialAsync("_ProximosDias")
-        </div>
-    </div>
-
-    <!-- ══ Estado y distribución ══ -->
-    <h6 class="text-muted text-uppercase font-weight-bold small mb-3"><i class="fas fa-chart-pie mr-1"></i>Estado y Distribución de Cartera</h6>
-    <div class="row">
-        <div class="col-md-4 layout-spacing">
-            <div class="statbox widget box box-shadow">
-                <div class="widget-header">
-                    <div class="row"><div class="col-12 d-flex flex-wrap align-items-center justify-content-between"><h4><i class="fas fa-chart-pie mr-1"></i>Estado de Cartera</h4></div></div>
-                </div>
-                <div class="widget-content widget-content-area">
-                <canvas class="dash-chart-h240" id="chart-estado-cartera"></canvas>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-4 layout-spacing">
-            <div class="statbox widget box box-shadow">
-                <div class="widget-header">
-                    <div class="row"><div class="col-12 d-flex flex-wrap align-items-center justify-content-between"><h4><i class="fas fa-credit-card mr-1"></i>Cobros por Forma de Pago</h4><span class="small font-weight-bold text-muted" id="stat-fpa"></span></div></div>
-                </div>
-                <div class="widget-content widget-content-area">
-                <canvas class="dash-chart-h240" id="chart-forma-pago"></canvas>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-4 layout-spacing">
-            <div class="statbox widget box box-shadow">
-                <div class="widget-header">
-                    <div class="row"><div class="col-12 d-flex flex-wrap align-items-center justify-content-between"><h4><i class="fas fa-list-ol mr-1"></i>Top Conceptos Cobrados</h4></div></div>
-                </div>
-                <div class="widget-content widget-content-area">
-                <canvas class="dash-chart-h240" id="chart-cobros-concepto"></canvas>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- ══ Morosidad ══ -->
-    <h6 class="text-muted text-uppercase font-weight-bold small mb-3"><i class="fas fa-circle-exclamation mr-1"></i>Morosidad</h6>
-    <div class="row">
-        <div class="col-md-6 layout-spacing">
-            <div class="statbox widget box box-shadow">
-                <div class="widget-header">
-                    <div class="row"><div class="col-12 d-flex flex-wrap align-items-center justify-content-between"><h4><i class="fas fa-tag mr-1"></i>Morosidad por Concepto</h4></div></div>
-                </div>
-                <div class="widget-content widget-content-area">
-                <canvas class="dash-chart-h260" id="chart-morosidad-concepto"></canvas>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-6 layout-spacing">
-            <div class="statbox widget box box-shadow">
-                <div class="widget-header">
-                    <div class="row"><div class="col-12 d-flex flex-wrap align-items-center justify-content-between"><h4><i class="fas fa-users mr-1"></i>Top Alumnos Morosos</h4><span class="small font-weight-bold text-muted" id="stat-morosos"></span></div></div>
-                </div>
-                <div class="widget-content widget-content-area">
-                <div id="lista-morosos" class="fin-scroll"></div>
-                </div>
-            </div>
-        </div>
-    </div>
-
     <!-- ══ KPIs principales: dinero ══ -->
     <h6 class="text-muted text-uppercase font-weight-bold small mb-3"><i class="fas fa-sack-dollar mr-1"></i>Indicadores Económicos del Mes</h6>
     <div class="row">
         <div class="col-md-3 col-sm-6 col-6 layout-spacing">
-            <div class="widget widget-card-four h-100">
+            <div class="widget widget-card-four h-100 kpi-cian">
                 <div class="widget-content">
                     <div class="w-content">
                         <div class="w-info">
@@ -124,7 +41,7 @@
             </div>
         </div>
         <div class="col-md-3 col-sm-6 col-6 layout-spacing">
-            <div class="widget widget-card-four h-100">
+            <div class="widget widget-card-four h-100 kpi-esmeralda">
                 <div class="widget-content">
                     <div class="w-content">
                         <div class="w-info">
@@ -137,7 +54,7 @@
             </div>
         </div>
         <div class="col-md-3 col-sm-6 col-6 layout-spacing">
-            <div class="widget widget-card-four h-100">
+            <div class="widget widget-card-four h-100 kpi-ambar">
                 <div class="widget-content">
                     <div class="w-content">
                         <div class="w-info">
@@ -150,7 +67,7 @@
             </div>
         </div>
         <div class="col-md-3 col-sm-6 col-6 layout-spacing">
-            <div class="widget widget-card-four h-100">
+            <div class="widget widget-card-four h-100 kpi-rojo">
                 <div class="widget-content">
                     <div class="w-content">
                         <div class="w-info">
@@ -168,7 +85,7 @@
     <h6 class="text-muted text-uppercase font-weight-bold small mb-3"><i class="fas fa-chart-simple mr-1"></i>Métricas Operativas</h6>
     <div class="row">
         <div class="col-md-3 col-sm-6 col-6 layout-spacing">
-            <div class="widget widget-card-four h-100">
+            <div class="widget widget-card-four h-100 kpi-esmeralda">
                 <div class="widget-content">
                     <div class="w-content">
                         <div class="w-info">
@@ -181,7 +98,7 @@
             </div>
         </div>
         <div class="col-md-3 col-sm-6 col-6 layout-spacing">
-            <div class="widget widget-card-four h-100">
+            <div class="widget widget-card-four h-100 kpi-cian">
                 <div class="widget-content">
                     <div class="w-content">
                         <div class="w-info">
@@ -194,7 +111,7 @@
             </div>
         </div>
         <div class="col-md-3 col-sm-6 col-6 layout-spacing">
-            <div class="widget widget-card-four h-100">
+            <div class="widget widget-card-four h-100 kpi-esmeralda">
                 <div class="widget-content">
                     <div class="w-content">
                         <div class="w-info">
@@ -207,7 +124,7 @@
             </div>
         </div>
         <div class="col-md-3 col-sm-6 col-6 layout-spacing">
-            <div class="widget widget-card-four h-100">
+            <div class="widget widget-card-four h-100 kpi-rojo">
                 <div class="widget-content">
                     <div class="w-content">
                         <div class="w-info">
@@ -216,6 +133,89 @@
                         </div>
                         <div><div class="w-icon"><i class="fas fa-user-clock"></i></div></div>
                     </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ══ Calendario escolar ══ -->
+    <h6 class="text-muted text-uppercase font-weight-bold small mb-3"><i class="bi bi-calendar3 mr-1"></i>Calendario</h6>
+    <div class="row mb-4">
+        <div class="col-md-12">
+            @await Html.PartialAsync("_ProximosDias")
+        </div>
+    </div>
+
+    <!-- ══ Evolución mensual ══ -->
+    <h6 class="text-muted text-uppercase font-weight-bold small mb-3"><i class="fas fa-chart-line mr-1"></i>Evolución Mensual (12 Meses)</h6>
+    <div class="row">
+        <div class="col-md-12 layout-spacing">
+            <div class="statbox widget box box-shadow">
+                <div class="widget-header">
+                    <div class="row"><div class="col-12 d-flex flex-wrap align-items-center justify-content-between"><h4><i class="fas fa-arrow-trend-up mr-1"></i>Facturado vs. Cobrado</h4><span class="small font-weight-bold text-muted" id="stat-evol"></span></div></div>
+                </div>
+                <div class="widget-content widget-content-area">
+                <canvas class="dash-chart-h260" id="chart-ingresos-mensuales"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ══ Estado y distribución ══ -->
+    <h6 class="text-muted text-uppercase font-weight-bold small mb-3"><i class="fas fa-chart-pie mr-1"></i>Estado y Distribución de Cartera</h6>
+    <div class="row">
+        <div class="col-md-4 layout-spacing">
+            <div class="statbox widget box box-shadow h-100">
+                <div class="widget-header">
+                    <div class="row"><div class="col-12 d-flex flex-wrap align-items-center justify-content-between"><h4><i class="fas fa-chart-pie mr-1"></i>Estado de Cartera</h4></div></div>
+                </div>
+                <div class="widget-content widget-content-area">
+                <canvas class="dash-chart-h240" id="chart-estado-cartera"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 layout-spacing">
+            <div class="statbox widget box box-shadow h-100">
+                <div class="widget-header">
+                    <div class="row"><div class="col-12 d-flex flex-wrap align-items-center justify-content-between"><h4><i class="fas fa-credit-card mr-1"></i>Cobros por Forma de Pago</h4><span class="small font-weight-bold text-muted" id="stat-fpa"></span></div></div>
+                </div>
+                <div class="widget-content widget-content-area">
+                <canvas class="dash-chart-h240" id="chart-forma-pago"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 layout-spacing">
+            <div class="statbox widget box box-shadow h-100">
+                <div class="widget-header">
+                    <div class="row"><div class="col-12 d-flex flex-wrap align-items-center justify-content-between"><h4><i class="fas fa-list-ol mr-1"></i>Top Conceptos Cobrados</h4></div></div>
+                </div>
+                <div class="widget-content widget-content-area">
+                <canvas class="dash-chart-h240" id="chart-cobros-concepto"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ══ Morosidad ══ -->
+    <h6 class="text-muted text-uppercase font-weight-bold small mb-3"><i class="fas fa-circle-exclamation mr-1"></i>Morosidad</h6>
+    <div class="row">
+        <div class="col-xl-6 layout-spacing">
+            <div class="statbox widget box box-shadow h-100">
+                <div class="widget-header">
+                    <div class="row"><div class="col-12 d-flex flex-wrap align-items-center justify-content-between"><h4><i class="fas fa-tag mr-1"></i>Morosidad por Concepto</h4></div></div>
+                </div>
+                <div class="widget-content widget-content-area">
+                <canvas class="dash-chart-h260" id="chart-morosidad-concepto"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-6 layout-spacing">
+            <div class="statbox widget box box-shadow h-100">
+                <div class="widget-header">
+                    <div class="row"><div class="col-12 d-flex flex-wrap align-items-center justify-content-between"><h4><i class="fas fa-users mr-1"></i>Top Alumnos Morosos</h4><span class="small font-weight-bold text-muted" id="stat-morosos"></span></div></div>
+                </div>
+                <div class="widget-content widget-content-area">
+                <div id="lista-morosos" class="fin-scroll"></div>
                 </div>
             </div>
         </div>
@@ -239,13 +239,13 @@
     <!-- ══ Por vencer + Alertas ══ -->
     <h6 class="text-muted text-uppercase font-weight-bold small mb-3"><i class="fas fa-hourglass-half mr-1"></i>Próximos Vencimientos y Alertas</h6>
     <div class="row">
-        <div class="col-md-8 layout-spacing">
-            <div class="statbox widget box box-shadow">
+        <div class="col-xl-8 layout-spacing">
+            <div class="statbox widget box box-shadow h-100">
                 <div class="widget-header">
                     <div class="row"><div class="col-12 d-flex flex-wrap align-items-center justify-content-between"><h4><i class="fas fa-calendar-xmark mr-1"></i>Cuentas por Vencer (7 Días)</h4><span class="small font-weight-bold text-muted" id="stat-vencer"></span></div></div>
                 </div>
                 <div class="widget-content widget-content-area">
-                <div class="fin-scroll table-responsive">
+                <div class="fin-scroll table-responsive con-tope">
                     <table class="table table-hover table-sm mb-0">
                         <thead>
                             <tr>
@@ -264,8 +264,8 @@
                 </div>
             </div>
         </div>
-        <div class="col-md-4 layout-spacing">
-            <div class="statbox widget box box-shadow">
+        <div class="col-xl-4 layout-spacing">
+            <div class="statbox widget box box-shadow h-100">
                 <div class="widget-header">
                     <div class="row"><div class="col-12 d-flex flex-wrap align-items-center justify-content-between"><h4><i class="fas fa-bell mr-1"></i>Alertas Financieras</h4></div></div>
                 </div>

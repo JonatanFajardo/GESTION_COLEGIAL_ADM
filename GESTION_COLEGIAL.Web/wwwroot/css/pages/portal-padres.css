@@ -90,13 +90,9 @@ body.portal-padres {
     font-weight: 700;
 }
 
-/* Indicadores CORK sin cabecera: en el portal no se deja el espacio de arriba. */
+/* Indicadores CORK un poco más compactos en el portal. */
 .portal-padres .widget-card-four {
     padding: 18px 20px;
-}
-
-.portal-padres .widget-card-four .w-content {
-    margin-top: 0;
 }
 
 .portal-padres .layout-spacing {

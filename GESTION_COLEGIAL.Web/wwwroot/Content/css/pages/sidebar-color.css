@@ -53,6 +53,23 @@
     letter-spacing: -.5px;
 }
 
+/* Logo como imagen (cabeza de guara o letra g, según Ajustes) */
+.sidebar-brand-logo--img {
+    background: none;
+    overflow: hidden;
+}
+
+.sidebar-brand-logo--img img {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+html.gc-logo-g .gc-logo-cabeza,
+html:not(.gc-logo-g) .gc-logo-g {
+    display: none !important;
+}
+
 .sidebar-brand-info {
     flex: 1;
     min-width: 0;
@@ -311,6 +328,17 @@
 
 .sidebar-badge-amber {
     background: #f59e0b !important;
+}
+
+/* Temporal: marca las pantallas recién construidas (lista en _sidebar.cshtml). */
+.sidebar-badge-nuevo {
+    background: #10b981 !important;
+    height: 16px;
+    padding: 0 5px;
+    font-size: 9px;
+    margin-left: 6px;
+    text-transform: uppercase;
+    letter-spacing: .03em;
 }
 
 /* ── User profile ─────────────────────────────────────────── */

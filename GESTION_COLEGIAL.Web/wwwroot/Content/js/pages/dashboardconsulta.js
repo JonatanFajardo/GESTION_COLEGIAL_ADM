@@ -4,7 +4,7 @@ var DashboardConsulta = (function () {
     var _baseUrl = '';
     var _charts  = {};
 
-    var PALETTE_INDIGO = ['#4338ca','#7c3aed','#a855f7','#ec4899','#f59e0b','#22c55e','#14b8a6','#0ea5e9','#3b82f6','#f43f5e'];
+    var PALETTE_INDIGO = GCColores.serie;
 
     function setText(id, value) {
         var el = document.getElementById(id);
@@ -83,17 +83,17 @@ var DashboardConsulta = (function () {
             el.textContent = (Number(diff) >= 0 ? '+' : '') + diff + '% vs año anterior';
         }
         var grad = ctx.getContext('2d').createLinearGradient(0, 0, 0, 230);
-        grad.addColorStop(0, 'rgba(124,58,237,.35)');
-        grad.addColorStop(1, 'rgba(124,58,237,0)');
+        grad.addColorStop(0, GCColores.suave(GCColores.indigo, .35));
+        grad.addColorStop(1, GCColores.suave(GCColores.indigo, 0));
         _charts['evolucion'] = new Chart(ctx, {
             type: 'line',
             data: { labels: labels, datasets: [{
                 label: 'Matrícula',
                 data: valores,
-                borderColor: '#7c3aed',
+                borderColor: GCColores.indigo,
                 backgroundColor: grad,
                 fill: true, tension: 0.4,
-                pointBackgroundColor: '#7c3aed',
+                pointBackgroundColor: GCColores.indigo,
                 pointBorderColor: '#fff', pointBorderWidth: 2,
                 pointRadius: 5, pointHoverRadius: 7, borderWidth: 3
             }]},
@@ -135,7 +135,7 @@ var DashboardConsulta = (function () {
         var ctx = document.getElementById('chart-jornada');
         if (!ctx) return;
         var labels = [], valores = [];
-        var colors = ['#f43f5e','#4338ca','#0ea5e9','#f59e0b'];
+        var colors = GCColores.serie;
         for (var i = 0; i < data.length; i++) { labels.push(data[i].JornadaNombre || '—'); valores.push(data[i].TotalAlumnos || 0); }
         _charts['jornada'] = new Chart(ctx, {
             type: 'pie',
@@ -155,11 +155,10 @@ var DashboardConsulta = (function () {
         var ctx = document.getElementById('chart-genero');
         if (!ctx) return;
         var labels = [], valores = [];
-        var colors = ['#3b82f6','#ec4899','#94a3b8'];
         for (var i = 0; i < data.length; i++) { labels.push(data[i].Genero || '—'); valores.push(data[i].Total || 0); }
         _charts['genero'] = new Chart(ctx, {
             type: 'pie',
-            data: { labels: labels, datasets: [{ data: valores, backgroundColor: colors.slice(0, labels.length), borderWidth: 2, borderColor: '#fff' }] },
+            data: { labels: labels, datasets: [{ data: valores, backgroundColor: labels.map(GCColores.genero), borderWidth: 2, borderColor: '#fff' }] },
             options: {
                 responsive: true, maintainAspectRatio: true,
                 plugins: {
@@ -185,7 +184,7 @@ var DashboardConsulta = (function () {
         if (el) el.textContent = total > 0 ? fmtNum(total) + ' alumnos' : '';
         _charts['cursos'] = new Chart(ctx, {
             type: 'bar',
-            data: { labels: labels, datasets: [{ label: 'Alumnos', data: valores, backgroundColor: '#0ea5e9', borderRadius: 5, borderSkipped: false }] },
+            data: { labels: labels, datasets: [{ label: 'Alumnos', data: valores, backgroundColor: GCColores.indigo, borderRadius: 5, borderSkipped: false }] },
             options: {
                 indexAxis: 'y', responsive: true, maintainAspectRatio: true,
                 plugins: {
@@ -205,7 +204,7 @@ var DashboardConsulta = (function () {
         var ctx = document.getElementById('chart-edad');
         if (!ctx) return;
         var labels = [], valores = [];
-        var colors = ['#22c55e','#3b82f6','#6366f1','#a855f7','#f59e0b'];
+        var colors = GCColores.serie;
         for (var i = 0; i < data.length; i++) { labels.push(data[i].RangoEdad || '—'); valores.push(data[i].Total || 0); }
         _charts['edad'] = new Chart(ctx, {
             type: 'bar',
@@ -234,7 +233,7 @@ var DashboardConsulta = (function () {
         if (el) el.textContent = fmtNum(total) + ' empleados';
         _charts['departamento'] = new Chart(ctx, {
             type: 'bar',
-            data: { labels: labels, datasets: [{ label: 'Empleados', data: valores, backgroundColor: '#14b8a6', borderRadius: 5, borderSkipped: false }] },
+            data: { labels: labels, datasets: [{ label: 'Empleados', data: valores, backgroundColor: GCColores.cian, borderRadius: 5, borderSkipped: false }] },
             options: {
                 indexAxis: 'y', responsive: true, maintainAspectRatio: true,
                 plugins: {
@@ -257,7 +256,7 @@ var DashboardConsulta = (function () {
         for (var i = 0; i < data.length; i++) { labels.push(data[i].CargoNombre || '—'); valores.push(data[i].TotalEmpleados || 0); }
         _charts['cargo'] = new Chart(ctx, {
             type: 'bar',
-            data: { labels: labels, datasets: [{ label: 'Empleados', data: valores, backgroundColor: '#22c55e', borderRadius: 5, borderSkipped: false }] },
+            data: { labels: labels, datasets: [{ label: 'Empleados', data: valores, backgroundColor: GCColores.cian, borderRadius: 5, borderSkipped: false }] },
             options: {
                 responsive: true, maintainAspectRatio: true,
                 plugins: {
@@ -284,16 +283,16 @@ var DashboardConsulta = (function () {
             var ind = data[i];
             var tipo = (ind.Tipo || 'neutral').toLowerCase();
             var icono = ind.Icono || 'fa-chart-simple';
-            var color = tipo === 'positive' ? 'text-success' : (tipo === 'negative' ? 'text-danger' : 'text-primary');
+            var color = tipo === 'positive' ? 'kpi-esmeralda' : (tipo === 'negative' ? 'kpi-rojo' : 'kpi-cian');
             html += '<div class="col-xl-3 col-md-4 col-sm-6 col-12 layout-spacing">'
-                  + '<div class="widget widget-card-four h-100">'
+                  + '<div class="widget widget-card-four h-100 ' + color + '">'
                   +   '<div class="widget-content">'
                   +     '<div class="w-content">'
                   +       '<div class="w-info">'
                   +         '<h6 class="value">' + (ind.Valor || '—') + '</h6>'
                   +         '<p>' + (ind.Indicador || '') + '</p>'
                   +       '</div>'
-                  +       '<div><div class="w-icon ' + color + '"><i class="fas ' + icono + '"></i></div></div>'
+                  +       '<div><div class="w-icon"><i class="fas ' + icono + '"></i></div></div>'
                   +     '</div>'
                   +   '</div>'
                   + '</div>'

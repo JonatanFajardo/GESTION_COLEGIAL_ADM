@@ -8,7 +8,8 @@
         sidebar:  'gc-sidebar-collapsed',
         pageLen:  'gc-page-length',
         density:  'gc-density',
-        moneda:   'gc-moneda'
+        moneda:   'gc-moneda',
+        logo:     'gc-logo'
     };
 
     var THEME_CLASSES = ['gc-theme-blue'];
@@ -45,10 +46,22 @@
         document.documentElement.classList.toggle('gc-density-compact', !!compact);
     }
 
+    // Logo: '' = cabeza de guara, 'g' = letra g. Cambia el menú lateral (por CSS) y el icono de la pestaña.
+    function applyLogo(logo) {
+        var esG = logo === 'g';
+        document.documentElement.classList.toggle('gc-logo-g', esG);
+        var fav = document.getElementById('gc-favicon');
+        if (fav) {
+            var url = fav.getAttribute(esG ? 'data-logo-g' : 'data-logo-cabeza');
+            if (url) fav.href = url;
+        }
+    }
+
     // Apply all persisted prefs immediately (before DOMContentLoaded) to avoid flash
     applyTheme(get(KEYS.theme) || '');
     applyDark(get(KEYS.dark) === '1');
     applyDensity(get(KEYS.density) === 'compact');
+    applyLogo(get(KEYS.logo) || '');
 
     // Global currency formatters — used by all page scripts
     window.GC = window.GC || {};
@@ -105,6 +118,23 @@
 
             document.querySelectorAll('[data-moneda]').forEach(function (btn) {
                 btn.classList.toggle('active', btn.dataset.moneda === currentMoneda);
+            });
+
+            var currentLogo = get(KEYS.logo) || '';
+            document.querySelectorAll('[data-logo]').forEach(function (btn) {
+                btn.classList.toggle('active', btn.dataset.logo === currentLogo);
+            });
+        });
+
+        // ── Logo ──
+        document.querySelectorAll('[data-logo]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                var logo = btn.dataset.logo;
+                applyLogo(logo);
+                set(KEYS.logo, logo);
+                document.querySelectorAll('[data-logo]').forEach(function (b) {
+                    b.classList.toggle('active', b.dataset.logo === logo);
+                });
             });
         });
 

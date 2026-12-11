@@ -66,7 +66,7 @@ var DashboardAulas = (function () {
         var pureOk = okFull - debtOk;
         for (i = 0; i < pureOk; i++) html += '<span class="dot ok" title="Normal"></span>';
         for (i = 0; i < debtOk; i++) html += '<span class="dot debt" title="Con deuda"></span>';
-        for (i = 0; i < debtLow; i++) html += '<span class="dot low" title="Bajo rendimiento + deuda" style="border:2px solid #E74C3C;background:#FDECEA"></span>';
+        for (i = 0; i < debtLow; i++) html += '<span class="dot low" title="Bajo rendimiento + deuda" style="border:2px solid #ef4444;background:#fee2e2"></span>';
         for (i = 0; i < lowOnly; i++) html += '<span class="dot low" title="Bajo rendimiento"></span>';
         return html;
     }
@@ -122,34 +122,34 @@ var DashboardAulas = (function () {
         function card(color, icon, label, value, pctText) {
             var pctHtml = pctText ? ' <small class="text-muted">(' + pctText + ')</small>' : '';
             return '<div class="col-xl col-md-4 col-sm-6 col-12 layout-spacing">'
-                +  '<div class="widget widget-card-four">'
+                +  '<div class="widget widget-card-four kpi-' + color + '">'
                 +    '<div class="widget-content">'
                 +      '<div class="w-content">'
                 +        '<div class="w-info">'
                 +          '<h6 class="value">' + value + pctHtml + '</h6>'
                 +          '<p>' + label + '</p>'
                 +        '</div>'
-                +        '<div><div class="w-icon text-' + color + '"><i class="fas ' + icon + '"></i></div></div>'
+                +        '<div><div class="w-icon"><i class="fas ' + icon + '"></i></div></div>'
                 +      '</div>'
                 +    '</div>'
                 +  '</div>'
                 + '</div>';
         }
 
-        var html = card('primary', 'fa-user-graduate', 'Total alumnos', totalAlumnos, '');
+        var html = card('indigo', 'fa-user-graduate', 'Total alumnos', totalAlumnos, '');
 
         if (bajoDisponible) {
-            html += card('danger', 'fa-chart-line-down', 'Bajo rendimiento', totalBajo, pct(totalBajo, totalAlumnos) + '%');
+            html += card('rojo', 'fa-arrow-trend-down', 'Bajo rendimiento', totalBajo, pct(totalBajo, totalAlumnos) + '%');
         }
 
-        html += card('info', 'fa-money-bill-wave', 'Con deuda', totalDeuda, pct(totalDeuda, totalAlumnos) + '%');
+        html += card('ambar', 'fa-money-bill-wave', 'Con deuda', totalDeuda, pct(totalDeuda, totalAlumnos) + '%');
 
         if (asistenciaDisponible) {
-            html += card('success', 'fa-calendar-check', 'Asistencia promedio', avgAsis + '%', '');
+            html += card('esmeralda', 'fa-calendar-check', 'Asistencia promedio', avgAsis + '%', '');
         }
 
         if (bajoDisponible) {
-            html += card(criticas > 0 ? 'warning' : 'success', 'fa-triangle-exclamation', 'Aulas críticas', criticas, '');
+            html += card(criticas > 0 ? 'rojo' : 'esmeralda', 'fa-triangle-exclamation', 'Aulas críticas', criticas, '');
         }
 
         var el = document.getElementById('da-summary');
@@ -230,14 +230,14 @@ var DashboardAulas = (function () {
         }
 
         var datasets = [
-            { label: 'Alumnos', data: data1, backgroundColor: '#E8A445', borderWidth: 0 },
-            { label: 'Bajo rend.', data: data2, backgroundColor: '#E74C3C', borderWidth: 0 },
-            { label: 'Con deuda', data: data3, backgroundColor: '#2980B9', borderWidth: 0 }
+            { label: 'Alumnos', data: data1, backgroundColor: GCColores.indigo, borderWidth: 0 },
+            { label: 'Bajo rend.', data: data2, backgroundColor: GCColores.rojo, borderWidth: 0 },
+            { label: 'Con deuda', data: data3, backgroundColor: GCColores.ambar, borderWidth: 0 }
         ];
         if (asistenciaDisponible) {
             datasets.push({
-                label: 'Asistencia %', data: data4, backgroundColor: '#27AE60',
-                borderColor: '#27AE60', borderWidth: 2,
+                label: 'Asistencia %', data: data4, backgroundColor: GCColores.esmeralda,
+                borderColor: GCColores.esmeralda, borderWidth: 2,
                 type: 'line', yAxisID: 'y2', tension: 0.3, pointRadius: 4
             });
         }
@@ -250,7 +250,7 @@ var DashboardAulas = (function () {
             scales.y2 = {
                 position: 'right', min: 50, max: 100,
                 grid: { drawOnChartArea: false },
-                ticks: { color: '#27AE60', callback: function (v) { return v + '%'; } }
+                ticks: { color: GCColores.esmeralda, callback: function (v) { return v + '%'; } }
             };
         }
 
@@ -300,7 +300,7 @@ var DashboardAulas = (function () {
             +     '<span class="dot-leg-item"><span class="dot ok" style="width:10px;height:10px"></span>Buen rendimiento</span>';
         if (bajoDisponible) {
             html += '<span class="dot-leg-item"><span class="dot low" style="width:10px;height:10px"></span>Bajo rendimiento</span>'
-                + '<span class="dot-leg-item"><span class="dot low" style="width:10px;height:10px;border:2px solid #E74C3C;background:#FDECEA"></span>Bajo rend. + deuda</span>';
+                + '<span class="dot-leg-item"><span class="dot low" style="width:10px;height:10px;border:2px solid #ef4444;background:#fee2e2"></span>Bajo rend. + deuda</span>';
         }
         html += '<span class="dot-leg-item"><span class="dot debt" style="width:10px;height:10px"></span>Con deuda</span>'
             +   '</div>'

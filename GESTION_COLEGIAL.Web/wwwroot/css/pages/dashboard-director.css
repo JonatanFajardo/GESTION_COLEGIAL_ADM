@@ -1,13 +1,25 @@
-/* Dashboard Director: rejilla de alertas y alto de gráficos */
+/* Dashboard Director: tabla por curso, lista de cursos con deuda y alto del gráfico de cobros.
+   La franja, la lista "Por atender", la columna apilada y la asistencia de hoy son compartidas (theme.css). */
 
-.alertas-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-    gap: 10px;
-}
-.dash-chart-h150 {
-    max-height: 150px;
-}
-.dash-chart-h260 {
-    max-height: 260px;
-}
+/* Por curso: la barra va junto al promedio (dibuja ese mismo número). */
+.tabla-cursos td { vertical-align: middle; }
+.tabla-cursos th, .tabla-cursos td { padding-left: 10px; padding-right: 10px; }
+.tabla-cursos td:first-child { min-width: 170px; }
+.tabla-cursos .prom { display: flex; align-items: center; gap: 8px; }
+.tabla-cursos .prom b { min-width: 34px; font-variant-numeric: tabular-nums; }
+.tabla-cursos .prom .progress { height: 6px; margin: 0; flex: 0 0 80px; box-shadow: none; }
+.tabla-cursos .prom .progress-bar { box-shadow: none; }
+.tabla-cursos tfoot td { border-top: 2px solid #e0e6ed; font-weight: 700; }
+html.gc-dark .tabla-cursos tfoot td { border-top-color: #334155; }
+
+/* Cursos con más deuda */
+.lista-deuda { list-style: none; margin: 0; padding: 0; }
+.lista-deuda li { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-top: 1px solid #f1f5f9; }
+.lista-deuda li:first-child { border-top: 0; padding-top: 0; }
+.lista-deuda .nombre { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lista-deuda .monto { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.lista-deuda .monto small { display: block; }
+html.gc-dark .lista-deuda li { border-top-color: #334155; }
+
+.dash-grafico.dash-grafico-bajo { height: 200px; }
+.dash-grafico.dash-grafico-bajo.dash-grafico-vacio { height: auto; }

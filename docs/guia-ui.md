@@ -99,6 +99,25 @@ Migas de pan (ya existe) + título dentro de un recuadro `widget` de CORK. Sin b
 ```
 Barra opcional: `<div class="progress"><div class="progress-bar bg-gradient-primary" style="width:57%"></div></div>`.
 
+**Color de cada indicador = lo que significa** (igual en todas las pantallas; se agrega la clase a `widget-card-four`):
+
+| Clase | Significa | Ejemplos |
+|---|---|---|
+| `kpi-indigo` | Alumnos / matrícula | Total alumnos, matriculados |
+| `kpi-cian` | Personal y operación | Empleados, docentes, clases, cursos, usuarios |
+| `kpi-esmeralda` | Dinero cobrado / lo que va bien | Cobrado, presentes, promedio |
+| `kpi-ambar` | Pendiente / por atender | Deuda pendiente, documentos, solicitudes |
+| `kpi-rojo` | Riesgo / mora / vencido | Mora, alumnos en riesgo, alertas |
+
+Ejemplo: `<div class="widget widget-card-four kpi-esmeralda">`. Sin clase, el ícono toma el color del tema.
+Texto con el mismo color: `c-indigo`, `c-cian`, `c-esmeralda`, `c-ambar`, `c-rojo`.
+Mini-indicador dentro de una tarjeta: `<div class="mini-stat"><div class="mini-stat-valor c-esmeralda">12</div><p class="mini-stat-label">Presentes</p></div>` (varios en `mini-stat-grid`).
+
+**Gráficos (Chart.js):** usar `GCColores` (`Content/js/graficos-comun.js`, cargado en el layout), nunca colores sueltos:
+`GCColores.indigo / cian / esmeralda / ambar / rojo / gris`, `GCColores.serie` para categorías sin significado propio,
+`GCColores.genero(etiqueta)` para Masculino/Femenino y `GCColores.suave(color, alfa)` para rellenos.
+Un gráfico sin datos muestra solo "Sin datos para este período" (no hay que programarlo en cada pantalla).
+
 ### Insignias de estado (`element_badges.html`)
 `badge badge-success` (activo/pagado), `badge badge-warning` (pendiente), `badge badge-danger`
 (vencido/riesgo), `badge badge-info`, `badge badge-secondary` (inactivo).

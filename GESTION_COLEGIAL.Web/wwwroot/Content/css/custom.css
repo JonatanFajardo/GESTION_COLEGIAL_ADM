@@ -414,3 +414,19 @@ html.gc-dark .statbox .widget-header h4 { color: #e2e8f0; }
             -ms-transform: translateX(23px);
             transform: translateX(23px);
 }
+
+/* Ruta de navegación compacta: una línea gris pegada al encabezado, sin franja de fondo */
+.breadcrumb-wrapper-content { margin: 0; padding-top: 20px; }
+.breadcrumb-wrapper-content .breadcrumb {
+    background: transparent;
+    padding: 0;
+    margin: 0;
+    font-size: 12.5px;
+}
+.breadcrumb-wrapper-content .breadcrumb-item a { color: #888ea8; font-weight: 600; }
+.breadcrumb-wrapper-content .breadcrumb-item a:hover { color: #4361ee; text-decoration: none; }
+.breadcrumb-wrapper-content .breadcrumb-item.active { color: #3b3f5c; }
+.breadcrumb-wrapper-content .breadcrumb-item + .breadcrumb-item { padding-left: .35rem; }
+.breadcrumb-wrapper-content .breadcrumb-item + .breadcrumb-item::before { content: "›"; padding-right: .35rem; color: #bfc9d4; }
+.breadcrumb-wrapper-content + .encabezado-pagina,
+.breadcrumb-wrapper-content + * > .encabezado-pagina:first-child { margin-top: 8px; }

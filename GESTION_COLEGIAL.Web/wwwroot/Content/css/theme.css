@@ -461,6 +461,18 @@ html.gc-theme-blue .list-item-checkbox-alumno:has(input[type="checkbox"]:checked
     color: white;
 }
 
+.ajustes-logo-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+}
+
+.ajustes-logo-btn img {
+    border-radius: 4px;
+    flex-shrink: 0;
+}
+
 /* ============================================================
    MODO OSCURO — html.gc-dark
    ============================================================ */
@@ -836,6 +848,142 @@ html.gc-theme-blue .dd-panel {
     font-size: 1.25rem;
 }
 
+/* ── Colores estándar de las estadísticas (tarjetas KPI y gráficos) ──
+   Cada cifra se colorea por lo que SIGNIFICA, igual en todos los dashboards:
+     kpi-indigo    alumnos / matrícula
+     kpi-cian      personal y operación (empleados, docentes, clases, cursos, usuarios)
+     kpi-esmeralda dinero cobrado / lo que va bien
+     kpi-ambar     pendiente / por atender
+     kpi-rojo      riesgo / mora / vencido
+   Los gráficos usan la misma paleta desde graficos-comun.js (GCColores).
+   Selector de 3 clases a propósito: gana al tema azul (html.gc-theme-blue …). */
+.widget-card-four.kpi-indigo .w-icon    { color: #4f46e5; background: #e0e7ff; }
+.widget-card-four.kpi-cian .w-icon      { color: #0891b2; background: #cffafe; }
+.widget-card-four.kpi-esmeralda .w-icon { color: #059669; background: #d1fae5; }
+.widget-card-four.kpi-ambar .w-icon     { color: #d97706; background: #fef3c7; }
+.widget-card-four.kpi-rojo .w-icon      { color: #dc2626; background: #fee2e2; }
+
+/* .border y .border-top/right/bottom/left de main.css (CORK) no traen color: tomaban el del texto y salían negros. */
+.border, .border-top, .border-right, .border-bottom, .border-left { border-color: #e0e6ed !important; }
+
+/* Mini-indicador dentro de una tarjeta (Presentes / Ausentes / Tardanzas, Resumen de caja). */
+.mini-stat {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 10px 14px;
+    text-align: center;
+}
+/* Varios mini-indicadores en cuadrícula de 2 columnas (tarjetas angostas). */
+.mini-stat-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.mini-stat-grid > .mini-stat { margin: 0 !important; }
+.mini-stat-grid > .mini-stat-ancho { grid-column: 1 / -1; }
+.mini-stat .mini-stat-valor { font-size: 1.5rem; font-weight: 700; line-height: 1.2; margin-bottom: 2px; }
+.mini-stat .mini-stat-label { font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: #64748b; margin-bottom: 0; }
+
+/* Franja de indicadores de los dashboards: varias cifras en una sola tarjeta baja,
+   en vez de una tarjeta grande por número. Se parte en 2 columnas en pantallas angostas. */
+.kpi-franja {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    padding: 0 !important;
+    overflow: hidden;
+}
+.kpi-franja-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 18px;
+    border-left: 1px solid #e0e6ed;
+    min-width: 0;
+}
+.kpi-franja-item:first-child { border-left: 0; }
+.kpi-franja-icono {
+    width: 36px; height: 36px; flex: none;
+    border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 15px;
+}
+.kpi-franja-icono.kpi-indigo    { color: #4f46e5; background: #e0e7ff; }
+.kpi-franja-icono.kpi-cian      { color: #0891b2; background: #cffafe; }
+.kpi-franja-icono.kpi-esmeralda { color: #059669; background: #d1fae5; }
+.kpi-franja-icono.kpi-ambar     { color: #d97706; background: #fef3c7; }
+.kpi-franja-icono.kpi-rojo      { color: #dc2626; background: #fee2e2; }
+.kpi-franja-valor { font-size: 1.35rem; font-weight: 700; line-height: 1.15; color: #0e1726; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.kpi-franja-label { font-size: 12px; color: #888ea8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Contenedor de gráfico con alto fijo: el gráfico llena su tarjeta (usar maintainAspectRatio:false)
+   y las tarjetas de una misma fila quedan parejas. Sin datos se reduce a una línea (graficos-comun.js). */
+.dash-grafico { position: relative; height: 230px; }
+/* Columnas de ancho automático: sin esto, un gráfico ya dibujado no deja encoger su columna y la fila se parte. */
+.row > .col, .row > .col-lg, .row > .col-xl { min-width: 0; }
+.dash-grafico.dash-grafico-vacio { height: auto; }
+
+/* Lista "Por resolver" de los dashboards: cada fila es un enlace a la pantalla dueña. */
+.lista-pendientes { list-style: none; margin: 0; padding: 0; }
+.lista-pendientes > li { border-top: 1px solid #f1f5f9; }
+.lista-pendientes > li:first-child { border-top: 0; }
+.lista-pendientes .fila-pendiente {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 6px;
+    color: inherit;
+    border-radius: 6px;
+}
+.lista-pendientes a.fila-pendiente:hover,
+.lista-pendientes a.fila-pendiente:focus { background: #f8fafc; text-decoration: none; }
+.lista-pendientes .fila-quien { min-width: 0; }
+.lista-pendientes .fila-quien div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lista-pendientes .fila-cuando { font-size: 12px; color: #888ea8; text-align: right; white-space: nowrap; }
+.lista-pendientes .fila-ir { color: #4361ee; }
+.lista-pendientes .lista-pendientes-vacio { padding: 14px 6px; color: #888ea8; }
+@media (max-width: 575px) {
+    .lista-pendientes .fila-pendiente { grid-template-columns: minmax(0, 1fr) auto; }
+    .lista-pendientes .fila-cuando { grid-column: 1 / -1; text-align: left; }
+}
+
+/* Texto con el color estándar de una estadística. */
+.c-indigo { color: #4f46e5 !important; }
+.c-cian { color: #0891b2 !important; }
+.c-esmeralda { color: #059669 !important; }
+.c-ambar { color: #d97706 !important; }
+.c-rojo { color: #dc2626 !important; }
+
+/* Tope de alto para listas y tablas de los dashboards: una sección no ocupa más de ~460 px;
+   lo que no cabe se desplaza dentro de la tarjeta y los títulos de la tabla quedan fijos arriba. */
+/* Columna de dashboard: tarjetas apiladas que miden lo que su contenido (sin h-100),
+   así ninguna se estira hasta la más alta de la fila. */
+.dash-columna { display: flex; flex-direction: column; gap: 16px; }
+.dash-columna > .statbox,
+.dash-columna > .cal-proximos { margin: 0; height: auto; }   /* el calendario trae height:100% y se estiraba */
+
+/* Asistencia de hoy, versión compacta (dashboards) */
+.asis-hoy-cifras { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; }
+.asis-hoy-cifras b { font-variant-numeric: tabular-nums; }
+.asis-hoy-pct { font-size: 1.6rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.asis-hoy .progress { height: 8px; margin: 10px 0; }
+
+.con-tope { max-height: 360px; overflow-y: auto; }
+.con-tope thead th { position: sticky; top: 0; z-index: 2; }
+
+/* Posición en un ranking (Top cursos, Top alumnos): neutra; el color queda para el dato. */
+.rank-num {
+    display: inline-flex; align-items: center; justify-content: center; flex: 0 0 24px;
+    width: 24px; height: 24px; border-radius: 50%;
+    background: #f1f5f9; color: #475569; font-size: 12px; font-weight: 700;
+}
+html.gc-dark .rank-num { background: #334155; color: #cbd5e1; }
+
+/* Las celdas de la plantilla no parten el texto: en columnas de nombres largos se permite. */
+.table td.td-wrap { white-space: normal !important; }
+
+/* Tarjeta estirada a la altura de su vecina (h-100): el contenido llena el alto,
+   si no queda una caja dentro de otra con un hueco abajo. */
+.statbox.h-100 { display: flex; flex-direction: column; }
+.statbox.h-100 > .widget-content-area { flex: 1 1 auto; }
+
 /* ── Tema azul ── */
 html.gc-theme-blue .btn-primary,html.gc-theme-blue .btn-primary:hover,html.gc-theme-blue .btn-primary:focus,html.gc-theme-blue .btn-primary:not(:disabled):not(.disabled):active,html.gc-theme-blue .btn-primary:not(:disabled):not(.disabled).active {
     background-color: #0f4c81 !important;
@@ -874,6 +1022,25 @@ html.gc-dark .widget-header h4,html.gc-dark .widget-card-four .w-info h6,html.gc
 }
 html.gc-dark .widget-card-four .w-info p,html.gc-dark .text-muted { color: #94a3b8 !important; }
 html.gc-dark .widget-card-four .w-icon { background: rgba(247, 164, 0, 0.16); color: #fbbf24; }
+html.gc-dark .widget-card-four.kpi-indigo .w-icon    { background: rgba(99, 102, 241, .18); color: #a5b4fc; }
+html.gc-dark .widget-card-four.kpi-cian .w-icon      { background: rgba(6, 182, 212, .18);  color: #67e8f9; }
+html.gc-dark .widget-card-four.kpi-esmeralda .w-icon { background: rgba(16, 185, 129, .18); color: #6ee7b7; }
+html.gc-dark .widget-card-four.kpi-ambar .w-icon     { background: rgba(245, 158, 11, .18); color: #fcd34d; }
+html.gc-dark .widget-card-four.kpi-rojo .w-icon      { background: rgba(239, 68, 68, .18);  color: #fca5a5; }
+html.gc-dark .border, html.gc-dark .border-top, html.gc-dark .border-right, html.gc-dark .border-bottom, html.gc-dark .border-left { border-color: #334155 !important; }
+html.gc-dark .mini-stat { background: #0f172a; border-color: #334155; }
+html.gc-dark .kpi-franja-item { border-left-color: #334155; }
+html.gc-dark .kpi-franja-valor { color: #e2e8f0; }
+html.gc-dark .kpi-franja-label { color: #94a3b8; }
+html.gc-dark .kpi-franja-icono.kpi-indigo    { background: rgba(99, 102, 241, .18); color: #a5b4fc; }
+html.gc-dark .kpi-franja-icono.kpi-cian      { background: rgba(6, 182, 212, .18);  color: #67e8f9; }
+html.gc-dark .kpi-franja-icono.kpi-esmeralda { background: rgba(16, 185, 129, .18); color: #6ee7b7; }
+html.gc-dark .kpi-franja-icono.kpi-ambar     { background: rgba(245, 158, 11, .18); color: #fcd34d; }
+html.gc-dark .kpi-franja-icono.kpi-rojo      { background: rgba(239, 68, 68, .18);  color: #fca5a5; }
+html.gc-dark .lista-pendientes > li { border-top-color: #334155; }
+html.gc-dark .lista-pendientes a.fila-pendiente:hover,
+html.gc-dark .lista-pendientes a.fila-pendiente:focus { background: #0f172a; }
+html.gc-dark .mini-stat .mini-stat-label { color: #94a3b8; }
 html.gc-dark .modal-header,html.gc-dark .modal-footer { border-color: #334155; }
 html.gc-dark .modal-header .close { color: #e2e8f0; }
 html.gc-dark .table,html.gc-dark .table td,html.gc-dark .table th { color: #cbd5e1; border-color: #334155; }
@@ -968,7 +1135,8 @@ html.gc-dark {
 html.gc-dark .sidebar-search-input:focus { background: #0f172a !important; }
 html.gc-dark .sidebar-wrapper,
 html.gc-dark .sidebar-wrapper.sidebar-theme { box-shadow: 2px 0 12px rgba(0, 0, 0, .4) !important; }
-html.gc-dark .breadcrumb { background-color: #1e293b; }
+html.gc-dark .breadcrumb { background-color: transparent; }
+html.gc-dark .breadcrumb-wrapper-content .breadcrumb-item.active { color: #cbd5e1; }
 html.gc-dark .breadcrumb-item a { color: #cbd5e1; }
 html.gc-dark .breadcrumb-item.active { color: #94a3b8; }
 html.gc-dark .breadcrumb-item + .breadcrumb-item::before { color: #64748b; }

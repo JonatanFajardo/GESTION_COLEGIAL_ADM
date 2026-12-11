@@ -7,312 +7,176 @@
     <link href="~/css/pages/dashboard-rrhh.css" rel="stylesheet" asp-append-version="true" />
 }
 
+@* Orden de la pantalla: primero lo que RRHH tiene que resolver, después cómo está el personal.
+   Cada fila enlaza a la pantalla dueña (Vacaciones y permisos, Asistencia, Cumpleaños): aquí no se edita nada. *@
 <div>
 
-    <!-- ══ Header ══ -->
-    <div class="d-flex flex-wrap align-items-center justify-content-between layout-top-spacing mb-4 widget encabezado-pagina">
+    <!-- ══ Encabezado ══ -->
+    <div class="d-flex flex-wrap align-items-center justify-content-between layout-top-spacing mb-3 widget encabezado-pagina">
         <div class="mr-3">
             <h4 class="mb-1">Dashboard Recursos Humanos</h4>
-            <p class="text-muted mb-0">Resumen del capital humano en tiempo real</p>
+            <p class="text-muted mb-0">Qué hay que resolver hoy y cómo está el personal</p>
         </div>
         <div class="mt-2 mt-md-0 d-flex flex-wrap align-items-center">
-            <label class="mb-0 mr-2">Año</label>
+            <label class="mb-0 mr-2" for="sel-anio">Año</label>
             <select id="sel-anio" class="custom-select w-auto mr-3"></select>
-            <label class="mb-0 mr-2">Mes</label>
+            <label class="mb-0 mr-2" for="sel-mes">Mes</label>
             <select id="sel-mes" class="custom-select w-auto mr-3"></select>
             <button type="button" class="btn btn-primary" id="btn-actualizar"><i class="fas fa-rotate-right mr-1"></i>Actualizar</button>
         </div>
     </div>
 
-    <!-- ══ KPIs Plantilla ══ -->
-    <h6 class="text-muted text-uppercase font-weight-bold small mb-3"><i class="fas fa-gauge-high mr-1"></i>Plantilla</h6>
-    <div class="row">
-        <div class="col-md-3 col-sm-6 col-6 layout-spacing">
-            <div class="widget widget-card-four h-100">
-                <div class="widget-content">
-                    <div class="w-content">
-                        <div class="w-info">
-                            <h6 class="value" id="kpi-activos">—</h6>
-                            <p>Empleados Activos</p>
-                        </div>
-                        <div><div class="w-icon"><i class="fas fa-users"></i></div></div>
-                    </div>
-                </div>
-            </div>
+    <!-- ══ Franja de indicadores ══ -->
+    <div class="widget kpi-franja mb-3">
+        <div class="kpi-franja-item">
+            <span class="kpi-franja-icono kpi-cian"><i class="fas fa-users"></i></span>
+            <div><div class="kpi-franja-valor" id="kpi-activos">—</div><div class="kpi-franja-label">Empleados activos</div></div>
         </div>
-        <div class="col-md-3 col-sm-6 col-6 layout-spacing">
-            <div class="widget widget-card-four h-100">
-                <div class="widget-content">
-                    <div class="w-content">
-                        <div class="w-info">
-                            <h6 class="value" id="kpi-departamentos">—</h6>
-                            <p>Departamentos</p>
-                        </div>
-                        <div><div class="w-icon"><i class="fas fa-building"></i></div></div>
-                    </div>
-                </div>
-            </div>
+        <div class="kpi-franja-item">
+            <span class="kpi-franja-icono kpi-esmeralda"><i class="fas fa-user-plus"></i></span>
+            <div><div class="kpi-franja-valor" id="kpi-nuevos">—</div><div class="kpi-franja-label" id="kpi-nuevos-label">Ingresaron este año</div></div>
         </div>
-        <div class="col-md-3 col-sm-6 col-6 layout-spacing">
-            <div class="widget widget-card-four h-100">
-                <div class="widget-content">
-                    <div class="w-content">
-                        <div class="w-info">
-                            <h6 class="value" id="kpi-cargos">—</h6>
-                            <p>Cargos</p>
-                        </div>
-                        <div><div class="w-icon"><i class="fas fa-briefcase"></i></div></div>
-                    </div>
-                </div>
-            </div>
+        <div class="kpi-franja-item">
+            <span class="kpi-franja-icono kpi-ambar"><i class="fas fa-inbox"></i></span>
+            <div><div class="kpi-franja-valor c-ambar" id="kpi-por-resolver">—</div><div class="kpi-franja-label" id="kpi-por-resolver-label">Por resolver</div></div>
         </div>
-        <div class="col-md-3 col-sm-6 col-6 layout-spacing">
-            <div class="widget widget-card-four h-100">
-                <div class="widget-content">
-                    <div class="w-content">
-                        <div class="w-info">
-                            <h6 class="value" id="kpi-nuevos">—</h6>
-                            <p>Nuevos Año Actual</p>
-                        </div>
-                        <div><div class="w-icon"><i class="fas fa-user-plus"></i></div></div>
-                    </div>
-                </div>
-            </div>
+        <div class="kpi-franja-item">
+            <span class="kpi-franja-icono kpi-esmeralda"><i class="fas fa-clipboard-user"></i></span>
+            <div><div class="kpi-franja-valor" id="kpi-pct-hoy">—</div><div class="kpi-franja-label">Presencia hoy</div></div>
+        </div>
+        <div class="kpi-franja-item">
+            <span class="kpi-franja-icono kpi-cian"><i class="fas fa-cake-candles"></i></span>
+            <div><div class="kpi-franja-valor" id="kpi-cumple-mes">—</div><div class="kpi-franja-label">Cumpleaños del mes</div></div>
         </div>
     </div>
 
-    <!-- ══ Calendario escolar ══ -->
-    <h6 class="text-muted text-uppercase font-weight-bold small mb-3"><i class="bi bi-calendar3 mr-1"></i>Calendario</h6>
-    <div class="row mb-4">
-        <div class="col-md-12">
+    <!-- ══ Por resolver + columna lateral ══ -->
+    <div class="row">
+        <div class="col-xl-7 layout-spacing dash-columna">
+            <div class="statbox widget box box-shadow">
+                <div class="widget-header">
+                    <div class="row"><div class="col-12 d-flex flex-wrap align-items-center justify-content-between">
+                        <h4><i class="fas fa-inbox mr-1"></i>Por resolver</h4>
+                        <a class="small font-weight-bold" href="@Url.Action("Index", "VacacionesAdm")">Vacaciones y permisos <i class="bi bi-arrow-right"></i></a>
+                    </div></div>
+                </div>
+                <div class="widget-content widget-content-area">
+                    <ul class="lista-pendientes con-tope" id="lista-pendientes">
+                        <li class="lista-pendientes-vacio">Cargando…</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-5 layout-spacing dash-columna">
+            <!-- Asistencia de hoy -->
+            <div class="statbox widget box box-shadow">
+                <div class="widget-header">
+                    <div class="row"><div class="col-12 d-flex flex-wrap align-items-center justify-content-between">
+                        <h4><i class="fas fa-calendar-day mr-1"></i>Asistencia hoy</h4>
+                        <a class="small font-weight-bold" href="@Url.Action("Index", "AsistenciaEmpleados")">Asistencia del personal <i class="bi bi-arrow-right"></i></a>
+                    </div></div>
+                </div>
+                <div class="widget-content widget-content-area" id="asistencia-hoy">
+                    <p class="text-muted small mb-0">Cargando…</p>
+                </div>
+            </div>
+
+            <!-- Próximos cumpleaños -->
+            <div class="statbox widget box box-shadow">
+                <div class="widget-header">
+                    <div class="row"><div class="col-12 d-flex flex-wrap align-items-center justify-content-between">
+                        <h4><i class="fas fa-cake-candles mr-1"></i>Próximos cumpleaños</h4>
+                        <a class="small font-weight-bold" href="@Url.Action("Index", "EmpleadosCumpleanos")" id="link-cumples">Ver todos <i class="bi bi-arrow-right"></i></a>
+                    </div></div>
+                </div>
+                <div class="widget-content widget-content-area">
+                    <ul class="lista-cumples" id="lista-cumpleanos"><li class="text-muted small">Cargando…</li></ul>
+                </div>
+            </div>
+
             @await Html.PartialAsync("_ProximosDias")
         </div>
     </div>
 
-    <!-- ══ Asistencia Hoy + Diaria ══ -->
-    <h6 class="text-muted text-uppercase font-weight-bold small mb-3"><i class="fas fa-clipboard-user mr-1"></i>Asistencia</h6>
+    <!-- ══ Asistencia últimos 14 días ══ -->
+    <div class="row">
+        <div class="col-12 layout-spacing">
+            <div class="statbox widget box box-shadow">
+                <div class="widget-header">
+                    <div class="row"><div class="col-12 d-flex flex-wrap align-items-center justify-content-between"><h4><i class="fas fa-chart-line mr-1"></i>Asistencia de los últimos 14 días</h4></div></div>
+                </div>
+                <div class="widget-content widget-content-area">
+                    <p class="text-muted small mb-0 d-none" id="asistencia-diaria-vacia">Sin registros de asistencia en los últimos 14 días.</p>
+                    <canvas class="dash-chart-h170" id="chart-asistencia-diaria"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ══ Plantilla (consulta ocasional) ══ -->
+    <h6 class="text-muted text-uppercase font-weight-bold small mb-3 mt-2"><i class="fas fa-sitemap mr-1"></i>Plantilla</h6>
     <div class="row">
         <div class="col-md-5 layout-spacing">
             <div class="statbox widget box box-shadow h-100">
                 <div class="widget-header">
-                    <div class="row"><div class="col-12 d-flex flex-wrap align-items-center justify-content-between"><h4><i class="fas fa-calendar-day mr-1"></i>Asistencia Hoy</h4><span class="small font-weight-bold text-muted" id="stat-pct-hoy"></span></div></div>
+                    <div class="row"><div class="col-12 d-flex flex-wrap align-items-center justify-content-between"><h4><i class="fas fa-building-columns mr-1"></i>Por departamento</h4><span class="small font-weight-bold text-muted" id="stat-total-depto"></span></div></div>
                 </div>
                 <div class="widget-content widget-content-area">
-                <div class="d-flex flex-wrap align-items-stretch mb-3">
-                    <div class="text-center px-3 py-2 mb-2">
-                        <h2 class="font-weight-bold mb-0" id="kpi-pct-hoy">—</h2>
-                        <p class="small text-muted text-uppercase font-weight-bold mb-0">% Presencia</p>
-                    </div>
-                    <div class="border-left mx-2 mb-2"></div>
-                    <div class="border rounded text-center px-3 py-2 flex-fill mb-2 mr-2">
-                        <h3 class="font-weight-bold text-success mb-0" id="kpi-presentes">—</h3>
-                        <p class="small text-muted text-uppercase font-weight-bold mb-0">Presentes</p>
-                    </div>
-                    <div class="border rounded text-center px-3 py-2 flex-fill mb-2 mr-2">
-                        <h3 class="font-weight-bold text-danger mb-0" id="kpi-ausentes">—</h3>
-                        <p class="small text-muted text-uppercase font-weight-bold mb-0">Ausentes</p>
-                    </div>
-                    <div class="border rounded text-center px-3 py-2 flex-fill mb-2 mr-2">
-                        <h3 class="font-weight-bold text-warning mb-0" id="kpi-tardanzas">—</h3>
-                        <p class="small text-muted text-uppercase font-weight-bold mb-0">Tardanzas</p>
-                    </div>
-                </div>
-                <canvas class="dash-chart-h130" id="chart-asistencia-hoy"></canvas>
+                    <div class="dash-grafico"><canvas id="chart-departamento"></canvas></div>
                 </div>
             </div>
         </div>
         <div class="col-md-7 layout-spacing">
-            <div class="statbox widget box box-shadow">
+            <div class="statbox widget box box-shadow h-100">
                 <div class="widget-header">
-                    <div class="row"><div class="col-12 d-flex flex-wrap align-items-center justify-content-between"><h4><i class="fas fa-chart-line mr-1"></i>Últimos 14 Días</h4></div></div>
+                    <div class="row"><div class="col-12 d-flex flex-wrap align-items-center justify-content-between"><h4><i class="fas fa-briefcase mr-1"></i>Por cargo</h4></div></div>
                 </div>
                 <div class="widget-content widget-content-area">
-                <canvas class="dash-chart-h210" id="chart-asistencia-diaria"></canvas>
+                    <div class="dash-grafico"><canvas id="chart-cargo"></canvas></div>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- ══ Distribución Plantilla ══ -->
-    <h6 class="text-muted text-uppercase font-weight-bold small mb-3"><i class="fas fa-sitemap mr-1"></i>Distribución de Plantilla</h6>
     <div class="row">
-        <div class="col-md-5 layout-spacing">
-            <div class="statbox widget box box-shadow">
+        <div class="col-xl col-md-6 layout-spacing">
+            <div class="statbox widget box box-shadow h-100">
                 <div class="widget-header">
-                    <div class="row"><div class="col-12 d-flex flex-wrap align-items-center justify-content-between"><h4><i class="fas fa-building-columns mr-1"></i>Por Departamento</h4><span class="small font-weight-bold text-muted" id="stat-total-depto"></span></div></div>
+                    <div class="row"><div class="col-12"><h4><i class="fas fa-venus-mars mr-1"></i>Por género</h4></div></div>
                 </div>
                 <div class="widget-content widget-content-area">
-                <canvas class="dash-chart-h240" id="chart-departamento"></canvas>
+                    <div class="dash-grafico"><canvas id="chart-genero"></canvas></div>
                 </div>
             </div>
         </div>
-        <div class="col-md-7 layout-spacing">
-            <div class="statbox widget box box-shadow">
+        <div class="col-xl col-md-6 layout-spacing">
+            <div class="statbox widget box box-shadow h-100">
                 <div class="widget-header">
-                    <div class="row"><div class="col-12 d-flex flex-wrap align-items-center justify-content-between"><h4><i class="fas fa-briefcase mr-1"></i>Por Cargo</h4></div></div>
+                    <div class="row"><div class="col-12"><h4><i class="fas fa-person-half-dress mr-1"></i>Rango de edad</h4></div></div>
                 </div>
                 <div class="widget-content widget-content-area">
-                <canvas class="dash-chart-h240" id="chart-cargo"></canvas>
+                    <div class="dash-grafico"><canvas id="chart-edad"></canvas></div>
                 </div>
             </div>
         </div>
-    </div>
-
-    <!-- ══ Demografía ══ -->
-    <h6 class="text-muted text-uppercase font-weight-bold small mb-3"><i class="fas fa-chart-pie mr-1"></i>Demografía</h6>
-    <div class="row">
-        <div class="col-md-4 layout-spacing">
-            <div class="statbox widget box box-shadow">
+        <div class="col-xl col-md-6 layout-spacing" id="col-ingresos">
+            <div class="statbox widget box box-shadow h-100">
                 <div class="widget-header">
-                    <div class="row"><div class="col-12 d-flex flex-wrap align-items-center justify-content-between"><h4><i class="fas fa-venus-mars mr-1"></i>Por Género</h4></div></div>
+                    <div class="row"><div class="col-12"><h4><i class="fas fa-user-plus mr-1"></i>Ingresos por mes</h4></div></div>
                 </div>
                 <div class="widget-content widget-content-area">
-                <canvas class="dash-chart-h200" id="chart-genero"></canvas>
+                    <div class="dash-grafico"><canvas id="chart-nuevos"></canvas></div>
                 </div>
             </div>
         </div>
-        <div class="col-md-4 layout-spacing">
-            <div class="statbox widget box box-shadow">
+        <div class="col-xl col-md-6 layout-spacing">
+            <div class="statbox widget box box-shadow h-100">
                 <div class="widget-header">
-                    <div class="row"><div class="col-12 d-flex flex-wrap align-items-center justify-content-between"><h4><i class="fas fa-person-half-dress mr-1"></i>Rango de Edad</h4></div></div>
+                    <div class="row"><div class="col-12"><h4><i class="fas fa-medal mr-1"></i>Mayor antigüedad</h4></div></div>
                 </div>
                 <div class="widget-content widget-content-area">
-                <canvas class="dash-chart-h200" id="chart-edad"></canvas>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-4 layout-spacing">
-            <div class="statbox widget box box-shadow">
-                <div class="widget-header">
-                    <div class="row"><div class="col-12 d-flex flex-wrap align-items-center justify-content-between"><h4><i class="fas fa-user-plus mr-1"></i>Nuevos por Mes</h4></div></div>
-                </div>
-                <div class="widget-content widget-content-area">
-                <canvas class="dash-chart-h200" id="chart-nuevos"></canvas>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- ══ Cumpleaños del Mes ══ -->
-    <h6 class="text-muted text-uppercase font-weight-bold small mb-3"><i class="fas fa-cake-candles mr-1"></i>Cumpleaños del Mes</h6>
-    <div class="row">
-        <div class="col-md-12 layout-spacing">
-            <div class="statbox widget box box-shadow">
-                <div class="widget-content widget-content-area">
-                <div id="lista-cumpleanos" class="cumple-grid">
-                    <p class="text-muted m-0">Sin cumpleaños este mes.</p>
-                </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- ══ KPIs Solicitudes ══ -->
-    <h6 class="text-muted text-uppercase font-weight-bold small mb-3"><i class="fas fa-clipboard-list mr-1"></i>Solicitudes y Cumpleaños</h6>
-    <div class="row">
-        <div class="col-md-3 col-sm-6 col-6 layout-spacing">
-            <div class="widget widget-card-four h-100">
-                <div class="widget-content">
-                    <div class="w-content">
-                        <div class="w-info">
-                            <h6 class="value" id="kpi-vac-pend">—</h6>
-                            <p>Vacaciones Pend.</p>
-                        </div>
-                        <div><div class="w-icon"><i class="fas fa-umbrella-beach"></i></div></div>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-3 col-sm-6 col-6 layout-spacing">
-            <div class="widget widget-card-four h-100">
-                <div class="widget-content">
-                    <div class="w-content">
-                        <div class="w-info">
-                            <h6 class="value" id="kpi-per-pend">—</h6>
-                            <p>Permisos Pend.</p>
-                        </div>
-                        <div><div class="w-icon"><i class="fas fa-file-pen"></i></div></div>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-3 col-sm-6 col-6 layout-spacing">
-            <div class="widget widget-card-four h-100">
-                <div class="widget-content">
-                    <div class="w-content">
-                        <div class="w-info">
-                            <h6 class="value" id="kpi-inca-pend">—</h6>
-                            <p>Incapacidades Pend.</p>
-                        </div>
-                        <div><div class="w-icon"><i class="fas fa-hospital"></i></div></div>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-3 col-sm-6 col-6 layout-spacing">
-            <div class="widget widget-card-four h-100">
-                <div class="widget-content">
-                    <div class="w-content">
-                        <div class="w-info">
-                            <h6 class="value" id="kpi-cumple-mes">—</h6>
-                            <p>Cumpleaños Mes</p>
-                        </div>
-                        <div><div class="w-icon"><i class="fas fa-cake-candles"></i></div></div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- ══ Solicitudes Pendientes + Antigüedad ══ -->
-    <h6 class="text-muted text-uppercase font-weight-bold small mb-3"><i class="fas fa-inbox mr-1"></i>Solicitudes y Antigüedad</h6>
-    <div class="row">
-        <div class="col-md-7 layout-spacing">
-            <div class="statbox widget box box-shadow">
-                <div class="widget-header">
-                    <div class="row"><div class="col-12 d-flex flex-wrap align-items-center justify-content-between"><h4><i class="fas fa-file-circle-question mr-1"></i>Solicitudes Pendientes</h4><span class="small font-weight-bold text-muted" id="stat-total-sol"></span></div></div>
-                </div>
-                <div class="widget-content widget-content-area">
-                <div class="table-responsive">
-                    <table class="table table-hover table-sm mb-0">
-                        <thead>
-                            <tr>
-                                <th>Empleado</th>
-                                <th>Cargo / Dpto.</th>
-                                <th class="text-center">Tipo</th>
-                                <th>Período</th>
-                                <th class="text-center">Días</th>
-                            </tr>
-                        </thead>
-                        <tbody id="tabla-solicitudes">
-                            <tr><td class="text-center text-muted py-4" colspan="5">Cargando...</td></tr>
-                        </tbody>
-                    </table>
-                </div>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-5 layout-spacing">
-            <div class="statbox widget box box-shadow">
-                <div class="widget-header">
-                    <div class="row"><div class="col-12 d-flex flex-wrap align-items-center justify-content-between"><h4><i class="fas fa-medal mr-1"></i>Top Antigüedad</h4></div></div>
-                </div>
-                <div class="widget-content widget-content-area">
-                <div id="lista-antiguedad"></div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- ══ Alertas ══ -->
-    <h6 class="text-muted text-uppercase font-weight-bold small mb-3"><i class="fas fa-bell mr-1"></i>Alertas RRHH</h6>
-    <div class="row">
-        <div class="col-md-12 layout-spacing">
-            <div class="statbox widget box box-shadow">
-                <div class="widget-content widget-content-area">
-                <div class="alertas-grid" id="lista-alertas">
-                    <p class="text-muted m-0">Sin alertas activas.</p>
-                </div>
+                    <div id="lista-antiguedad"></div>
                 </div>
             </div>
         </div>
@@ -321,7 +185,7 @@
 </div>
 
 @section Scripts{
-    <script src="~/Content/js/pages/dashboardrrhh.js"></script>
+    <script src="~/Content/js/pages/dashboardrrhh.js" asp-append-version="true"></script>
     <script>
         DashboardRRHH.init("@Url.Action("ResumenAsync")");
     </script>
