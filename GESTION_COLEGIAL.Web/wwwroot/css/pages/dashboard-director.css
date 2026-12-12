@@ -3,11 +3,17 @@
 
 /* Por curso: la barra va junto al promedio (dibuja ese mismo número). */
 .tabla-cursos td { vertical-align: middle; }
-.tabla-cursos th, .tabla-cursos td { padding-left: 10px; padding-right: 10px; }
-.tabla-cursos td:first-child { min-width: 170px; }
-.tabla-cursos .prom { display: flex; align-items: center; gap: 8px; }
-.tabla-cursos .prom b { min-width: 34px; font-variant-numeric: tabular-nums; }
-.tabla-cursos .prom .progress { height: 6px; margin: 0; flex: 0 0 80px; box-shadow: none; }
+/* La tabla vive en media pantalla: celdas angostas, encabezados sin espaciado extra y barra corta. */
+.table.tabla-cursos > thead > tr > th, .table.tabla-cursos > tbody > tr > td, .table.tabla-cursos > tfoot > tr > td { padding-left: 8px; padding-right: 8px; }
+.table.tabla-cursos > thead > tr > th { letter-spacing: 0; white-space: nowrap; }
+.tabla-cursos td:first-child { min-width: 130px; }
+/* Las columnas de números miden lo justo; el resto del ancho va al nombre del curso. */
+.table.tabla-cursos > thead > tr > th:not(:first-child),
+.table.tabla-cursos > tbody > tr > td:not(:first-child),
+.table.tabla-cursos > tfoot > tr > td:not(:first-child) { width: 1%; white-space: nowrap; }
+.tabla-cursos .prom { display: flex; align-items: center; gap: 6px; }
+.tabla-cursos .prom b { min-width: 30px; font-variant-numeric: tabular-nums; }
+.tabla-cursos .prom .progress { height: 6px; margin: 0; flex: 0 0 56px; box-shadow: none; }
 .tabla-cursos .prom .progress-bar { box-shadow: none; }
 .tabla-cursos tfoot td { border-top: 2px solid #e0e6ed; font-weight: 700; }
 html.gc-dark .tabla-cursos tfoot td { border-top-color: #334155; }
@@ -20,6 +26,3 @@ html.gc-dark .tabla-cursos tfoot td { border-top-color: #334155; }
 .lista-deuda .monto { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .lista-deuda .monto small { display: block; }
 html.gc-dark .lista-deuda li { border-top-color: #334155; }
-
-.dash-grafico.dash-grafico-bajo { height: 200px; }
-.dash-grafico.dash-grafico-bajo.dash-grafico-vacio { height: auto; }

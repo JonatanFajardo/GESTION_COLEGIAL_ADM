@@ -268,12 +268,24 @@ namespace GESTION_COLEGIAL.UI.Controllers
         public async Task<ActionResult> ProximosAsync()
         {
             DateTime hoy = HoraHonduras.Hoy;
-            List<ProximoEventoViewModel> lista = await _service.ProximosAsync(
-                hoy, 7, PuedeEditar(), SesionEntero(SesionUsuario.EmpId), SesionEntero(SesionUsuario.RolId));
+            bool verTodo = PuedeEditar();
+            int? empId = SesionEntero(SesionUsuario.EmpId), rolId = SesionEntero(SesionUsuario.RolId);
+            List<ProximoEventoViewModel> lista = await _service.ProximosAsync(hoy, 7, verTodo, empId, rolId);
+
+            // Semana vacía: se trae solo el siguiente evento (hasta 60 días) para que la tarjeta diga algo útil.
+            // La tarjeta lo muestra como "Lo siguiente"; si tampoco hay, se oculta.
+            bool siguiente = false;
+            if (lista.Count == 0)
+            {
+                lista = await _service.ProximosAsync(hoy, 60, verTodo, empId, rolId, 1);
+                siguiente = lista.Count > 0;
+            }
 
             var cultura = CalendarioMesViewModel.Cultura;
             return Json(lista.Select(e => new
             {
+                siguiente,
+                enDias = (e.Eve_Inicio.Date - hoy.Date).Days,
                 id = e.Eve_Id,
                 titulo = e.Eve_Titulo,
                 tipo = TipoDiaCalendario.De(e.Eve_Tipo).Etiqueta,

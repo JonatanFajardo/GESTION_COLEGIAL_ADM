@@ -1,227 +1,146 @@
 @{
     ViewBag.Title = "Dashboard Secretaria";
     Layout = "~/Views/Shared/_Layout.cshtml";
-
-    // "Ver todos" lleva a Documentos del alumno: solo si el usuario tiene esa pantalla.
+    // Los enlaces a Documentos del alumno solo se muestran si el usuario tiene esa pantalla.
     bool verDocumentos = (Session["RoleName"] as string ?? "").Equals("admin", StringComparison.OrdinalIgnoreCase)
-                         || GESTION_COLEGIAL.UI.Filters.SessionManager.TienePantalla(Session["pantallas"] as string, "Documentos alumno");
+        || GESTION_COLEGIAL.UI.Filters.SessionManager.TienePantalla(Session["pantallas"] as string, "Documentos alumno");
 }
 
 @section Styles{
     <link href="~/css/pages/dashboard-secretaria.css" rel="stylesheet" asp-append-version="true" />
 }
 
+@* Orden de la pantalla: los trámites que la secretaría tiene que completar y después la consulta.
+   Dos columnas de tarjetas apiladas (dash-columna): cada tarjeta mide lo que su contenido.
+   Cada bloque enlaza a la pantalla dueña (Documentos del alumno, Alumnos, Encargados): aquí no se edita nada. *@
 <div>
 
-    <!-- Header -->
-    <div class="d-flex flex-wrap align-items-center justify-content-between layout-top-spacing mb-4 widget encabezado-pagina">
+    <!-- ══ Encabezado ══ -->
+    <div class="d-flex flex-wrap align-items-center justify-content-between layout-top-spacing mb-3 widget encabezado-pagina">
         <div class="mr-3">
             <h4 class="mb-1">Dashboard Secretaría</h4>
-            <p class="text-muted mb-0">Trámites del día</p>
+            <p class="text-muted mb-0">Trámites por completar y matrícula del año</p>
         </div>
         <div class="mt-2 mt-md-0 d-flex flex-wrap align-items-center">
-            <label class="mb-0 mr-2">Año</label>
+            <label class="mb-0 mr-2" for="sel-anio">Año</label>
             <select id="sel-anio" class="custom-select w-auto mr-3"></select>
             <button type="button" class="btn btn-primary" id="btn-actualizar"><i class="fas fa-rotate-right mr-1"></i>Actualizar</button>
         </div>
     </div>
 
-    <!-- KPI Cards -->
-    <h6 class="text-muted text-uppercase font-weight-bold small mb-3"><i class="fas fa-gauge-high mr-1"></i>Indicadores Clave</h6>
-    <div class="row">
-        <div class="col-md-2 col-sm-4 col-6 layout-spacing">
-            <div class="widget widget-card-four h-100 kpi-indigo">
-                <div class="widget-content">
-                    <div class="w-content">
-                        <div class="w-info">
-                            <h6 class="value" id="kpi-matriculados">—</h6>
-                            <p>Matriculados</p>
-                        </div>
-                        <div><div class="w-icon"><i class="fas fa-user-graduate"></i></div></div>
-                    </div>
-                </div>
-            </div>
+    <!-- ══ Franja de indicadores ══ -->
+    <div class="widget kpi-franja mb-3">
+        <div class="kpi-franja-item">
+            <span class="kpi-franja-icono kpi-indigo"><i class="fas fa-user-graduate"></i></span>
+            <div><div class="kpi-franja-valor" id="kpi-matriculados">—</div><div class="kpi-franja-label">Matriculados</div></div>
         </div>
-        <div class="col-md-2 col-sm-4 col-6 layout-spacing">
-            <div class="widget widget-card-four h-100 kpi-indigo">
-                <div class="widget-content">
-                    <div class="w-content">
-                        <div class="w-info">
-                            <h6 class="value" id="kpi-nuevas-mes">—</h6>
-                            <p>Nuevas Matrículas Mes</p>
-                        </div>
-                        <div><div class="w-icon"><i class="fas fa-user-plus"></i></div></div>
-                    </div>
-                </div>
-            </div>
+        <div class="kpi-franja-item">
+            <span class="kpi-franja-icono kpi-indigo"><i class="fas fa-user-plus"></i></span>
+            <div><div class="kpi-franja-valor" id="kpi-nuevas-mes">—</div><div class="kpi-franja-label">Nuevas este mes</div></div>
         </div>
-        <div class="col-md-2 col-sm-4 col-6 layout-spacing">
-            <div class="widget widget-card-four h-100 kpi-ambar">
-                <div class="widget-content">
-                    <div class="w-content">
-                        <div class="w-info">
-                            <h6 class="value" id="kpi-docs-pendientes">—</h6>
-                            <p>Alumnos con docs pendientes</p>
-                        </div>
-                        <div><div class="w-icon"><i class="fas fa-folder-open"></i></div></div>
-                    </div>
-                </div>
-            </div>
+        <div class="kpi-franja-item">
+            <span class="kpi-franja-icono kpi-ambar"><i class="fas fa-folder-open"></i></span>
+            <div><div class="kpi-franja-valor c-ambar" id="kpi-docs-pendientes">—</div><div class="kpi-franja-label">Deben documentos</div></div>
         </div>
-        <div class="col-md-2 col-sm-4 col-6 layout-spacing">
-            <div class="widget widget-card-four h-100 kpi-ambar">
-                <div class="widget-content">
-                    <div class="w-content">
-                        <div class="w-info">
-                            <h6 class="value" id="kpi-sin-foto">—</h6>
-                            <p>Alumnos Sin Foto</p>
-                        </div>
-                        <div><div class="w-icon"><i class="fas fa-id-card"></i></div></div>
-                    </div>
-                </div>
-            </div>
+        <div class="kpi-franja-item">
+            <span class="kpi-franja-icono kpi-ambar"><i class="fas fa-id-card"></i></span>
+            <div><div class="kpi-franja-valor c-ambar" id="kpi-sin-foto">—</div><div class="kpi-franja-label">Sin foto</div></div>
         </div>
-        <div class="col-md-2 col-sm-4 col-6 layout-spacing">
-            <div class="widget widget-card-four h-100 kpi-ambar">
-                <div class="widget-content">
-                    <div class="w-content">
-                        <div class="w-info">
-                            <h6 class="value" id="kpi-enc-incompletos">—</h6>
-                            <p>Encargados Incompletos</p>
-                        </div>
-                        <div><div class="w-icon"><i class="fas fa-circle-exclamation"></i></div></div>
-                    </div>
-                </div>
-            </div>
+        <div class="kpi-franja-item">
+            <span class="kpi-franja-icono kpi-ambar"><i class="fas fa-user-shield"></i></span>
+            <div><div class="kpi-franja-valor c-ambar" id="kpi-enc-incompletos">—</div><div class="kpi-franja-label">Encargados sin datos</div></div>
         </div>
-        <div class="col-md-2 col-sm-4 col-6 layout-spacing">
-            <div class="widget widget-card-four h-100 kpi-cian">
-                <div class="widget-content">
-                    <div class="w-content">
-                        <div class="w-info">
-                            <h6 class="value" id="kpi-cumple-semana">—</h6>
-                            <p>Cumpleaños Semana</p>
-                        </div>
-                        <div><div class="w-icon"><i class="fas fa-cake-candles"></i></div></div>
-                    </div>
-                </div>
-            </div>
+        <div class="kpi-franja-item">
+            <span class="kpi-franja-icono kpi-cian"><i class="fas fa-cake-candles"></i></span>
+            <div><div class="kpi-franja-valor" id="kpi-cumple-semana">—</div><div class="kpi-franja-label">Cumplen esta semana</div></div>
         </div>
     </div>
 
-    <!-- ══ Calendario escolar ══ -->
-    <h6 class="text-muted text-uppercase font-weight-bold small mb-3"><i class="bi bi-calendar3 mr-1"></i>Calendario</h6>
-    <div class="row mb-4">
-        <div class="col-md-12">
-            @await Html.PartialAsync("_ProximosDias")
-        </div>
-    </div>
-
-    <!-- Bandeja Tramites de Hoy -->
-    <h6 class="text-muted text-uppercase font-weight-bold small mb-3"><i class="fas fa-inbox mr-1"></i>Trámites de Hoy</h6>
-    <div class="row">
-        <div class="col-md-12 layout-spacing">
-            <div class="statbox widget box box-shadow">
-                <div class="widget-content widget-content-area">
-                <div id="lista-tramites">
-                    <p class="text-center text-muted small py-4 mb-0">Cargando...</p>
-                </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Charts: Matricula por Mes + Por Curso -->
-    <h6 class="text-muted text-uppercase font-weight-bold small mb-3"><i class="fas fa-chart-bar mr-1"></i>Matrícula</h6>
-    <div class="row">
-        <div class="col-md-6 layout-spacing">
-            <div class="statbox widget box box-shadow h-100">
-                <div class="widget-header">
-                    <div class="row"><div class="col-12 d-flex flex-wrap align-items-center justify-content-between"><h4><i class="fas fa-chart-line mr-1"></i>Nuevas Matrículas por Mes</h4><span class="small font-weight-bold text-muted" id="stat-matricula-mes"></span></div></div>
-                </div>
-                <div class="widget-content widget-content-area">
-                <canvas class="dash-chart-h260" id="chart-matricula-mes"></canvas>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-6 layout-spacing">
-            <div class="statbox widget box box-shadow h-100">
-                <div class="widget-header">
-                    <div class="row"><div class="col-12 d-flex flex-wrap align-items-center justify-content-between"><h4><i class="fas fa-chalkboard mr-1"></i>Matrícula por Curso (Top 8)</h4><span class="small font-weight-bold text-muted" id="stat-matricula-seccion"></span></div></div>
-                </div>
-                <div class="widget-content widget-content-area">
-                <canvas class="dash-chart-h260" id="chart-matricula-seccion"></canvas>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Documentos y datos por completar -->
-    <h6 class="text-muted text-uppercase font-weight-bold small mb-3"><i class="fas fa-folder-open mr-1"></i>Documentos y datos por completar</h6>
-    <div class="row">
-        <div class="col-xl-6 layout-spacing">
-            <div class="statbox widget box box-shadow h-100">
+    <div class="row dash-equilibrar">
+        <!-- ══ Columna principal ══ -->
+        <div class="col-xl-6 layout-spacing dash-columna">
+            <!-- Por atender -->
+            <div class="statbox widget box box-shadow" data-fija>
                 <div class="widget-header">
                     <div class="row"><div class="col-12 d-flex flex-wrap align-items-center justify-content-between">
-                        <h4><i class="fas fa-file-lines mr-1"></i>Documentos pendientes</h4>
+                        <h4><i class="fas fa-inbox mr-1"></i>Por atender</h4>
+                    </div></div>
+                </div>
+                <div class="widget-content widget-content-area">
+                    <ul class="lista-pendientes" id="lista-pendientes"><li class="lista-pendientes-vacio">Cargando…</li></ul>
+                </div>
+            </div>
+
+            <!-- Alumnos que deben documentos -->
+            <div class="statbox widget box box-shadow">
+                <div class="widget-header">
+                    <div class="row"><div class="col-12 d-flex flex-wrap align-items-center justify-content-between">
+                        <h4><i class="fas fa-file-lines mr-1"></i>Deben documentos</h4>
                         @if (verDocumentos)
                         {
-                            <a href="@Url.Action("Index", "DocumentosAlumnoAdm")" class="btn btn-sm btn-outline-primary mr-3">Ver todos<i class="fas fa-arrow-right ml-1"></i></a>
+                            <a class="small font-weight-bold" href="@Url.Action("Index", "DocumentosAlumnoAdm")">Documentos del alumno <i class="bi bi-arrow-right"></i></a>
                         }
                     </div></div>
                 </div>
                 <div class="widget-content widget-content-area">
-                    <div id="docs-tipos" class="mini-stat-grid mb-3"></div>
-                    <div id="lista-alumnos-docs" class="con-tope" style="max-height:280px">
-                        <p class="text-center text-muted small py-4 mb-0">Cargando...</p>
-                    </div>
+                    <ul class="lista-montos" id="lista-alumnos-docs"><li class="text-muted small">Cargando…</li></ul>
                 </div>
             </div>
         </div>
-        <div class="col-xl-6 layout-spacing">
-            <div class="statbox widget box box-shadow h-100">
+
+        <!-- ══ Columna lateral ══ -->
+        <div class="col-xl-6 layout-spacing dash-columna">
+            <!-- Cumpleaños de la semana -->
+            <div class="statbox widget box box-shadow">
                 <div class="widget-header">
-                    <div class="row"><div class="col-12 d-flex flex-wrap align-items-center justify-content-between"><h4><i class="fas fa-user-shield mr-1"></i>Encargados incompletos</h4></div></div>
+                    <div class="row"><div class="col-12 d-flex flex-wrap align-items-center justify-content-between">
+                        <h4><i class="fas fa-cake-candles mr-1"></i>Cumpleaños de la semana</h4>
+                        <span class="small font-weight-bold text-muted" id="stat-cumple"></span>
+                    </div></div>
                 </div>
                 <div class="widget-content widget-content-area">
-                <div class="table-responsive con-tope">
-                    <table class="table table-hover table-sm mb-0">
-                        <thead>
-                            <tr>
-                                <th>Nombre</th>
-                                <th>Faltante</th>
-                                <th class="text-center">A Cargo</th>
-                            </tr>
-                        </thead>
-                        <tbody id="tabla-encargados">
-                            <tr><td class="text-center text-muted py-4" colspan="3">Cargando...</td></tr>
-                        </tbody>
-                    </table>
+                    <ul class="lista-montos" id="lista-cumple"><li class="text-muted small">Cargando…</li></ul>
                 </div>
+            </div>
+
+            @await Html.PartialAsync("_ProximosDias")
+
+            <!-- Encargados incompletos -->
+            <div class="statbox widget box box-shadow">
+                <div class="widget-header">
+                    <div class="row"><div class="col-12 d-flex flex-wrap align-items-center justify-content-between">
+                        <h4><i class="fas fa-user-shield mr-1"></i>Encargados incompletos</h4>
+                        <a class="small font-weight-bold" href="@Url.Action("Index", "Encargados")">Encargados <i class="bi bi-arrow-right"></i></a>
+                    </div></div>
+                </div>
+                <div class="widget-content widget-content-area">
+                    <ul class="lista-montos" id="lista-encargados"><li class="text-muted small">Cargando…</li></ul>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- Cumpleaños de la semana -->
-    <h6 class="text-muted text-uppercase font-weight-bold small mb-3"><i class="fas fa-cake-candles mr-1"></i>Cumpleaños de la semana</h6>
+    <!-- ══ Nuevas matrículas por mes ══ -->
     <div class="row">
         <div class="col-12 layout-spacing">
             <div class="statbox widget box box-shadow">
+                <div class="widget-header">
+                    <div class="row"><div class="col-12 d-flex flex-wrap align-items-center justify-content-between">
+                        <h4><i class="fas fa-chart-line mr-1"></i>Nuevas matrículas por mes</h4>
+                        <span class="small font-weight-bold text-muted" id="stat-matricula-mes"></span>
+                    </div></div>
+                </div>
                 <div class="widget-content widget-content-area">
-                    <div id="lista-cumple" class="cumple-grid con-tope">
-                        <p class="text-center text-muted small py-4 mb-0">Cargando...</p>
-                    </div>
+                    <div class="dash-grafico dash-grafico-bajo"><canvas id="chart-matricula-mes"></canvas></div>
                 </div>
             </div>
         </div>
     </div>
-
 </div>
 
 @section Scripts{
-    <script src="~/Content/js/pages/dashboardsecretaria.js"></script>
+    <script src="~/Content/js/pages/dashboardsecretaria.js" asp-append-version="true"></script>
     <script>
-        DashboardSecretaria.init("@Url.Action("ResumenAsync")");
+        DashboardSecretaria.init("@Url.Action("ResumenAsync")", @(verDocumentos ? "true" : "false"));
     </script>
 }

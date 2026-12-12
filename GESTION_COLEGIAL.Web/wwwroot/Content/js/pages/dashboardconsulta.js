@@ -2,314 +2,147 @@ var DashboardConsulta = (function () {
     'use strict';
 
     var _baseUrl = '';
-    var _charts  = {};
-
-    var PALETTE_INDIGO = GCColores.serie;
+    var _chartEvolucion = null;
+    var esc = GCDash.esc;
 
     function setText(id, value) {
         var el = document.getElementById(id);
-        if (el) el.textContent = (value !== null && value !== undefined && value !== '') ? value : '—';
+        if (el) el.textContent = (value !== null && value !== undefined) ? value : '—';
     }
+
     function fmtNum(val) {
         if (val === null || val === undefined || val === '') return '—';
         return Number(val).toLocaleString('es-HN');
     }
-    function fmtPct(val) {
-        if (val === null || val === undefined || val === '') return '—';
-        return Number(val).toFixed(2) + '%';
-    }
-    function destroyChart(key) {
-        if (_charts[key] && typeof _charts[key].destroy === 'function') _charts[key].destroy();
-        _charts[key] = null;
-    }
+
+    function limpio(t) { return String(t == null ? '' : t).replace(/\s+/g, ' ').trim(); }
 
     function poblarSelectores() {
         var anioActual = new Date().getFullYear();
-        var selAnio = document.getElementById('sel-anio');
-        if (!selAnio) return;
-        selAnio.innerHTML = '';
-        for (var a = anioActual - 2; a <= anioActual + 1; a++) {
-            var opt = document.createElement('option');
-            opt.value = a; opt.textContent = a;
-            if (a === anioActual) opt.selected = true;
-            selAnio.appendChild(opt);
-        }
+        var sel = document.getElementById('sel-anio');
+        if (!sel) return;
+        sel.innerHTML = '';
+        for (var a = anioActual - 2; a <= anioActual + 1; a++) sel.add(new Option(a, a, false, a === anioActual));
     }
+
+    // ── Carga ───────────────────────────────────────────────────────────────
 
     function cargar() {
-        var anio = (document.getElementById('sel-anio') || {}).value || new Date().getFullYear();
+        var anio = $('#sel-anio').val() || new Date().getFullYear();
         $.getJSON(_baseUrl + '?Anio=' + anio, function (res) {
             var d = res || {};
-            renderKpis(d.Kpis || {});
-            renderEvolucion(d.EvolucionMatricula || []);
-            renderNivel(d.MatriculaPorNivel || []);
-            renderJornada(d.MatriculaPorJornada || []);
-            renderGenero(d.AlumnosPorGenero || []);
-            renderCursos(d.MatriculaPorCurso || []);
-            renderEdad(d.AlumnosPorEdad || []);
-            renderDepartamento(d.EmpleadosPorDepartamento || []);
-            renderCargo(d.EmpleadosPorCargo || []);
+            renderFranja(d.Kpis || {});
             renderIndicadores(d.IndicadoresInstitucionales || []);
+            renderCursos(d.MatriculaPorCurso || []);
+            renderEvolucion(d.EvolucionMatricula || []);
+            renderAlumnos(d);
+            renderPersonal(d.EmpleadosPorDepartamento || [], d.EmpleadosPorCargo || []);
         }).fail(function (xhr, status, err) {
             console.warn('DashboardConsulta: error al cargar.', status, err);
+            $('#lista-indicadores').html('<p class="text-danger small mb-0">No se pudo cargar el resumen. Probá con Actualizar.</p>');
         });
     }
 
-    function renderKpis(k) {
-        setText('kpi-alumnos',          fmtNum(k.TotalAlumnos));
-        setText('kpi-alumnos-activos',  fmtNum(k.TotalAlumnosActivos) + ' activos');
-        setText('kpi-empleados',        fmtNum(k.TotalEmpleados));
-        setText('kpi-docentes',         fmtNum(k.TotalDocentes));
-        setText('kpi-cursos',           fmtNum(k.TotalCursos));
-        setText('kpi-clases',           fmtNum(k.TotalClasesHorario));
-        setText('kpi-niveles',          fmtNum(k.TotalNiveles));
-        setText('kpi-jornadas',         fmtNum(k.TotalJornadas));
-        setText('kpi-cobrado',          fmtPct(k.PorcentajeCobrado));
+    // ── Franja ──────────────────────────────────────────────────────────────
+
+    function renderFranja(k) {
+        setText('kpi-alumnos', fmtNum(k.TotalAlumnos));
+        var act = k.TotalAlumnosActivos;
+        setText('kpi-alumnos-label', act != null && act !== k.TotalAlumnos ? 'Alumnos · ' + fmtNum(act) + ' activos' : 'Alumnos');
+        setText('kpi-empleados', fmtNum(k.TotalEmpleados));
+        setText('kpi-empleados-label', k.TotalDocentes ? 'Empleados · ' + fmtNum(k.TotalDocentes) + ' docentes' : 'Empleados');
+        setText('kpi-cursos', fmtNum(k.TotalCursos));
+        setText('kpi-niveles', fmtNum(k.TotalNiveles));
+        setText('kpi-niveles-label', k.TotalJornadas ? 'Niveles · ' + fmtNum(k.TotalJornadas) + ' jornadas' : 'Niveles');
+        setText('kpi-clases', fmtNum(k.TotalClasesHorario));
+        setText('kpi-cobrado', k.PorcentajeCobrado != null ? Number(k.PorcentajeCobrado).toFixed(1) + '%' : '—');
+        var el = document.getElementById('kpi-cobrado');
+        if (el) el.className = 'kpi-franja-valor ' + (Number(k.PorcentajeCobrado) >= 70 ? 'c-esmeralda' : (Number(k.PorcentajeCobrado) >= 40 ? 'c-ambar' : 'c-rojo'));
     }
 
-    function renderEvolucion(data) {
-        destroyChart('evolucion');
-        var ctx = document.getElementById('chart-evolucion');
-        if (!ctx) return;
-        var labels = [], valores = [];
-        for (var i = 0; i < data.length; i++) {
-            labels.push(String(data[i].Anio || ''));
-            valores.push(data[i].TotalAlumnos || 0);
-        }
-        var el = document.getElementById('stat-evolucion');
-        if (el && valores.length > 1) {
-            var ult = valores[valores.length - 1], pen = valores[valores.length - 2];
-            var diff = pen > 0 ? (((ult - pen) / pen) * 100).toFixed(1) : '0';
-            el.textContent = (Number(diff) >= 0 ? '+' : '') + diff + '% vs año anterior';
-        }
-        var grad = ctx.getContext('2d').createLinearGradient(0, 0, 0, 230);
-        grad.addColorStop(0, GCColores.suave(GCColores.indigo, .35));
-        grad.addColorStop(1, GCColores.suave(GCColores.indigo, 0));
-        _charts['evolucion'] = new Chart(ctx, {
-            type: 'line',
-            data: { labels: labels, datasets: [{
-                label: 'Matrícula',
-                data: valores,
-                borderColor: GCColores.indigo,
-                backgroundColor: grad,
-                fill: true, tension: 0.4,
-                pointBackgroundColor: GCColores.indigo,
-                pointBorderColor: '#fff', pointBorderWidth: 2,
-                pointRadius: 5, pointHoverRadius: 7, borderWidth: 3
-            }]},
-            options: {
-                responsive: true, maintainAspectRatio: true,
-                plugins: {
-                    legend: { display: false },
-                    tooltip: { callbacks: { label: function (c) { return ' ' + fmtNum(c.parsed.y) + ' alumnos'; } } }
-                },
-                scales: {
-                    x: { grid: { display: false }, ticks: { font: { size: 11, weight: '600' }, color: '#64748b' } },
-                    y: { beginAtZero: true, grid: { color: '#f1f5f9' }, ticks: { font: { size: 11 }, color: '#64748b', precision: 0 } }
-                }
-            }
-        });
-    }
-
-    function renderNivel(data) {
-        destroyChart('nivel');
-        var ctx = document.getElementById('chart-nivel');
-        if (!ctx) return;
-        var labels = [], valores = [];
-        for (var i = 0; i < data.length; i++) { labels.push(data[i].NivelNombre || '—'); valores.push(data[i].TotalAlumnos || 0); }
-        _charts['nivel'] = new Chart(ctx, {
-            type: 'doughnut',
-            data: { labels: labels, datasets: [{ data: valores, backgroundColor: PALETTE_INDIGO.slice(0, labels.length), borderWidth: 2, borderColor: '#fff' }] },
-            options: {
-                responsive: true, maintainAspectRatio: true, cutout: '62%',
-                plugins: {
-                    legend: { position: 'bottom', labels: { font: { size: 11 }, boxWidth: 12, padding: 10 } },
-                    tooltip: { callbacks: { label: function (c) { var t = c.dataset.data.reduce(function(a,b){return a+b;},0); return ' ' + c.label + ': ' + fmtNum(c.parsed) + ' (' + ((c.parsed/t)*100).toFixed(1) + '%)'; } } }
-                }
-            }
-        });
-    }
-
-    function renderJornada(data) {
-        destroyChart('jornada');
-        var ctx = document.getElementById('chart-jornada');
-        if (!ctx) return;
-        var labels = [], valores = [];
-        var colors = GCColores.serie;
-        for (var i = 0; i < data.length; i++) { labels.push(data[i].JornadaNombre || '—'); valores.push(data[i].TotalAlumnos || 0); }
-        _charts['jornada'] = new Chart(ctx, {
-            type: 'pie',
-            data: { labels: labels, datasets: [{ data: valores, backgroundColor: colors.slice(0, labels.length), borderWidth: 2, borderColor: '#fff' }] },
-            options: {
-                responsive: true, maintainAspectRatio: true,
-                plugins: {
-                    legend: { position: 'bottom', labels: { font: { size: 11 }, boxWidth: 12, padding: 10 } },
-                    tooltip: { callbacks: { label: function (c) { var t = c.dataset.data.reduce(function(a,b){return a+b;},0); return ' ' + c.label + ': ' + fmtNum(c.parsed) + ' (' + ((c.parsed/t)*100).toFixed(1) + '%)'; } } }
-                }
-            }
-        });
-    }
-
-    function renderGenero(data) {
-        destroyChart('genero');
-        var ctx = document.getElementById('chart-genero');
-        if (!ctx) return;
-        var labels = [], valores = [];
-        for (var i = 0; i < data.length; i++) { labels.push(data[i].Genero || '—'); valores.push(data[i].Total || 0); }
-        _charts['genero'] = new Chart(ctx, {
-            type: 'pie',
-            data: { labels: labels, datasets: [{ data: valores, backgroundColor: labels.map(GCColores.genero), borderWidth: 2, borderColor: '#fff' }] },
-            options: {
-                responsive: true, maintainAspectRatio: true,
-                plugins: {
-                    legend: { position: 'bottom', labels: { font: { size: 11 }, boxWidth: 12, padding: 10 } },
-                    tooltip: { callbacks: { label: function (c) { var t = c.dataset.data.reduce(function(a,b){return a+b;},0); return ' ' + c.label + ': ' + fmtNum(c.parsed) + ' (' + ((c.parsed/t)*100).toFixed(1) + '%)'; } } }
-                }
-            }
-        });
-    }
-
-    function renderCursos(data) {
-        destroyChart('cursos');
-        var ctx = document.getElementById('chart-cursos');
-        if (!ctx) return;
-        var labels = [], valores = [], total = 0;
-        for (var i = 0; i < data.length; i++) {
-            var nom = (data[i].CursoNombre || '—').replace(/\s+/g, ' ').trim();
-            labels.push(nom);
-            valores.push(data[i].TotalAlumnos || 0);
-            total += data[i].TotalAlumnos || 0;
-        }
-        var el = document.getElementById('stat-cursos');
-        if (el) el.textContent = total > 0 ? fmtNum(total) + ' alumnos' : '';
-        _charts['cursos'] = new Chart(ctx, {
-            type: 'bar',
-            data: { labels: labels, datasets: [{ label: 'Alumnos', data: valores, backgroundColor: GCColores.indigo, borderRadius: 5, borderSkipped: false }] },
-            options: {
-                indexAxis: 'y', responsive: true, maintainAspectRatio: true,
-                plugins: {
-                    legend: { display: false },
-                    tooltip: { callbacks: { label: function (c) { return ' ' + fmtNum(c.parsed.x) + ' alumnos'; } } }
-                },
-                scales: {
-                    x: { beginAtZero: true, grid: { color: '#f1f5f9' }, ticks: { font: { size: 11 }, color: '#64748b', precision: 0 } },
-                    y: { grid: { display: false }, ticks: { font: { size: 11 }, color: '#334155' } }
-                }
-            }
-        });
-    }
-
-    function renderEdad(data) {
-        destroyChart('edad');
-        var ctx = document.getElementById('chart-edad');
-        if (!ctx) return;
-        var labels = [], valores = [];
-        var colors = GCColores.serie;
-        for (var i = 0; i < data.length; i++) { labels.push(data[i].RangoEdad || '—'); valores.push(data[i].Total || 0); }
-        _charts['edad'] = new Chart(ctx, {
-            type: 'bar',
-            data: { labels: labels, datasets: [{ label: 'Alumnos', data: valores, backgroundColor: colors.slice(0, labels.length), borderRadius: 5, borderSkipped: false }] },
-            options: {
-                responsive: true, maintainAspectRatio: true,
-                plugins: {
-                    legend: { display: false },
-                    tooltip: { callbacks: { label: function (c) { return ' ' + fmtNum(c.parsed.y) + ' alumnos'; } } }
-                },
-                scales: {
-                    x: { grid: { display: false }, ticks: { font: { size: 11 }, color: '#64748b' } },
-                    y: { beginAtZero: true, grid: { color: '#f1f5f9' }, ticks: { font: { size: 11 }, color: '#64748b', precision: 0 } }
-                }
-            }
-        });
-    }
-
-    function renderDepartamento(data) {
-        destroyChart('departamento');
-        var ctx = document.getElementById('chart-departamento');
-        if (!ctx) return;
-        var labels = [], valores = [], total = 0;
-        for (var i = 0; i < data.length; i++) { labels.push(data[i].DepartamentoNombre || '—'); valores.push(data[i].TotalEmpleados || 0); total += data[i].TotalEmpleados || 0; }
-        var el = document.getElementById('stat-deptos');
-        if (el) el.textContent = fmtNum(total) + ' empleados';
-        _charts['departamento'] = new Chart(ctx, {
-            type: 'bar',
-            data: { labels: labels, datasets: [{ label: 'Empleados', data: valores, backgroundColor: GCColores.cian, borderRadius: 5, borderSkipped: false }] },
-            options: {
-                indexAxis: 'y', responsive: true, maintainAspectRatio: true,
-                plugins: {
-                    legend: { display: false },
-                    tooltip: { callbacks: { label: function (c) { return ' ' + fmtNum(c.parsed.x) + ' empleados'; } } }
-                },
-                scales: {
-                    x: { beginAtZero: true, grid: { color: '#f1f5f9' }, ticks: { font: { size: 11 }, color: '#64748b', precision: 0 } },
-                    y: { grid: { display: false }, ticks: { font: { size: 11 }, color: '#334155' } }
-                }
-            }
-        });
-    }
-
-    function renderCargo(data) {
-        destroyChart('cargo');
-        var ctx = document.getElementById('chart-cargo');
-        if (!ctx) return;
-        var labels = [], valores = [];
-        for (var i = 0; i < data.length; i++) { labels.push(data[i].CargoNombre || '—'); valores.push(data[i].TotalEmpleados || 0); }
-        _charts['cargo'] = new Chart(ctx, {
-            type: 'bar',
-            data: { labels: labels, datasets: [{ label: 'Empleados', data: valores, backgroundColor: GCColores.cian, borderRadius: 5, borderSkipped: false }] },
-            options: {
-                responsive: true, maintainAspectRatio: true,
-                plugins: {
-                    legend: { display: false },
-                    tooltip: { callbacks: { label: function (c) { return ' ' + fmtNum(c.parsed.y) + ' empleados'; } } }
-                },
-                scales: {
-                    x: { grid: { display: false }, ticks: { font: { size: 10 }, color: '#64748b', maxRotation: 30 } },
-                    y: { beginAtZero: true, grid: { color: '#f1f5f9' }, ticks: { font: { size: 11 }, color: '#64748b', precision: 0 } }
-                }
-            }
-        });
-    }
+    // ── Indicadores del año: cuadrícula compacta ────────────────────────────
 
     function renderIndicadores(data) {
         var cont = document.getElementById('lista-indicadores');
         if (!cont) return;
-        if (!data || data.length === 0) {
-            cont.innerHTML = '<div class="col-12"><p class="text-muted small mb-0">Sin indicadores disponibles.</p></div>';
-            return;
-        }
-        var html = '';
-        for (var i = 0; i < data.length; i++) {
-            var ind = data[i];
-            var tipo = (ind.Tipo || 'neutral').toLowerCase();
-            var icono = ind.Icono || 'fa-chart-simple';
-            var color = tipo === 'positive' ? 'kpi-esmeralda' : (tipo === 'negative' ? 'kpi-rojo' : 'kpi-cian');
-            html += '<div class="col-xl-3 col-md-4 col-sm-6 col-12 layout-spacing">'
-                  + '<div class="widget widget-card-four h-100 ' + color + '">'
-                  +   '<div class="widget-content">'
-                  +     '<div class="w-content">'
-                  +       '<div class="w-info">'
-                  +         '<h6 class="value">' + (ind.Valor || '—') + '</h6>'
-                  +         '<p>' + (ind.Indicador || '') + '</p>'
-                  +       '</div>'
-                  +       '<div><div class="w-icon"><i class="fas ' + icono + '"></i></div></div>'
-                  +     '</div>'
-                  +   '</div>'
-                  + '</div>'
-                  + '</div>';
-        }
-        cont.innerHTML = html;
+        if (!data.length) { cont.innerHTML = '<p class="text-muted small mb-0">Sin indicadores para este año.</p>'; return; }
+        data = data.slice().sort(function (a, b) { return (a.Orden || 0) - (b.Orden || 0); });
+        cont.innerHTML = data.map(function (ind) {
+            var tipo = (ind.Tipo || '').toLowerCase();
+            var cls = tipo === 'positive' ? ' positivo' : (tipo === 'negative' ? ' negativo' : '');
+            return '<div class="indicador"><div class="indicador-valor' + cls + '">' + esc(ind.Valor || '—') + '</div>'
+                 + '<div class="indicador-label">' + esc(ind.Indicador || '') + '</div></div>';
+        }).join('');
     }
 
-    var obj = {};
-    obj.init = function (url) {
-        _baseUrl = url || '';
-        poblarSelectores();
-        cargar();
-        var btn = document.getElementById('btn-actualizar');
-        if (btn) btn.addEventListener('click', function () { cargar(); });
-        var sel = document.getElementById('sel-anio');
-        if (sel) sel.addEventListener('change', function () { cargar(); });
+    // ── Matrícula por curso ─────────────────────────────────────────────────
+
+    function renderCursos(data) {
+        var total = data.reduce(function (s, c) { return s + (c.TotalAlumnos || 0); }, 0);
+        setText('stat-cursos', total ? fmtNum(total) + ' alumnos' : '');
+        var filas = data.slice().sort(function (a, b) { return (b.TotalAlumnos || 0) - (a.TotalAlumnos || 0); }).map(function (c) {
+            return { texto: limpio(c.CursoNombre) + (c.NivelNombre ? ' · ' + limpio(c.NivelNombre) : ''), valor: c.TotalAlumnos || 0, etiqueta: fmtNum(c.TotalAlumnos) };
+        });
+        GCDash.barras('lista-cursos', filas, 'Sin alumnos matriculados.', GCColores.indigo);
+    }
+
+    // ── Evolución de matrícula ──────────────────────────────────────────────
+
+    function renderEvolucion(data) {
+        if (_chartEvolucion) { _chartEvolucion.destroy(); _chartEvolucion = null; }
+        var ctx = document.getElementById('chart-evolucion');
+        if (!ctx) return;
+        data = data.slice().sort(function (a, b) { return a.Anio - b.Anio; });
+        var labels = data.map(function (r) { return String(r.Anio); });
+        var valores = data.map(function (r) { return r.TotalAlumnos || 0; });
+        var conDato = valores.filter(function (v) { return v > 0; }).length;
+        setText('stat-evolucion', conDato < 2 && conDato > 0 ? 'Solo hay datos de ' + labels[valores.findIndex(function (v) { return v > 0; })] : '');
+        _chartEvolucion = new Chart(ctx, {
+            type: 'bar',
+            data: { labels: labels, datasets: [{ label: 'Alumnos', data: valores, backgroundColor: GCColores.indigo, borderRadius: 4, borderSkipped: false, maxBarThickness: 48 }] },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                plugins: { legend: { display: false }, tooltip: { callbacks: { label: function (c) { return ' ' + fmtNum(c.parsed.y) + ' alumnos'; } } } },
+                scales: {
+                    x: { grid: { display: false }, ticks: { font: { size: 11 } } },
+                    y: { beginAtZero: true, grid: { color: '#f1f5f9' }, ticks: { font: { size: 11 }, precision: 0 } }
+                }
+            }
+        });
+    }
+
+    // ── Alumnos y personal: listas con barra ────────────────────────────────
+
+    function filas(data, campoTexto, campoValor) {
+        return data.map(function (r) { return { texto: limpio(r[campoTexto]) || '—', valor: r[campoValor] || 0, etiqueta: fmtNum(r[campoValor]) }; });
+    }
+
+    function renderAlumnos(d) {
+        GCDash.barras('lista-nivel', filas(d.MatriculaPorNivel || [], 'NivelNombre', 'TotalAlumnos'), 'Sin datos.', GCColores.indigo);
+        GCDash.barras('lista-jornada', filas(d.MatriculaPorJornada || [], 'JornadaNombre', 'TotalAlumnos'), 'Sin datos.', GCColores.indigo);
+        GCDash.barras('lista-genero', (d.AlumnosPorGenero || []).map(function (g) {
+            return { texto: limpio(g.Genero) || '—', valor: g.Total || 0, etiqueta: fmtNum(g.Total), color: GCColores.genero(g.Genero) };
+        }), 'Sin datos.');
+        var edades = (d.AlumnosPorEdad || []).slice().sort(function (a, b) { return (a.Orden || 0) - (b.Orden || 0); });
+        GCDash.barras('lista-edad', edades.map(function (e) {
+            return { texto: limpio(e.RangoEdad) + ' años', valor: e.Total || 0, etiqueta: fmtNum(e.Total) };
+        }), 'Sin datos.', GCColores.indigo);
+    }
+
+    function renderPersonal(deptos, cargos) {
+        var total = deptos.reduce(function (s, x) { return s + (x.TotalEmpleados || 0); }, 0);
+        setText('stat-deptos', total ? fmtNum(total) + ' empleados' : '');
+        GCDash.barras('lista-departamento', filas(deptos, 'DepartamentoNombre', 'TotalEmpleados'), 'Sin datos.', GCColores.cian);
+        GCDash.barras('lista-cargo', filas(cargos, 'CargoNombre', 'TotalEmpleados'), 'Sin datos.', GCColores.cian);
+    }
+
+    return {
+        init: function (url) {
+            _baseUrl = url || '';
+            poblarSelectores();
+            cargar();
+            $('#btn-actualizar').on('click', cargar);
+            $('#sel-anio').on('change', cargar);
+        }
     };
-    return obj;
 }());

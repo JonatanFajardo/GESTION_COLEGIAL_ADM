@@ -13,12 +13,21 @@
 
     function pintar(seccion, lista) {
         var cuerpo = seccion.querySelector(".cal-proximos-cuerpo");
+        // Nada en los próximos 60 días: la tarjeta no aporta, se oculta (no deja un recuadro vacío).
         if (!lista.length) {
-            cuerpo.innerHTML = '<p class="cal-proximos-vacio">No hay nada programado.</p>';
+            seccion.style.display = "none";
             return;
         }
+        seccion.style.display = "";
         var base = seccion.getAttribute("data-dia") || "";
-        var html = "<ul>";
+        var html = "";
+        // Semana vacía: el servidor manda solo el siguiente evento, marcado con "siguiente".
+        if (lista[0].siguiente) {
+            var n = lista[0].enDias;
+            html += '<p class="cal-proximos-vacio mb-2">Nada en estos 7 días. Lo siguiente, '
+                + (n === 1 ? "mañana" : "en " + n + " días") + ":</p>";
+        }
+        html += "<ul>";
         lista.forEach(function (e) {
             var detalle = '<span class="cal-tipo ' + esc(e.clase) + '"><i class="bi ' + esc(e.icono) + '" aria-hidden="true"></i> ' + esc(e.tipo) + "</span>";
             if (e.lugar) detalle += " · " + esc(e.lugar);
