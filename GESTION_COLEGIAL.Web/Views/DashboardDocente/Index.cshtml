@@ -3,101 +3,75 @@
     Layout = "~/Views/Shared/_Layout.cshtml";
 }
 
-<div class="d-flex flex-wrap align-items-center justify-content-between layout-top-spacing mb-4 widget encabezado-pagina">
-    <div class="mr-3">
-        <h4 class="mb-1">Dashboard Docente</h4>
-        <p class="text-muted mb-0">Tus clases de hoy y lo que falta registrar</p>
-    </div>
-</div>
+@* Orden de la pantalla: las clases de hoy y lo que falta registrar.
+   El registro vive en Docencia diaria (pase de lista): aquí no se edita nada. *@
+<div>
 
-<div class="row">
-    <div class="col-xl-3 col-md-6 col-12 layout-spacing">
-        <div class="widget widget-card-four kpi-cian h-100">
-            <div class="widget-content">
-                <div class="w-content">
-                    <div class="w-info">
-                        <h6 class="value" id="kpi-clasesHoy">—</h6>
-                        <p>Clases Hoy</p>
-                    </div>
-                    <div><div class="w-icon"><i class="fas fa-book-open"></i></div></div>
-                </div>
-            </div>
+    <!-- ══ Encabezado ══ -->
+    <div class="d-flex flex-wrap align-items-center justify-content-between layout-top-spacing mb-3 widget encabezado-pagina">
+        <div class="mr-3">
+            <h4 class="mb-1">Dashboard Docente</h4>
+            <p class="text-muted mb-0">Tus clases de hoy y lo que falta registrar</p>
         </div>
+        <a href="@Url.Action("Index", "AsistenciaAdm")" class="btn btn-primary mt-2 mt-md-0"><i class="fas fa-clipboard-check mr-1"></i>Pasar lista</a>
     </div>
-    <div class="col-xl-3 col-md-6 col-12 layout-spacing">
-        <div class="widget widget-card-four kpi-indigo h-100">
-            <div class="widget-content">
-                <div class="w-content">
-                    <div class="w-info">
-                        <h6 class="value" id="kpi-alumnosTotal">—</h6>
-                        <p>Alumnos</p>
-                    </div>
-                    <div><div class="w-icon"><i class="fas fa-users"></i></div></div>
-                </div>
-            </div>
-        </div>
-    </div>
-    <div class="col-xl-3 col-md-6 col-12 layout-spacing">
-        <div class="widget widget-card-four kpi-cian h-100">
-            <div class="widget-content">
-                <div class="w-content">
-                    <div class="w-info">
-                        <h6 class="value" id="kpi-materias">—</h6>
-                        <p>Materias que imparte</p>
-                    </div>
-                    <div><div class="w-icon"><i class="fas fa-book"></i></div></div>
-                </div>
-            </div>
-        </div>
-    </div>
-    <div class="col-xl-3 col-md-6 col-12 layout-spacing">
-        <div class="widget widget-card-four kpi-ambar h-100">
-            <div class="widget-content">
-                <div class="w-content">
-                    <div class="w-info">
-                        <h6 class="value" id="kpi-listasPendientes">—</h6>
-                        <p>Listas por pasar hoy</p>
-                    </div>
-                    <div><div class="w-icon"><i class="fas fa-clipboard-check"></i></div></div>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
 
-<div class="statbox widget box box-shadow mb-4">
-    <div class="widget-header">
-        <div class="row"><div class="col-12 d-flex flex-wrap align-items-center justify-content-between">
-            <h4><i class="fas fa-chalkboard-user mr-1"></i>Mis clases de hoy</h4>
-            <a href="@Url.Action("Index", "AsistenciaAdm")" class="btn btn-sm btn-outline-primary mr-3"><i class="fas fa-clipboard-check mr-1"></i>Pasar lista</a>
-        </div></div>
-    </div>
-    <div class="widget-content widget-content-area">
-        <div class="table-responsive">
-            <table class="table table-hover table-sm mb-0">
-                <thead>
-                    <tr>
-                        <th>Hora</th>
-                        <th>Materia</th>
-                        <th>Grado y sección</th>
-                        <th>Aula</th>
-                        <th class="text-center">Asistencia</th>
-                    </tr>
-                </thead>
-                <tbody id="tabla-clases-hoy">
-                    <tr><td colspan="5" class="text-center text-muted small py-4">Cargando…</td></tr>
-                </tbody>
-            </table>
+    <!-- ══ Franja de indicadores ══ -->
+    <div class="widget kpi-franja mb-3">
+        <div class="kpi-franja-item">
+            <span class="kpi-franja-icono kpi-cian"><i class="fas fa-book-open"></i></span>
+            <div><div class="kpi-franja-valor" id="kpi-clasesHoy">—</div><div class="kpi-franja-label">Clases hoy</div></div>
+        </div>
+        <div class="kpi-franja-item">
+            <span class="kpi-franja-icono kpi-ambar"><i class="fas fa-clipboard-check"></i></span>
+            <div><div class="kpi-franja-valor c-ambar" id="kpi-listasPendientes">—</div><div class="kpi-franja-label">Listas por pasar hoy</div></div>
+        </div>
+        <div class="kpi-franja-item">
+            <span class="kpi-franja-icono kpi-indigo"><i class="fas fa-users"></i></span>
+            <div><div class="kpi-franja-valor" id="kpi-alumnosTotal">—</div><div class="kpi-franja-label">Mis alumnos</div></div>
+        </div>
+        <div class="kpi-franja-item">
+            <span class="kpi-franja-icono kpi-cian"><i class="fas fa-book"></i></span>
+            <div><div class="kpi-franja-valor" id="kpi-materias">—</div><div class="kpi-franja-label">Materias que imparto</div></div>
         </div>
     </div>
-</div>
 
-<div class="mb-4">
-    @await Html.PartialAsync("_ProximosDias")
+    <div class="row dash-equilibrar">
+        <!-- ══ Mis clases de hoy ══ -->
+        <div class="col-xl-6 layout-spacing dash-columna">
+            <div class="statbox widget box box-shadow" data-fija>
+                <div class="widget-header">
+                    <div class="row"><div class="col-12 d-flex flex-wrap align-items-center justify-content-between">
+                        <h4><i class="fas fa-chalkboard-user mr-1"></i>Mis clases de hoy</h4>
+                        <span class="small font-weight-bold text-muted" id="stat-clases"></span>
+                    </div></div>
+                </div>
+                <div class="widget-content widget-content-area" id="clases-hoy">
+                    <p class="text-muted small mb-0">Cargando…</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- ══ Columna lateral ══ -->
+        <div class="col-xl-6 layout-spacing dash-columna">
+            <div class="statbox widget box box-shadow">
+                <div class="widget-header">
+                    <div class="row"><div class="col-12 d-flex flex-wrap align-items-center justify-content-between">
+                        <h4><i class="fas fa-bell mr-1"></i>Por atender</h4>
+                    </div></div>
+                </div>
+                <div class="widget-content widget-content-area">
+                    <ul class="lista-pendientes" id="lista-pendientes"><li class="lista-pendientes-vacio">Cargando…</li></ul>
+                </div>
+            </div>
+
+            @await Html.PartialAsync("_ProximosDias")
+        </div>
+    </div>
 </div>
 
 @section Scripts{
-    <script src="~/Content/js/pages/dashboarddocente.js"></script>
+    <script src="~/Content/js/pages/dashboarddocente.js" asp-append-version="true"></script>
     <script>
         DashboardDocente.init("@Url.Action("ResumenAsync")");
     </script>

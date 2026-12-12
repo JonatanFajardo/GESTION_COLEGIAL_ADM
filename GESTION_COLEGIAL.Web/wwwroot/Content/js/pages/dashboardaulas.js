@@ -119,20 +119,13 @@ var DashboardAulas = (function () {
             if (getStatus(list[j]) === 'danger') criticas++;
         }
 
+        // Una celda de la franja compacta (theme.css › kpi-franja), en vez de una tarjeta por cifra.
         function card(color, icon, label, value, pctText) {
-            var pctHtml = pctText ? ' <small class="text-muted">(' + pctText + ')</small>' : '';
-            return '<div class="col-xl col-md-4 col-sm-6 col-12 layout-spacing">'
-                +  '<div class="widget widget-card-four kpi-' + color + '">'
-                +    '<div class="widget-content">'
-                +      '<div class="w-content">'
-                +        '<div class="w-info">'
-                +          '<h6 class="value">' + value + pctHtml + '</h6>'
-                +          '<p>' + label + '</p>'
-                +        '</div>'
-                +        '<div><div class="w-icon"><i class="fas ' + icon + '"></i></div></div>'
-                +      '</div>'
-                +    '</div>'
-                +  '</div>'
+            var pctHtml = pctText ? ' <small class="text-muted font-weight-normal">(' + pctText + ')</small>' : '';
+            return '<div class="kpi-franja-item">'
+                +  '<span class="kpi-franja-icono kpi-' + color + '"><i class="fas ' + icon + '"></i></span>'
+                +  '<div><div class="kpi-franja-valor">' + value + pctHtml + '</div>'
+                +  '<div class="kpi-franja-label">' + label + '</div></div>'
                 + '</div>';
         }
 

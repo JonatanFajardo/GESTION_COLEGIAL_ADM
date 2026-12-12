@@ -13,7 +13,6 @@ var DashboardDirector = (function () {
         academico:  { area: 'Académico',  href: '/KPIsAcademicos',  texto: 'Analítica académica' },
         asistencia: { area: 'Asistencia', href: '/AsistenciaAdm',   texto: 'Docencia diaria' }
     };
-    var ORDEN_URG = { alta: 0, media: 1, baja: 2 };
 
     // ── Utilidades ──────────────────────────────────────────────────────────
 
@@ -176,28 +175,7 @@ var DashboardDirector = (function () {
             });
         }
 
-        items.sort(function (x, y) { return (ORDEN_URG[x.urg] || 2) - (ORDEN_URG[y.urg] || 2); });
-
-        if (!items.length) {
-            ul.innerHTML = '<li class="lista-pendientes-vacio"><i class="bi bi-check-circle text-success mr-1"></i>Nada por atender. No hay alertas activas.</li>';
-            return;
-        }
-
-        var html = '';
-        for (var j = 0; j < items.length; j++) {
-            var it = items[j];
-            var cls = it.urg === 'alta' ? 'outline-badge-danger' : (it.urg === 'media' ? 'outline-badge-warning' : 'outline-badge-info');
-            var prio = it.urg === 'alta' ? '<span class="text-danger font-weight-bold">Prioridad alta</span>'
-                     : it.urg === 'media' ? '<span class="c-ambar font-weight-bold">Prioridad media</span>' : 'Aviso';
-            var cuerpo = '<span><span class="badge ' + cls + '">' + esc(it.area) + '</span></span>'
-                + '<span class="fila-quien"><div class="font-weight-bold">' + esc(it.texto) + '</div>'
-                + (it.detalle ? '<div class="small text-muted">' + esc(it.detalle) + '</div>' : '') + '</span>'
-                + '<span class="fila-cuando"><div>' + prio + '</div>' + (it.destino ? '<div>' + esc(it.destino) + '</div>' : '') + '</span>';
-            html += it.href
-                ? '<li><a class="fila-pendiente" href="' + it.href + '" title="Abrir ' + esc(it.destino) + '">' + cuerpo + '<span class="fila-ir"><i class="bi bi-chevron-right"></i></span></a></li>'
-                : '<li><div class="fila-pendiente">' + cuerpo + '<span></span></div></li>';
-        }
-        ul.innerHTML = html;
+        GCDash.pendientes(ul, items, 'Nada por atender. No hay alertas activas.');
     }
 
     // ── Por curso ───────────────────────────────────────────────────────────

@@ -36,6 +36,158 @@
 
     window.GCColores = C;
 
+    /* Piezas compartidas de los dashboards compactos (franja, "Por atender", listas con barra). */
+    function esc(s) {
+        return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+    }
+    var ORDEN_URG = { alta: 0, media: 1, baja: 2 };
+
+    window.GCDash = {
+        esc: esc,
+
+        /* Dinero sin centavos, para la franja (las cifras grandes no caben con decimales). */
+        dineroCorto: function (val) {
+            if (val === null || val === undefined || val === '') return '—';
+            var sim = window.GC && window.GC.currencySymbol ? window.GC.currencySymbol() : 'L';
+            return sim + ' ' + Math.round(Number(val)).toLocaleString('es-HN');
+        },
+
+        /* Lista "Por atender": cada fila es un aviso que lleva a la pantalla dueña.
+           items: [{ urg: 'alta'|'media'|'baja', area, texto, detalle?, href?, destino? }] */
+        pendientes: function (ul, items, vacio) {
+            if (typeof ul === 'string') ul = document.getElementById(ul);
+            if (!ul) return;
+            items = (items || []).slice().sort(function (x, y) {
+                return (ORDEN_URG[x.urg] != null ? ORDEN_URG[x.urg] : 2) - (ORDEN_URG[y.urg] != null ? ORDEN_URG[y.urg] : 2);
+            });
+            if (!items.length) {
+                ul.innerHTML = '<li class="lista-pendientes-vacio"><i class="bi bi-check-circle text-success mr-1"></i>' + esc(vacio || 'Nada por atender.') + '</li>';
+                return;
+            }
+            var html = '';
+            for (var i = 0; i < items.length; i++) {
+                var it = items[i], urg = (it.urg || 'baja').toLowerCase();
+                var cls = urg === 'alta' ? 'outline-badge-danger' : (urg === 'media' ? 'outline-badge-warning' : 'outline-badge-info');
+                var prio = urg === 'alta' ? '<span class="text-danger font-weight-bold">Prioridad alta</span>'
+                         : urg === 'media' ? '<span class="c-ambar font-weight-bold">Prioridad media</span>' : 'Aviso';
+                var cuerpo = '<span><span class="badge ' + cls + '">' + esc(it.area || 'Aviso') + '</span></span>'
+                    + '<span class="fila-quien"><div class="font-weight-bold">' + esc(it.texto) + '</div>'
+                    + (it.detalle ? '<div class="small text-muted">' + esc(it.detalle) + '</div>' : '') + '</span>'
+                    + '<span class="fila-cuando"><div>' + prio + '</div>' + (it.destino ? '<div>' + esc(it.destino) + '</div>' : '') + '</span>';
+                html += it.href
+                    ? '<li><a class="fila-pendiente" href="' + esc(it.href) + '"' + (it.destino ? ' title="Abrir ' + esc(it.destino) + '"' : '') + '>' + cuerpo + '<span class="fila-ir"><i class="bi bi-chevron-right"></i></span></a></li>'
+                    : '<li><div class="fila-pendiente">' + cuerpo + '<span></span></div></li>';
+            }
+            ul.innerHTML = html;
+        },
+
+        /* Lista con barra proporcional (reemplaza donas y barras de pocas categorías).
+           filas: [{ texto, valor, etiqueta? }]  color: un color de GCColores */
+        barras: function (cont, filas, vacio, color) {
+            if (typeof cont === 'string') cont = document.getElementById(cont);
+            if (!cont) return;
+            filas = (filas || []).filter(function (f) { return Number(f.valor) > 0; });
+            if (!filas.length) { cont.innerHTML = '<p class="text-muted small mb-0">' + esc(vacio || 'Sin datos para este período.') + '</p>'; return; }
+            var total = 0, max = 0;
+            filas.forEach(function (f) { total += Number(f.valor); max = Math.max(max, Number(f.valor)); });
+            var html = '<ul class="lista-barras">';
+            for (var i = 0; i < filas.length; i++) {
+                var f = filas[i], v = Number(f.valor);
+                html += '<li><div class="lista-barras-fila"><span class="lista-barras-texto">' + esc(f.texto) + '</span>'
+                    + '<span class="lista-barras-valor">' + esc(f.etiqueta != null ? f.etiqueta : v.toLocaleString('es-HN'))
+                    + ' <small class="text-muted">' + Math.round(v / total * 100) + '%</small></span></div>'
+                    + '<div class="progress"><div class="progress-bar" role="progressbar" style="width:' + (v / max * 100).toFixed(0) + '%;background:' + (f.color || color || C.indigo) + '"></div></div></li>';
+            }
+            cont.innerHTML = html + '</ul>';
+        }
+    };
+
+    /* ── Columnas parejas ───────────────────────────────────────────────────
+       Una fila .dash-equilibrar tiene dos .dash-columna del mismo ancho. Cuando cambia el alto de
+       alguna tarjeta (llegan datos, se oculta el calendario, cambia el ancho), las tarjetas se
+       reparten entre las dos columnas para que terminen a la misma altura y no quede un hueco.
+       - Las tarjetas con data-fija no se mueven (p. ej. "Por atender", arriba a la izquierda).
+       - Dentro de cada columna se respeta el orden original.
+       - Con una sola columna (pantalla angosta) vuelve el orden original. */
+    var SEPARACION = 16;   // = gap de .dash-columna
+
+    function equilibrarFila(fila) {
+        var cols = [];
+        for (var c = 0; c < fila.children.length; c++) {
+            if (fila.children[c].classList.contains('dash-columna')) cols.push(fila.children[c]);
+        }
+        if (cols.length !== 2) return;
+        var L = cols[0], R = cols[1];
+
+        if (!fila._tarjetas) {   // orden y lado originales, guardados la primera vez
+            fila._tarjetas = [];
+            [L, R].forEach(function (col, lado) {
+                Array.prototype.forEach.call(col.children, function (el) { fila._tarjetas.push({ el: el, lado: lado }); });
+            });
+        }
+        var ts = fila._tarjetas;
+        var juntas = Math.abs(L.getBoundingClientRect().top - R.getBoundingClientRect().top) < 2
+                  && L.getBoundingClientRect().left !== R.getBoundingClientRect().left;
+
+        var asignar = ts.map(function (t) { return t.lado; });
+        if (juntas) {
+            var altos = ts.map(function (t) { return t.el.offsetParent === null ? -1 : t.el.getBoundingClientRect().height; });
+            var movibles = [];
+            ts.forEach(function (t, i) { if (!t.el.hasAttribute('data-fija') && altos[i] >= 0) movibles.push(i); });
+            if (movibles.length <= 10) {
+                var mejor = null, mejorPuntos = Infinity;
+                for (var mask = 0; mask < (1 << movibles.length); mask++) {
+                    var prueba = asignar.slice();
+                    movibles.forEach(function (idx, b) { prueba[idx] = (mask >> b) & 1; });
+                    var alto = [0, 0], cuantas = [0, 0], cambios = 0;
+                    for (var i = 0; i < ts.length; i++) {
+                        if (altos[i] < 0) continue;
+                        alto[prueba[i]] += altos[i];
+                        cuantas[prueba[i]]++;
+                        if (prueba[i] !== ts[i].lado) cambios++;
+                    }
+                    alto[0] += Math.max(cuantas[0] - 1, 0) * SEPARACION;
+                    alto[1] += Math.max(cuantas[1] - 1, 0) * SEPARACION;
+                    // Lo que manda es que la columna más alta sea lo más baja posible; a igualdad, mover menos.
+                    var puntos = Math.round(Math.max(alto[0], alto[1])) * 100 + cambios;
+                    if (puntos < mejorPuntos) { mejorPuntos = puntos; mejor = prueba; }
+                }
+                if (mejor) asignar = mejor;
+            }
+        }
+
+        // Solo se toca el DOM si algo cambia de columna (mover un elemento vuelve a disparar el observador).
+        var cambia = ts.some(function (t, i) { return t.el.parentNode !== (asignar[i] ? R : L); });
+        if (!cambia) return;
+        ts.forEach(function (t, i) { (asignar[i] ? R : L).appendChild(t.el); });
+    }
+
+    var _pendiente = null;
+    function programarEquilibrio() {
+        clearTimeout(_pendiente);
+        _pendiente = setTimeout(function () {
+            Array.prototype.forEach.call(document.querySelectorAll('.dash-equilibrar'), equilibrarFila);
+        }, 120);
+    }
+
+    function iniciarEquilibrio() {
+        var filas = document.querySelectorAll('.dash-equilibrar');
+        if (!filas.length) return;
+        if (window.ResizeObserver) {
+            var ro = new ResizeObserver(programarEquilibrio);
+            Array.prototype.forEach.call(filas, function (fila) {
+                Array.prototype.forEach.call(fila.querySelectorAll('.dash-columna > *'), function (el) { ro.observe(el); });
+            });
+        }
+        window.addEventListener('resize', programarEquilibrio);
+        programarEquilibrio();
+    }
+    window.GCDash.equilibrar = programarEquilibrio;
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciarEquilibrio);
+    else iniciarEquilibrio();
+
     if (!window.Chart) return;
 
     /* Un gráfico sin datos (todo en 0 o vacío) no dibuja ejes en cero: muestra un aviso. */
