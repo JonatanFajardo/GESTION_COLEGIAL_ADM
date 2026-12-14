@@ -4,6 +4,36 @@ Este archivo agrupa tareas que surgen al revisar una pantalla pero pertenecen a 
 
 ---
 
+## Limpieza del menú contra la app guía (2026-12-14)
+
+Comparación con Skuul (~55 entradas en 7 grupos) y prueba de utilidad §7 a cada pantalla activa. El menú del admin pasó de ~90 a 76 enlaces.
+
+| Pantalla | Rol | Tarea | ¿Duplica? | Veredicto (hecho) |
+|---|---|---|---|---|
+| Panel financiero (`ReportesFinancieros/DashboardFinanciero`) | Contador, consulta | Ver cómo van las finanzas | Sí, con Dashboards › Finanzas (mismo título) | Borrada. El tablero de Finanzas acepta su permiso |
+| Indicadores financieros (`KPIsFinancieros`) | Contador, director, consulta | Indicadores del mes | Sí: cobrado, pendiente, morosos y % recuperación ya están en Finanzas | Borrada. Finanzas acepta su permiso (el director ahora ve Finanzas) |
+| Estado de cuenta (`EstadoCuentaAdm`) | Cajero, contador | Saldo de un alumno | Sí, con Cuenta del alumno | Borrada |
+| Cartera de cobros | Director, cajero, contador | Deuda por nivel | En parte, con Cuentas por cobrar y el Centro de reportes | Fuera del menú; botón "Deuda por nivel" en Cuentas por cobrar. Suelta solo para quien no tiene Cuentas por cobrar (director) |
+| Conciliación rápida | Cajero | Comparar pagos del día con pendientes | Sí, con Cierre de caja | Borrada |
+| Guía de inicio (financiera) | Contador, consulta | Aprender el módulo | No es pantalla de trabajo | Fuera del menú; botón "Guía" en el tablero de Finanzas |
+| Dashboards › Aulas | Solo admin | Rendimiento, asistencia y deuda por sección | Sí, con Analítica académica y Dirección | Borrada |
+| RRHH › Cumpleaños | RRHH | Ver quién cumple | Sí, el tablero de RRHH los muestra y enlaza a la lista | Fuera del menú (pantalla viva) |
+| Avance de graduación | Director, secretaría | A quién le falta qué para graduarse | En parte, con Graduación | Fuera del menú; botón "Avance por alumno" en Graduación. Suelta solo para quien no tiene Graduación (secretaría) |
+| Dev · Nuevas | Solo admin | Atajos de desarrollo | Duplica todo el menú | Borrada. "Herramientas de desarrollo" y "Prototipos" pasaron a Seguridad (solo admin): quitarlos o pasarlos a super admin antes de publicar |
+| Armar horario (`Horarios`, la vieja) | Secretaría, director | Armar el horario de un grupo | Sí, con Horario semanal | **Pendiente**: se unifica en la fase final (Blazor). Secretaría solo tiene esta |
+
+**Académico reordenado** (era 1 submenú de 23 + Horarios): Enseñanza (7) · Evaluación (7) · Cierre y graduación (4) · Vida escolar (4) · Comunicación (3).
+
+**Código borrado** (controlador + vista + JS/CSS; ya estaban fuera del menú): PiramideMatricula, EmpleadosAntiguedad, VisorGraficos, ReportesPregenerados, HistorialTransacciones, FlujoCaja, EstadoResultados, AnalisisIngresos, ComparativoAnios, ReportesFinancieros, KPIsFinancieros, EstadoCuentaAdm, Conciliacion, DashboardAulas, MisAlumnosAdm, MapaAulasAdm, AlumnosEnRiesgo, AlumnosBusqueda, y 14 servicios de Business que quedaron sin uso. El Centro de reportes no se afecta: llama directo a la API.
+
+Pendientes:
+- [ ] Los permisos de las pantallas borradas siguen en `seguridad.tbPantallas` (no estorban). Limpiarlos en un script de la API cuando se ordene la matriz de permisos.
+- [ ] Limpieza de huérfanos de los hubs (`Views/BoletinAdm/`, `PlanClasesAdm`, `TareasAdm`, `AlumnosGraduados`): sus controllers SÍ se usan (los hubs llaman sus datos); solo sobran las vistas sueltas.
+- [ ] `Mensajes` (Mensajes a Encargados) sigue sin decisión de producto; no se borró.
+
+---
+
+
 ## Paridad con la app guía (Skuul) — qué falta copiar (2026-11-12)
 
 Regla: si un módulo existe en Skuul, se copia con su misma profundidad, sus mismas pantallas y su mismo aspecto (no una versión mínima). Si Skuul lo resuelve en varias pantallas, aquí también.
@@ -158,12 +188,12 @@ Pendientes:
 - [ ] Los nombres de permiso de varios controllers no coinciden con `seguridad.tbPantallas` (ej. `[SessionManager("Flujo de Caja")]` vs "Flujo de caja proyectado"; igual Estado de resultados, Análisis de ingresos, Comparativo de años, Pendientes por cobrar). Por eso solo el admin podía abrir esas pantallas. El Centro acepta ambos nombres.
 - [ ] `EmpleadosAntiguedad` devuelve siempre 0 años (la columna del procedimiento se llama "Años" y la API espera "Anos"); el Centro calcula años y meses. La fecha usada es la de registro de la persona, no una fecha de contratación real.
 - [ ] `RendimientoPorSeccion` devuelve el mismo total de alumnos para secciones de programas distintos: revisar antes de sumarlo al Centro.
-- [ ] Decidir si se borran los controllers y vistas de las pantallas que pasaron al Centro.
+- [x] ~~Decidir si se borran los controllers y vistas de las pantallas que pasaron al Centro.~~ Borrados el 2026-12-14 (ver "Limpieza del menú"). Se conservan AgingCuentas, TopDeudores, MorosidadPorNivel y PendientesCobrar porque la Cartera usa sus datos.
 
 ### `EstadoCuentaAdm` → consolidar en `CuentasCobrar/EstadoCuenta` (2026-09-19)
 Dos "Estado de cuenta" del alumno hacían lo mismo. Se dejó **`CuentasCobrar/EstadoCuenta`** como canónica (accionable: cobra, descuentos, mora, histórico con recibos) y se le **agregó Imprimir/PDF** (membrete + `@media print`) que solo tenía la otra. `EstadoCuentaAdm` se **ocultó solo para cajero** (`!esCajero` en sidebar) y se corrigió su símbolo "Q"→"L".
-- [ ] Verificar que director/contador/consulta que usan `EstadoCuentaAdm` tengan acceso a `CuentasCobrar/EstadoCuenta` (permiso "Listado de cuentas por cobrar") antes de ocultarla globalmente.
-- [ ] Luego: comentar globalmente el `<li>` de `EstadoCuentaAdm` y retirar `estadocuentaadm.js` / vista.
+- [x] Verificar que director/contador/consulta que usan `EstadoCuentaAdm` tengan acceso a `CuentasCobrar/EstadoCuenta` (permiso "Listado de cuentas por cobrar") antes de ocultarla globalmente.
+- [x] Luego: comentar globalmente el `<li>` de `EstadoCuentaAdm` y retirar `estadocuentaadm.js` / vista. Hecho 2026-12-14: pantalla borrada; la ficha del alumno abre la Cuenta del alumno.
 - [ ] Opcional: cargar nombre real del instituto en el membrete de impresión (hoy es texto fijo "Instituto San Francisco"; `EstadoCuentaAdm` lo traía de `InstitutoConfig/GetAsync`).
 
 ### Caja: de 7 pantallas a 3 (2026-11-15)
@@ -172,7 +202,7 @@ Retiradas (la ruta vieja redirige): Deudores, Cargos pendientes, Intereses por m
 - [ ] Director (1002) tiene "Corregir cuentas" pero no "Listado de cuentas por cobrar": no puede abrir la Cuenta del alumno. Decidir si se le concede.
 - [ ] La API fecha los pagos y correcciones con el reloj del contenedor (UTC): un cobro de la noche cae en el día siguiente y no aparece en "Hoy".
 - [ ] `ObtenerResumenFinancieroAsync` devuelve `totalPendiente = 0` con cargos vencidos; la pantalla calcula el pendiente con la lista de cargos.
-- [ ] Hub `Cartera` y `EstadoCuentaAdm` siguen duplicando parte de Cuentas por cobrar / Cuenta del alumno: decidir si se retiran.
+- [x] Hub `Cartera` y `EstadoCuentaAdm` siguen duplicando parte de Cuentas por cobrar / Cuenta del alumno: decidir si se retiran. Hecho 2026-12-14: EstadoCuentaAdm borrada; Cartera sale del menú (botón "Deuda por nivel" en Cuentas por cobrar) salvo para el director.
 
 ### Vistas de deuda → consolidadas en hub `Cartera` (2026-09-19)
 El hub `Cartera` (`/Cartera`, permiso "Cartera", Pan 9068) reemplaza las vistas de deuda dispersas con pestañas: **Por Nivel** (drill Curso→Sección→Alumno), **Antigüedad de saldos**, **Top Deudores** y **Pendientes**. Todas se calculan en cliente desde `Cartera/PendientesAsync` (endpoint propio, no depende de permisos de las pantallas viejas). Botones por alumno: 📄 Estado de cuenta y 💵 Registrar pago (precarga por identidad). Además "Solicitar cobro" = correo simulado a encargados (no hay SMTP; ver [[feedback]]).

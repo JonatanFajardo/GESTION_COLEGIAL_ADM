@@ -53,7 +53,7 @@ var DashboardAdmin = (function () {
         var modulos = [];
         $('#accordionExample > li.menu').not('.menu-heading').each(function () {
             var $li = $(this), $ul = $li.children('ul.submenu');
-            if (!$ul.length || $ul.attr('id') === 'DevNuevas') return;   // Dev · Nuevas es solo para desarrollo
+            if (!$ul.length) return;
 
             var vistos = {}, enlaces = [];
             $ul.find('a[href]').each(function () {

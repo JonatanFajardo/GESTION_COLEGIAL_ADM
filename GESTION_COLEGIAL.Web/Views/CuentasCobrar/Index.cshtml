@@ -20,6 +20,11 @@
         <p class="text-muted mb-0">Lo que deben los alumnos: filtrá por estado, mirá la antigüedad y abrí la cuenta de cada alumno.</p>
     </div>
     <div class="mt-2 mt-md-0">
+        @* La Cartera (deuda por nivel con detalle) ya no va suelta en el menú para quien tiene esta pantalla. *@
+        @if (string.Equals(Session["RoleName"] as string, "admin", StringComparison.OrdinalIgnoreCase) || GESTION_COLEGIAL.UI.Filters.SessionManager.TienePantalla(Session["pantallas"] as string, "Cartera"))
+        {
+            <a href="@Url.Action("Index", "Cartera")" class="btn btn-outline-primary mr-2"><i class="bi bi-diagram-3 mr-1"></i> Deuda por nivel</a>
+        }
         <a href="@Url.Action("CargosMasivos", "CuentasCobrar")" class="btn btn-outline-primary mr-2"><i class="bi bi-collection mr-1"></i> Cargos masivos</a>
         <a href="@Url.Action("NuevoPago", "Pagos")" class="btn btn-primary"><i class="bi bi-cash-coin mr-1"></i> Nuevo pago</a>
     </div>

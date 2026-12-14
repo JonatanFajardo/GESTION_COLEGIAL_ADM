@@ -259,7 +259,7 @@
                         <li>Gráficas de tendencias</li>
                         <li>Comparativas mensuales</li>
                     </ul>
-                    <a href="@Url.Action("DashboardFinanciero", "ReportesFinancieros")" class="btn btn-outline-primary btn-block">
+                    <a href="@Url.Action("Index", "DashboardFinanciero")" class="btn btn-outline-primary btn-block">
                         <i class="bi bi-arrow-right mr-1"></i> Ver Dashboard
                     </a>
                 </div>
@@ -286,7 +286,7 @@
                         <li>Gráficas comparativas</li>
                         <li>Exportar reportes</li>
                     </ul>
-                    <a href="@Url.Action("IngresosMes", "ReportesFinancieros")" class="btn btn-outline-primary btn-block">
+                    <a href="@Url.Action("Index", "CentroReportes", new { r = "ingresos-concepto" })" class="btn btn-outline-primary btn-block">
                         <i class="bi bi-arrow-right mr-1"></i> Ver Ingresos
                     </a>
                 </div>
@@ -313,7 +313,7 @@
                         <li>Flujo de efectivo proyectado</li>
                         <li>Alertas de vencimiento</li>
                     </ul>
-                    <a href="@Url.Action("ProyeccionCobros", "ReportesFinancieros")" class="btn btn-outline-primary btn-block">
+                    <a href="@Url.Action("Index", "CentroReportes", new { r = "proyeccion-cobros" })" class="btn btn-outline-primary btn-block">
                         <i class="bi bi-arrow-right mr-1"></i> Ver Proyección
                     </a>
                 </div>
@@ -340,7 +340,7 @@
                         <li>Gráficas evolutivas</li>
                         <li>Indicadores de desempeño</li>
                     </ul>
-                    <a href="@Url.Action("ComparativaAnual", "ReportesFinancieros")" class="btn btn-outline-primary btn-block">
+                    <a href="@Url.Action("Index", "CentroReportes", new { r = "comparativo-cobros" })" class="btn btn-outline-primary btn-block">
                         <i class="bi bi-arrow-right mr-1"></i> Ver Comparativa
                     </a>
                 </div>

@@ -23,6 +23,10 @@
             <select id="sel-anio-fin" class="custom-select w-auto mr-3"></select>
             <label class="mb-0 mr-2" for="sel-mes-fin">Mes</label>
             <select id="sel-mes-fin" class="custom-select w-auto mr-3"></select>
+            @if (string.Equals(Session["RoleName"] as string, "admin", StringComparison.OrdinalIgnoreCase) || GESTION_COLEGIAL.UI.Filters.SessionManager.TienePantalla(Session["pantallas"] as string, "Guia financiera"))
+            {
+                <a href="@Url.Action("Index", "GuiaFinanciera")" class="btn btn-outline-primary mr-2" title="Guía del módulo financiero"><i class="bi bi-question-circle mr-1"></i>Guía</a>
+            }
             <button type="button" class="btn btn-primary" id="btn-actualizar-fin"><i class="fas fa-rotate-right mr-1"></i>Actualizar</button>
         </div>
     </div>
