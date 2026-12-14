@@ -1,0 +1,171 @@
+@{
+    ViewBag.Title = "Mi Perfil";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    dynamic perfil = Model;
+}
+
+@section Styles{
+    <link href="~/Content/css/forms/switches.css" rel="stylesheet" />
+    <link href="~/css/pages/preferencias-avisos.css" rel="stylesheet" asp-append-version="true" />
+}
+
+<div class="breadcrumb-wrapper-content">
+    <nav class="breadcrumb-style-one" aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="/">Inicio</a></li>
+            <li class="breadcrumb-item active">Mi Perfil</li>
+        </ol>
+    </nav>
+</div>
+
+<div class="d-flex flex-wrap align-items-center justify-content-between layout-top-spacing mb-4 widget encabezado-pagina">
+    <div class="mr-3">
+        <h4 class="mb-1">Mi Perfil</h4>
+        <p class="text-muted mb-0">Información del usuario en sesión</p>
+    </div>
+    <button type="button" class="btn btn-primary" data-toggle="modal" data-target="#modal-contrasena">
+        <i class="fas fa-key mr-1"></i> Cambiar contraseña
+    </button>
+</div>
+
+<div class="fluid-container">
+    @if (perfil == null)
+    {
+        <div class="alert alert-warning">
+            <i class="fa-solid fa-triangle-exclamation mr-2"></i>
+            No se pudo cargar la información del perfil. Verifica tu sesión e intenta nuevamente.
+        </div>
+    }
+    else
+    {
+        <div class="row justify-content-center">
+            <div class="col-xl-8 col-lg-10 layout-spacing">
+                <div class="statbox widget box box-shadow">
+                    <div class="widget-content widget-content-area">
+                        <!-- Avatar y nombre -->
+                        <div class="d-flex align-items-center mb-4">
+                            <div class="avatar avatar-xl mr-3">
+                                @if (perfil.Per_Imagen != null && !string.IsNullOrEmpty((string)perfil.Per_Imagen))
+                                {
+                                    <img src="@perfil.Per_Imagen" alt="Foto de perfil" class="rounded-circle" />
+                                }
+                                else
+                                {
+                                    <span class="avatar-title rounded-circle"><i class="fa-solid fa-user"></i></span>
+                                }
+                            </div>
+                            <div>
+                                <h4 class="mb-1">@(perfil.NombreCompleto ?? perfil.Usu_Name)</h4>
+                                <span class="badge @(((bool?)perfil.Usu_EsActivo == true) ? "badge-success" : "badge-danger")">
+                                    @(((bool?)perfil.Usu_EsActivo == true) ? "Activo" : "Inactivo")
+                                </span>
+                            </div>
+                        </div>
+
+                        <!-- Datos de cuenta -->
+                        <h6 class="font-weight-bold border-top pt-3 mb-3"><i class="fa-solid fa-key mr-1"></i> Cuenta</h6>
+                        <div class="row mb-3">
+                            <div class="col-sm-6 mb-3">
+                                <p class="text-muted small text-uppercase mb-0">Usuario</p>
+                                <p class="font-weight-bold mb-0">@perfil.Usu_Name</p>
+                            </div>
+                            <div class="col-sm-6 mb-3">
+                                <p class="text-muted small text-uppercase mb-0">Rol</p>
+                                <p class="font-weight-bold mb-0">
+                                    <i class="fa-solid fa-shield-halved mr-1 text-primary"></i>
+                                    @perfil.Rol_Descripcion
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- Datos personales -->
+                        <h6 class="font-weight-bold border-top pt-3 mb-3"><i class="fa-solid fa-id-card mr-1"></i> Datos personales</h6>
+                        <div class="row">
+                            <div class="col-sm-6 mb-3">
+                                <p class="text-muted small text-uppercase mb-0">Nombre completo</p>
+                                <p class="font-weight-bold mb-0">@(perfil.NombreCompleto ?? "—")</p>
+                            </div>
+                            <div class="col-sm-6 mb-3">
+                                <p class="text-muted small text-uppercase mb-0">Identidad</p>
+                                <p class="font-weight-bold mb-0">@(perfil.Per_Identidad ?? "—")</p>
+                            </div>
+                            <div class="col-sm-6 mb-3">
+                                <p class="text-muted small text-uppercase mb-0">Teléfono</p>
+                                <p class="font-weight-bold mb-0">@(perfil.Per_Telefono ?? "—")</p>
+                            </div>
+                            <div class="col-sm-6 mb-3">
+                                <p class="text-muted small text-uppercase mb-0">Dirección</p>
+                                <p class="font-weight-bold mb-0">@(perfil.Per_Direccion ?? "—")</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row justify-content-center" id="avisos">
+            <div class="col-xl-8 col-lg-10 layout-spacing">
+                <div class="statbox widget box box-shadow">
+                    <div class="widget-content widget-content-area">
+                        <h6 class="font-weight-bold mb-3"><i class="bi bi-bell mr-1"></i> Mis avisos</h6>
+                        @if (!string.IsNullOrEmpty((string)ViewBag.AvisoGuardado))
+                        {
+                            <div class="alert alert-light-success mb-3" role="status">@ViewBag.AvisoGuardado</div>
+                        }
+                        @if (!string.IsNullOrEmpty((string)ViewBag.AvisoError))
+                        {
+                            <div class="alert alert-light-danger mb-3" role="alert">@ViewBag.AvisoError</div>
+                        }
+                        @{
+                            ViewData["Accion"] = "GuardarAvisos";
+                            ViewData["Controlador"] = "Perfil";
+                            ViewData["Introduccion"] = "Elija de qué temas quiere ver avisos en su bandeja de Notificaciones. Los que apague quedan guardados: puede verlos con «Ver también las silenciadas».";
+                        }
+                        <partial name="_PreferenciasAvisos" model="(List<GESTION_COLEGIAL.Business.Models.PreferenciaAvisoViewModel>)ViewBag.Preferencias" view-data="ViewData" />
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+<!-- Cambiar contraseña -->
+<div class="modal fade" id="modal-contrasena" tabindex="-1" role="dialog" aria-labelledby="modal-contrasena-titulo" aria-hidden="true" data-backdrop="static">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content">
+            <form id="form-contrasena" action="@Url.Action("CambiarContrasena", "Perfil")" method="post" autocomplete="off" novalidate>
+                @Html.AntiForgeryToken()
+                <div class="modal-header">
+                    <h5 class="modal-title" id="modal-contrasena-titulo">Cambiar contraseña</h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button>
+                </div>
+                <div class="modal-body">
+                    <div class="alert alert-danger d-none" id="contrasena-error" role="alert"></div>
+                    <div class="form-group">
+                        <label for="contrasenaActual">Contraseña actual <span class="text-danger">*</span></label>
+                        <input type="password" class="form-control" id="contrasenaActual" name="contrasenaActual" autocomplete="current-password" maxlength="128" required />
+                    </div>
+                    <div class="form-group">
+                        <label for="contrasenaNueva">Contraseña nueva <span class="text-danger">*</span></label>
+                        <input type="password" class="form-control" id="contrasenaNueva" name="contrasenaNueva" autocomplete="new-password" minlength="8" maxlength="128" required />
+                        <small class="form-text text-muted">Al menos 8 caracteres, distinta de su usuario. Mejor una frase fácil de recordar.</small>
+                    </div>
+                    <div class="form-group mb-0">
+                        <label for="confirmarContrasena">Repita la contraseña nueva <span class="text-danger">*</span></label>
+                        <input type="password" class="form-control" id="confirmarContrasena" name="confirmarContrasena" autocomplete="new-password" maxlength="128" required />
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn" data-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary" id="btn-guardar-contrasena">
+                        <i class="fas fa-check mr-1"></i> Guardar contraseña
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts{
+    <script src="~/Content/js/pages/inicio/perfil-contrasena.js" asp-append-version="true"></script>
+}

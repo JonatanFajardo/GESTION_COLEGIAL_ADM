@@ -1,0 +1,223 @@
+﻿@model GESTION_COLEGIAL.Business.Models.EncargadoViewModel
+@{
+    ViewBag.Title = "Detalle del Encargado";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+@{
+    var estadoColor = Model.EsActivo == "Activo" ? "badge-success" : "badge-danger";
+
+    var sexoTexto = Model.Per_Sexo == "M" ? "Masculino" : "Femenino";
+    var sexoIcono = Model.Per_Sexo == "M" ? "bi-gender-male" : "bi-gender-female";
+
+    var nombreCompleto = !string.IsNullOrEmpty(Model.Enc_Nombre)
+        ? Model.Enc_Nombre
+        : $"{Model.Per_PrimerNombre} {Model.Per_SegundoNombre} {Model.Per_ApellidoPaterno} {Model.Per_ApellidoMaterno}".Replace("  ", " ").Trim();
+}
+
+<div class="breadcrumb-wrapper-content">
+    <nav class="breadcrumb-style-one" aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="/">Inicio</a></li>
+            <li class="breadcrumb-item"><a href="@Url.Action("Index")">Encargados</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Detalle</li>
+        </ol>
+    </nav>
+</div>
+
+<div>
+
+    <div class="statbox widget box box-shadow layout-top-spacing mb-4">
+        <div class="d-flex flex-wrap align-items-center">
+            <div class="mr-4 mb-2 text-center">
+                <div class="display-4 text-muted">
+                    <i class="bi bi-people-fill"></i>
+                </div>
+                <div class="mt-2"><span class="badge outline-badge-primary">#@Model.Enc_Id.ToString().PadLeft(4, '0')</span></div>
+            </div>
+
+            <div class="flex-grow-1 mb-2">
+                <h4 class="mb-1">@nombreCompleto</h4>
+                <p class="text-muted mb-2">
+                    <i class="bi bi-briefcase mr-1"></i> @(string.IsNullOrEmpty(Model.Enc_Ocupacion) ? "Encargado" : Model.Enc_Ocupacion)
+                </p>
+                <div class="d-flex flex-wrap align-items-center text-muted small">
+                    @if (!string.IsNullOrEmpty(Model.Per_Identidad))
+                    {
+                        <span class="mr-3"><i class="bi bi-card-text mr-1"></i>@Model.Per_Identidad</span>
+                    }
+                    @if (!string.IsNullOrEmpty(Model.Per_Telefono))
+                    {
+                        <span class="mr-3"><i class="bi bi-telephone mr-1"></i>@Model.Per_Telefono</span>
+                    }
+                    <span class="badge @estadoColor">@Model.EsActivo</span>
+                </div>
+            </div>
+
+            <div class="mb-2">
+                <a href="@Url.Action("FindAsync", new { id = Model.Enc_Id })" class="btn btn-primary mr-2 mb-1">
+                    <i class="bi bi-pencil mr-1"></i> Editar
+                </a>
+                <a href="@Url.Action("Index")" class="btn btn-outline-secondary mb-1">
+                    <i class="bi bi-arrow-left mr-1"></i> Volver
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Columna izquierda -->
+        <div class="col-md-6">
+            <!-- Nombres -->
+            <div class="statbox widget box box-shadow mb-4">
+                    <div class="widget-header"><h5 class="mb-3"><i class="bi bi-person mr-2"></i>Nombres</h5></div>
+                    <div>
+                    <div class="d-flex align-items-start mb-3">
+                            <i class="bi bi-person text-primary mr-3 mt-1"></i>
+                            <div>
+                                <small class="text-muted d-block">Primer Nombre</small>
+                                <span class="font-weight-bold">@Model.Per_PrimerNombre</span>
+                            </div>
+                        </div>
+                    <div class="d-flex align-items-start mb-3">
+                            <i class="bi bi-person text-primary mr-3 mt-1"></i>
+                            <div>
+                                <small class="text-muted d-block">Segundo Nombre</small>
+                                <span class="font-weight-bold">@(string.IsNullOrEmpty(Model.Per_SegundoNombre) ? "—" : Model.Per_SegundoNombre)</span>
+                            </div>
+                        </div>
+                    <div class="d-flex align-items-start mb-3">
+                            <i class="bi bi-person-badge text-primary mr-3 mt-1"></i>
+                            <div>
+                                <small class="text-muted d-block">Apellido Paterno</small>
+                                <span class="font-weight-bold">@Model.Per_ApellidoPaterno</span>
+                            </div>
+                        </div>
+                    <div class="d-flex align-items-start mb-3">
+                            <i class="bi bi-person-badge text-primary mr-3 mt-1"></i>
+                            <div>
+                                <small class="text-muted d-block">Apellido Materno</small>
+                                <span class="font-weight-bold">@(string.IsNullOrEmpty(Model.Per_ApellidoMaterno) ? "—" : Model.Per_ApellidoMaterno)</span>
+                            </div>
+                        </div>
+                </div>
+            </div>
+
+            <!-- Datos Personales -->
+            <div class="statbox widget box box-shadow mb-4">
+                    <div class="widget-header"><h5 class="mb-3"><i class="bi bi-card-text mr-2"></i>Datos Personales</h5></div>
+                    <div>
+                    <div class="d-flex align-items-start mb-3">
+                            <i class="bi bi-card-text text-primary mr-3 mt-1"></i>
+                            <div>
+                                <small class="text-muted d-block">Identidad</small>
+                                <span class="font-weight-bold">@Model.Per_Identidad</span>
+                            </div>
+                        </div>
+                    <div class="d-flex align-items-start mb-3">
+                            <i class="bi bi-calendar2-heart text-primary mr-3 mt-1"></i>
+                            <div>
+                                <small class="text-muted d-block">Fecha de Nacimiento</small>
+                                <span class="font-weight-bold">@Model.Per_FechaNacimiento.ToString("dd/MM/yyyy")</span>
+                            </div>
+                        </div>
+                    <div class="d-flex align-items-start mb-3">
+                            <i class="bi @sexoIcono text-primary mr-3 mt-1"></i>
+                            <div>
+                                <small class="text-muted d-block">Sexo</small>
+                                <span class="font-weight-bold">@sexoTexto</span>
+                            </div>
+                        </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Columna derecha -->
+        <div class="col-md-6">
+            <!-- Contacto -->
+            <div class="statbox widget box box-shadow mb-4">
+                    <div class="widget-header"><h5 class="mb-3"><i class="bi bi-telephone mr-2"></i>Información de Contacto</h5></div>
+                    <div>
+                    <div class="d-flex align-items-start mb-3">
+                            <i class="bi bi-telephone text-primary mr-3 mt-1"></i>
+                            <div>
+                                <small class="text-muted d-block">Teléfono</small>
+                                <span class="font-weight-bold">@(string.IsNullOrEmpty(Model.Per_Telefono) ? "—" : Model.Per_Telefono)</span>
+                            </div>
+                        </div>
+                    <div class="d-flex align-items-start mb-3">
+                            <i class="bi bi-envelope text-primary mr-3 mt-1"></i>
+                            <div>
+                                <small class="text-muted d-block">Correo Electrónico</small>
+                                <span class="font-weight-bold">@(string.IsNullOrEmpty(Model.Per_CorreoElectronico) ? "—" : Model.Per_CorreoElectronico)</span>
+                            </div>
+                        </div>
+                    <div class="d-flex align-items-start mb-3">
+                            <i class="bi bi-geo-alt text-primary mr-3 mt-1"></i>
+                            <div>
+                                <small class="text-muted d-block">Dirección</small>
+                                <span class="font-weight-bold">@(string.IsNullOrEmpty(Model.Per_Direccion) ? "—" : Model.Per_Direccion)</span>
+                            </div>
+                        </div>
+                </div>
+            </div>
+
+            <!-- Información Adicional -->
+            <div class="statbox widget box box-shadow mb-4">
+                    <div class="widget-header"><h5 class="mb-3"><i class="bi bi-info-circle mr-2"></i>Información Adicional</h5></div>
+                    <div>
+                    <div class="d-flex align-items-start mb-3">
+                            <i class="bi bi-briefcase text-primary mr-3 mt-1"></i>
+                            <div>
+                                <small class="text-muted d-block">Ocupación</small>
+                                <span class="font-weight-bold">@(string.IsNullOrEmpty(Model.Enc_Ocupacion) ? "—" : Model.Enc_Ocupacion)</span>
+                            </div>
+                        </div>
+                    <div class="d-flex align-items-start mb-3">
+                            <i class="bi bi-toggle-on text-primary mr-3 mt-1"></i>
+                            <div>
+                                <small class="text-muted d-block">Estado</small>
+                                <span class="font-weight-bold">
+                                <span class="badge @estadoColor">@Model.EsActivo</span>
+                            </span>
+                            </div>
+                        </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Auditoría -->
+    <div class="statbox widget box box-shadow mb-4">
+                    <div class="widget-header"><h5 class="mb-3"><i class="bi bi-clock-history mr-2"></i>Información de Registro</h5></div>
+                    <div>
+            <div class="d-flex align-items-start mb-3">
+                    <i class="bi bi-plus-circle text-success mr-3 mt-1"></i>
+                <div>
+                    <small class="text-muted d-block">Registrado por</small>
+                    <div class="font-weight-bold">@(string.IsNullOrEmpty(Model.Per_UsuarioRegistraNombre) ? "—" : Model.Per_UsuarioRegistraNombre)</div>
+                    <small class="text-muted">
+                        <i class="bi bi-clock"></i> @Model.Per_FechaRegistra.ToString("dd/MM/yyyy HH:mm")
+                    </small>
+                </div>
+            </div>
+            @if (Model.Per_FechaModifica.HasValue)
+            {
+                <div class="d-flex align-items-start mb-3">
+                    <i class="bi bi-pencil text-primary mr-3 mt-1"></i>
+                    <div>
+                        <small class="text-muted d-block">Modificado por</small>
+                        <div class="font-weight-bold">@(string.IsNullOrEmpty(Model.Per_UsuarioModificaNombre) ? "—" : Model.Per_UsuarioModificaNombre)</div>
+                        <small class="text-muted">
+                            <i class="bi bi-clock"></i> @Model.Per_FechaModifica.Value.ToString("dd/MM/yyyy HH:mm")
+                        </small>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+
+</div>
+
+@section Scripts{
+    <script src="~/Content/js/pages/estudiantes/encargados.detail.js"></script>
+}
