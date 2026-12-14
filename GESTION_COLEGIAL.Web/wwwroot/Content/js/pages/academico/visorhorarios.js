@@ -645,7 +645,7 @@
         if (!tabla) return;
         var w = window.open("", "_blank");
         if (!w) { return; }
-        var estilos = ["/Content/plugins/bootstrap/css/bootstrap.css", "/Content/css/main.css", "/Content/css/elements/alert.css", "/Content/css/pages/visor-horarios.css"];
+        var estilos = ["/Content/plugins/bootstrap/css/bootstrap.css", "/Content/css/main.css", "/Content/css/elements/alert.css", "/css/pages/academico/visor-horarios.css"];
         var html = "<!DOCTYPE html><html lang='es'><head><meta charset='utf-8'><title>" + escapeHtml($("#vhModalTitulo").text()) + "</title>" +
             estilos.map(function (u) { return "<link rel='stylesheet' href='" + u + "'>"; }).join("") +
             "<link rel='stylesheet' href='https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css'>" +

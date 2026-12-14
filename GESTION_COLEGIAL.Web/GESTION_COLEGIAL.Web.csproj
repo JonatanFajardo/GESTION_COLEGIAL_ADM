@@ -27,6 +27,7 @@
   <ItemGroup>
     <Content Update="App_Data\**" CopyToPublishDirectory="PreserveNewest" />
     <Content Update="compilerconfig.json;compilerconfig.json.defaults" CopyToPublishDirectory="Never" />
+    <Content Update="wwwroot\Content\sass\**" CopyToPublishDirectory="Never" />
   </ItemGroup>
 
   <!-- Reemplazan los "using System.Web.Mvc;" de cada controller portado. -->
