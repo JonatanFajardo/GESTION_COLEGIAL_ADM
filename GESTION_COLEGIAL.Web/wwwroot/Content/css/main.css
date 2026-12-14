@@ -366,7 +366,7 @@ select.form-control.form-custom {
   width: 100%;
   height: calc(2.25rem + 2px);
   vertical-align: middle;
-  background: #fff url(../sass/img/arrow-down.png) no-repeat right 0.75rem center;
+  background: #fff url(/Content/img/arrow-down.png) no-repeat right 0.75rem center;
   background-size: 13px 14px;
   -webkit-appearance: none;
   -moz-appearance: none;

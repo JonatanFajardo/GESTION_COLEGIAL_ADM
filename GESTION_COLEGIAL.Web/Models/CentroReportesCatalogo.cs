@@ -275,7 +275,7 @@ namespace GESTION_COLEGIAL.UI.Models
                 Clave = "cargos-pendientes", Area = Finanzas, Icono = "bi bi-hourglass-split",
                 Titulo = "Cargos pendientes de cobro",
                 Descripcion = "Cada cargo con saldo: alumno, concepto, vencimiento, días de atraso y monto pendiente.",
-                Origen = "Pendientes por cobrar", Pantallas = new[] { "Pendientes por cobrar hoy", "Pendientes por Cobrar" },
+                Origen = "Pendientes por cobrar", Pantallas = new[] { "Pendientes por cobrar hoy" },
                 Parametros = { P("concepto", "Concepto", "concepto"),
                                Opcion("cargos", "Cargos", "todos", ("todos", "Todos los pendientes"), ("vencidos", "Solo vencidos")) },
                 Columnas = { C("Alu_NombreCompleto", "Alumno"), C("Alu_Identidad", "Identidad"), C("Alu_Telefono", "Teléfono"),
