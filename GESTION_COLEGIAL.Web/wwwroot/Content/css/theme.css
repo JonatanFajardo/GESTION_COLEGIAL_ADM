@@ -912,6 +912,12 @@ html.gc-theme-blue .dd-panel {
 .kpi-franja-icono.kpi-rojo      { color: #dc2626; background: #fee2e2; }
 .kpi-franja-valor { font-size: 1.35rem; font-weight: 700; line-height: 1.15; color: #0e1726; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .kpi-franja-label { font-size: 12px; line-height: 1.3; color: #888ea8; }   /* puede ocupar 2 líneas: mejor que cortarla con "…" */
+/* Celular: el ícono va arriba de la cifra para que los montos grandes (L 1,173,349) quepan enteros. */
+@media (max-width: 575.98px) {
+    .kpi-franja-item { flex-direction: column; align-items: flex-start; gap: 6px; padding: 12px 14px; }
+    .kpi-franja-icono { width: 30px; height: 30px; font-size: 13px; }
+    .kpi-franja-valor { font-size: 1.2rem; }
+}
 
 /* Contenedor de gráfico con alto fijo: el gráfico llena su tarjeta (usar maintainAspectRatio:false)
    y las tarjetas de una misma fila quedan parejas. Sin datos se reduce a una línea (graficos-comun.js). */
@@ -941,8 +947,12 @@ html.gc-theme-blue .dd-panel {
 .lista-pendientes .fila-ir { color: #4361ee; }
 .lista-pendientes .lista-pendientes-vacio { padding: 14px 6px; color: #888ea8; }
 @media (max-width: 575px) {
-    .lista-pendientes .fila-pendiente { grid-template-columns: minmax(0, 1fr) auto; }
-    .lista-pendientes .fila-cuando { grid-column: 1 / -1; text-align: left; }
+    /* Celular: etiqueta arriba, aviso y prioridad debajo, flecha a la derecha (nada se encima). */
+    .lista-pendientes .fila-pendiente { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; }
+    .lista-pendientes .fila-pendiente > span:nth-child(1) { grid-column: 1; grid-row: 1; }
+    .lista-pendientes .fila-pendiente > .fila-quien { grid-column: 1; grid-row: 2; }
+    .lista-pendientes .fila-pendiente > .fila-cuando { grid-column: 1; grid-row: 3; text-align: left; white-space: normal; }
+    .lista-pendientes .fila-pendiente > span:nth-child(4) { grid-column: 2; grid-row: 1 / span 3; }
 }
 
 /* Texto con el color estándar de una estadística. */
@@ -1177,3 +1187,16 @@ html.gc-dark .breadcrumb-wrapper-content .breadcrumb-item.active { color: #cbd5e
 html.gc-dark .breadcrumb-item a { color: #cbd5e1; }
 html.gc-dark .breadcrumb-item.active { color: #94a3b8; }
 html.gc-dark .breadcrumb-item + .breadcrumb-item::before { color: #64748b; }
+
+/* Las tablas deslizables contienen también lo posicionado (ej. textos .sr-only del encabezado):
+   sin esto se escapan del contenedor y ensanchan toda la página en el celular. */
+.table-responsive { position: relative; }
+
+/* Tablas Tabulator (gc-tabla) en celular: la paginación baja de línea y se centra
+   (medía 452px y la mitad de los botones quedaba fuera de la pantalla). */
+@media (max-width: 575.98px) {
+    .tabulator .tabulator-footer .tabulator-footer-contents { flex-wrap: wrap; justify-content: center; row-gap: 6px; }
+    .tabulator .tabulator-footer .tabulator-paginator { flex: 1 1 100%; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; row-gap: 6px; }
+    .tabulator .tabulator-footer .tabulator-page[data-page="first"],
+    .tabulator .tabulator-footer .tabulator-page[data-page="last"] { display: none; }
+}

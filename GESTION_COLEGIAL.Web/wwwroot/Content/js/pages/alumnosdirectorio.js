@@ -18,12 +18,12 @@ var AlumnosDirectorio = (function () {
                 }
             },
             columns: [
+                { data: "Alu_NombreCompleto", title: "Alumno",     defaultContent: "", responsivePriority: 1 },
                 { data: "Alu_Identidad",      title: "Identidad",  defaultContent: "" },
-                { data: "Alu_NombreCompleto", title: "Alumno",     defaultContent: "" },
                 { data: "Cur_Nombre",         title: "Curso",      defaultContent: "" },
                 { data: "Sec_Descripcion",    title: "Seccion",    defaultContent: "" },
                 { data: "Enc_NombreCompleto", title: "Encargado",  defaultContent: "" },
-                { data: "Enc_Telefono",       title: "Telefono",   defaultContent: "" },
+                { data: "Enc_Telefono",       title: "Telefono",   defaultContent: "", responsivePriority: 2 },
                 { data: "Enc_Correo",         title: "Email",      defaultContent: "" }
             ],
             language: { url: "https://cdn.datatables.net/plug-ins/1.13.6/i18n/es-ES.json" },

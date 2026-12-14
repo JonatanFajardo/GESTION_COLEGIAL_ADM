@@ -103,10 +103,12 @@
                     }
                     else
                     {
+                        <div class="table-responsive">
                         <table class="table table-sm table-hover" id="tblPeriodos">
                             <thead><tr><th>Nombre</th><th>Tipo</th><th>Inicio</th><th>Fin</th><th></th></tr></thead>
                             <tbody></tbody>
                         </table>
+                        </div>
                         <button type="button" class="btn btn-sm btn-outline-primary" id="btnAddPeriodo"><i class="bi bi-plus-lg mr-1"></i> Agregar período</button>
                         <script>
                         document.addEventListener('DOMContentLoaded', function () {
@@ -190,10 +192,12 @@
                     </div>
                     <partial name="_CuposAnio" />
                     <script src="~/Content/js/components/cupos-anio.js" asp-append-version="true"></script>
+                    <div class="table-responsive">
                     <table class="table table-sm table-hover mt-2">
                         <thead><tr><th>Nivel</th><th>Grado</th><th>Sección</th><th>Modalidad</th><th>Profe guía</th><th>Cupo</th><th>Estado</th><th></th></tr></thead>
                         <tbody id="f4Body"><tr><td colspan="8" class="text-center text-muted">Cargando…</td></tr></tbody>
                     </table>
+                    </div>
                     <script>
                     document.addEventListener('DOMContentLoaded',function(){
                         var aniId=@id, grados=[];
@@ -238,10 +242,12 @@
                         <div class="col-md-1"><label for="ofaHrs">Hrs/sem</label><input type="number" id="ofaHrs" class="form-control" min="0" /></div>
                         <div class="col-md-1 d-flex align-items-end"><button type="button" id="ofaAdd" class="btn btn-primary btn-block" title="Agregar"><i class="bi bi-plus-lg"></i></button></div>
                     </div>
+                    <div class="table-responsive">
                     <table class="table table-sm table-hover mt-3">
                         <thead><tr><th>Materia</th><th>Grado</th><th>Docente</th><th>Hrs</th><th>Estado</th><th></th></tr></thead>
                         <tbody id="ofaBody"><tr><td colspan="6" class="text-center text-muted">Cargando…</td></tr></tbody>
                     </table>
+                    </div>
                     <script>
                     document.addEventListener('DOMContentLoaded',function(){
                         var aniId=@id;

@@ -13,6 +13,7 @@ body {
 
 .container {
     min-height: 100vh;
+    min-height: 100dvh;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -700,5 +701,150 @@ body {
 
     .form-header h2 {
         font-size: 1.5rem;
+    }
+}
+
+
+/* ===== Celular y tablet ===== */
+
+/* Tablet y celular: tarjeta centrada con ancho cómodo (no estirada a todo el ancho) */
+@media (max-width: 1023.98px) {
+    .content-wrapper {
+        padding: 1.5rem 1rem;
+        padding-left: max(1rem, env(safe-area-inset-left));
+        padding-right: max(1rem, env(safe-area-inset-right));
+    }
+
+    .form-section {
+        max-width: 480px;
+        margin: 0 auto;
+    }
+
+    /* Botón del ojo: área táctil de 44px */
+    .password-toggle {
+        right: 0.25rem;
+        width: 2.75rem;
+        height: 2.75rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .input-wrapper input[type="password"],
+    .input-wrapper input#Password {
+        padding-right: 3rem;
+    }
+}
+
+/* Celular: compactar para que el botón se vea sin bajar tanto */
+@media (max-width: 640px) {
+    .content-wrapper {
+        padding-top: 1rem;
+        padding-bottom: 1rem;
+    }
+
+    .form-card {
+        padding: 1.25rem;
+        border-radius: 0.875rem;
+    }
+
+    /* Logo en una sola fila (ícono + nombre) */
+    .mobile-logo {
+        flex-direction: row;
+        justify-content: center;
+        gap: 0.75rem;
+        margin-bottom: 1.25rem;
+    }
+
+    .mobile-logo-box {
+        width: 48px;
+        height: 48px;
+        border-radius: 0.75rem;
+        margin-bottom: 0;
+    }
+
+    .mobile-logo-box .logo-icon {
+        width: 26px;
+        height: 26px;
+    }
+
+    .form-header {
+        margin-bottom: 1.25rem;
+        text-align: center;
+    }
+
+    .form-header h2 {
+        font-size: 1.375rem;
+        margin-bottom: 0.25rem;
+    }
+
+    .form-header p {
+        font-size: 0.9rem;
+    }
+
+    .demo-access {
+        padding: 0.85rem;
+        margin-bottom: 1rem;
+    }
+
+    .demo-access-hint {
+        margin-bottom: 0.65rem;
+    }
+
+    .demo-access-divider {
+        margin-bottom: 1rem;
+    }
+
+    /* 16px evita el zoom automático de iPhone al tocar el campo */
+    .demo-access-select {
+        font-size: 16px;
+    }
+
+    .login-form {
+        gap: 1rem;
+    }
+
+    .form-footer {
+        margin-top: 1.25rem;
+        padding-top: 1rem;
+    }
+
+    .copyright {
+        margin-top: 1rem;
+        font-size: 0.8rem;
+    }
+}
+
+/* Celular acostado (pantalla baja): arrancar arriba para que no se corte */
+@media (max-height: 560px) and (max-width: 1023.98px) {
+    .container {
+        align-items: flex-start;
+    }
+}
+
+/* Pantallas táctiles: sin efectos de "hover" que se quedan pegados */
+@media (hover: none) {
+    .submit-button:hover {
+        transform: none;
+        box-shadow: none;
+    }
+
+    .submit-button:hover::before {
+        transform: translateX(-100%);
+    }
+
+    .submit-button:hover .arrow-icon {
+        transform: none;
+    }
+}
+
+/* Quien pide menos movimiento en su equipo */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
     }
 }
