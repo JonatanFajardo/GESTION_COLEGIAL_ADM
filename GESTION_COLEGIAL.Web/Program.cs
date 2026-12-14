@@ -52,6 +52,16 @@ builder.Services
 builder.Services.Configure<WebEncoderOptions>(opciones =>
     opciones.TextEncoderSettings = new TextEncoderSettings(UnicodeRanges.All));
 
+// Las vistas se agrupan por módulo: Views/{Modulo}/{Controlador}/{Vista}.cshtml.
+// Las URLs no cambian (/pagos/index sigue igual); solo se agrega dónde buscar la vista.
+// Va antes de Shared para que una vista del módulo gane a una de Shared con el mismo nombre.
+string[] modulosVistas = { "Inicio", "Academico", "Evaluacion", "Estudiantes", "RRHH", "Finanzas", "Configuracion" };
+builder.Services.Configure<Microsoft.AspNetCore.Mvc.Razor.RazorViewEngineOptions>(opciones =>
+{
+    for (int i = modulosVistas.Length - 1; i >= 0; i--)
+        opciones.ViewLocationFormats.Insert(1, "/Views/" + modulosVistas[i] + "/{1}/{0}.cshtml");
+});
+
 builder.Services.AddSingleton<IValidationAttributeAdapterProvider, MensajesValidacionAdapterProvider>();
 builder.Services.AddRouting(opciones => opciones.LowercaseUrls = true);
 

@@ -1,0 +1,192 @@
+@{
+    ViewBag.Title = "Dashboard Recursos Humanos";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+@section Styles{
+    <link href="~/css/pages/dashboard-rrhh.css" rel="stylesheet" asp-append-version="true" />
+}
+
+@* Orden de la pantalla: primero lo que RRHH tiene que resolver, después cómo está el personal.
+   Cada fila enlaza a la pantalla dueña (Vacaciones y permisos, Asistencia, Cumpleaños): aquí no se edita nada. *@
+<div>
+
+    <!-- ══ Encabezado ══ -->
+    <div class="d-flex flex-wrap align-items-center justify-content-between layout-top-spacing mb-3 widget encabezado-pagina">
+        <div class="mr-3">
+            <h4 class="mb-1">Dashboard Recursos Humanos</h4>
+            <p class="text-muted mb-0">Qué hay que resolver hoy y cómo está el personal</p>
+        </div>
+        <div class="mt-2 mt-md-0 d-flex flex-wrap align-items-center">
+            <label class="mb-0 mr-2" for="sel-anio">Año</label>
+            <select id="sel-anio" class="custom-select w-auto mr-3"></select>
+            <label class="mb-0 mr-2" for="sel-mes">Mes</label>
+            <select id="sel-mes" class="custom-select w-auto mr-3"></select>
+            <button type="button" class="btn btn-primary" id="btn-actualizar"><i class="fas fa-rotate-right mr-1"></i>Actualizar</button>
+        </div>
+    </div>
+
+    <!-- ══ Franja de indicadores ══ -->
+    <div class="widget kpi-franja mb-3">
+        <div class="kpi-franja-item">
+            <span class="kpi-franja-icono kpi-cian"><i class="fas fa-users"></i></span>
+            <div><div class="kpi-franja-valor" id="kpi-activos">—</div><div class="kpi-franja-label">Empleados activos</div></div>
+        </div>
+        <div class="kpi-franja-item">
+            <span class="kpi-franja-icono kpi-esmeralda"><i class="fas fa-user-plus"></i></span>
+            <div><div class="kpi-franja-valor" id="kpi-nuevos">—</div><div class="kpi-franja-label" id="kpi-nuevos-label">Ingresaron este año</div></div>
+        </div>
+        <div class="kpi-franja-item">
+            <span class="kpi-franja-icono kpi-ambar"><i class="fas fa-inbox"></i></span>
+            <div><div class="kpi-franja-valor c-ambar" id="kpi-por-resolver">—</div><div class="kpi-franja-label" id="kpi-por-resolver-label">Por resolver</div></div>
+        </div>
+        <div class="kpi-franja-item">
+            <span class="kpi-franja-icono kpi-esmeralda"><i class="fas fa-clipboard-user"></i></span>
+            <div><div class="kpi-franja-valor" id="kpi-pct-hoy">—</div><div class="kpi-franja-label">Presencia hoy</div></div>
+        </div>
+        <div class="kpi-franja-item">
+            <span class="kpi-franja-icono kpi-cian"><i class="fas fa-cake-candles"></i></span>
+            <div><div class="kpi-franja-valor" id="kpi-cumple-mes">—</div><div class="kpi-franja-label">Cumpleaños del mes</div></div>
+        </div>
+    </div>
+
+    <!-- ══ Por resolver + columna lateral ══ -->
+    <div class="row dash-equilibrar">
+        <div class="col-xl-6 layout-spacing dash-columna">
+            <div class="statbox widget box box-shadow" data-fija>
+                <div class="widget-header">
+                    <div class="row"><div class="col-12 d-flex flex-wrap align-items-center justify-content-between">
+                        <h4><i class="fas fa-inbox mr-1"></i>Por resolver</h4>
+                        <a class="small font-weight-bold" href="@Url.Action("Index", "VacacionesAdm")">Vacaciones y permisos <i class="bi bi-arrow-right"></i></a>
+                    </div></div>
+                </div>
+                <div class="widget-content widget-content-area">
+                    <ul class="lista-pendientes con-tope" id="lista-pendientes">
+                        <li class="lista-pendientes-vacio">Cargando…</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-6 layout-spacing dash-columna">
+            <!-- Asistencia de hoy -->
+            <div class="statbox widget box box-shadow">
+                <div class="widget-header">
+                    <div class="row"><div class="col-12 d-flex flex-wrap align-items-center justify-content-between">
+                        <h4><i class="fas fa-calendar-day mr-1"></i>Asistencia hoy</h4>
+                        <a class="small font-weight-bold" href="@Url.Action("Index", "AsistenciaEmpleados")">Asistencia del personal <i class="bi bi-arrow-right"></i></a>
+                    </div></div>
+                </div>
+                <div class="widget-content widget-content-area" id="asistencia-hoy">
+                    <p class="text-muted small mb-0">Cargando…</p>
+                </div>
+            </div>
+
+            <!-- Próximos cumpleaños -->
+            <div class="statbox widget box box-shadow">
+                <div class="widget-header">
+                    <div class="row"><div class="col-12 d-flex flex-wrap align-items-center justify-content-between">
+                        <h4><i class="fas fa-cake-candles mr-1"></i>Próximos cumpleaños</h4>
+                        <a class="small font-weight-bold" href="@Url.Action("Index", "EmpleadosCumpleanos")" id="link-cumples">Ver todos <i class="bi bi-arrow-right"></i></a>
+                    </div></div>
+                </div>
+                <div class="widget-content widget-content-area">
+                    <ul class="lista-cumples" id="lista-cumpleanos"><li class="text-muted small">Cargando…</li></ul>
+                </div>
+            </div>
+
+            @await Html.PartialAsync("_ProximosDias")
+        </div>
+    </div>
+
+    <!-- ══ Asistencia últimos 14 días ══ -->
+    <div class="row">
+        <div class="col-12 layout-spacing">
+            <div class="statbox widget box box-shadow">
+                <div class="widget-header">
+                    <div class="row"><div class="col-12 d-flex flex-wrap align-items-center justify-content-between"><h4><i class="fas fa-chart-line mr-1"></i>Asistencia de los últimos 14 días</h4></div></div>
+                </div>
+                <div class="widget-content widget-content-area">
+                    <p class="text-muted small mb-0 d-none" id="asistencia-diaria-vacia">Sin registros de asistencia en los últimos 14 días.</p>
+                    <canvas class="dash-chart-h170" id="chart-asistencia-diaria"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ══ Plantilla (consulta ocasional) ══ -->
+    <h6 class="text-muted text-uppercase font-weight-bold small mb-3 mt-2"><i class="fas fa-sitemap mr-1"></i>Plantilla</h6>
+    <div class="row">
+        <div class="col-md-5 layout-spacing">
+            <div class="statbox widget box box-shadow h-100">
+                <div class="widget-header">
+                    <div class="row"><div class="col-12 d-flex flex-wrap align-items-center justify-content-between"><h4><i class="fas fa-building-columns mr-1"></i>Por departamento</h4><span class="small font-weight-bold text-muted" id="stat-total-depto"></span></div></div>
+                </div>
+                <div class="widget-content widget-content-area">
+                    <div class="dash-grafico"><canvas id="chart-departamento"></canvas></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-7 layout-spacing">
+            <div class="statbox widget box box-shadow h-100">
+                <div class="widget-header">
+                    <div class="row"><div class="col-12 d-flex flex-wrap align-items-center justify-content-between"><h4><i class="fas fa-briefcase mr-1"></i>Por cargo</h4></div></div>
+                </div>
+                <div class="widget-content widget-content-area">
+                    <div class="dash-grafico"><canvas id="chart-cargo"></canvas></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-xl col-md-6 layout-spacing">
+            <div class="statbox widget box box-shadow h-100">
+                <div class="widget-header">
+                    <div class="row"><div class="col-12"><h4><i class="fas fa-venus-mars mr-1"></i>Por género</h4></div></div>
+                </div>
+                <div class="widget-content widget-content-area">
+                    <div class="dash-grafico"><canvas id="chart-genero"></canvas></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl col-md-6 layout-spacing">
+            <div class="statbox widget box box-shadow h-100">
+                <div class="widget-header">
+                    <div class="row"><div class="col-12"><h4><i class="fas fa-person-half-dress mr-1"></i>Rango de edad</h4></div></div>
+                </div>
+                <div class="widget-content widget-content-area">
+                    <div class="dash-grafico"><canvas id="chart-edad"></canvas></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl col-md-6 layout-spacing" id="col-ingresos">
+            <div class="statbox widget box box-shadow h-100">
+                <div class="widget-header">
+                    <div class="row"><div class="col-12"><h4><i class="fas fa-user-plus mr-1"></i>Ingresos por mes</h4></div></div>
+                </div>
+                <div class="widget-content widget-content-area">
+                    <div class="dash-grafico"><canvas id="chart-nuevos"></canvas></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl col-md-6 layout-spacing">
+            <div class="statbox widget box box-shadow h-100">
+                <div class="widget-header">
+                    <div class="row"><div class="col-12"><h4><i class="fas fa-medal mr-1"></i>Mayor antigüedad</h4></div></div>
+                </div>
+                <div class="widget-content widget-content-area">
+                    <div id="lista-antiguedad"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+@section Scripts{
+    <script src="~/Content/js/pages/inicio/dashboardrrhh.js" asp-append-version="true"></script>
+    <script>
+        DashboardRRHH.init("@Url.Action("ResumenAsync")");
+    </script>
+}

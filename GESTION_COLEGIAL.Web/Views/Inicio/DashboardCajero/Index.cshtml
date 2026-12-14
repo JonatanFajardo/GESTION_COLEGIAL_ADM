@@ -1,0 +1,144 @@
+@{
+    ViewBag.Title = "Dashboard Caja";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    var usuId = ViewBag.UsuId ?? 1;
+    string pantallasCaj = Session["pantallas"] as string ?? "";
+    bool esAdminCaj = (Session["RoleName"] as string ?? "").Equals("admin", StringComparison.OrdinalIgnoreCase);
+    bool puedeCobrar = esAdminCaj || pantallasCaj.Split(',').Any(p => p.Trim().Equals("Crear pagos", StringComparison.OrdinalIgnoreCase));
+}
+
+@section Styles{
+    <link href="~/css/pages/dashboard-cajero.css" rel="stylesheet" asp-append-version="true" />
+}
+
+@* Orden de la pantalla: lo que el cajero tiene que atender, cómo va el día y los pagos registrados.
+   Dos columnas de tarjetas apiladas (dash-columna): cada tarjeta mide lo que su contenido.
+   Cada bloque enlaza a la pantalla dueña (Cuentas por cobrar, Movimientos de caja, Cierre de caja): aquí no se cobra. *@
+<div>
+
+    <!-- ══ Encabezado ══ -->
+    <div class="d-flex flex-wrap align-items-center justify-content-between layout-top-spacing mb-3 widget encabezado-pagina">
+        <div class="mr-3">
+            <h4 class="mb-1">Dashboard Caja</h4>
+            <p class="text-muted mb-0">Lo cobrado en el día y lo que queda por cobrar</p>
+        </div>
+        <div class="mt-2 mt-md-0 d-flex flex-wrap align-items-center">
+            <label class="mb-0 mr-2" for="caj-fecha">Fecha</label>
+            <input type="date" id="caj-fecha" class="form-control w-auto mr-2" />
+            <button type="button" class="btn btn-outline-primary mr-2" id="btn-actualizar" title="Actualizar"><i class="fas fa-rotate-right"></i></button>
+            @if (puedeCobrar)
+            {
+                <a class="btn btn-primary" href="@Url.Action("NuevoPago", "Pagos")"><i class="fas fa-plus mr-1"></i>Nuevo pago</a>
+            }
+        </div>
+    </div>
+
+    <!-- ══ Franja de indicadores ══ -->
+    <div class="widget kpi-franja mb-3">
+        <div class="kpi-franja-item">
+            <span class="kpi-franja-icono kpi-esmeralda"><i class="fas fa-sack-dollar"></i></span>
+            <div><div class="kpi-franja-valor c-esmeralda" id="kpi-cobrado">—</div><div class="kpi-franja-label">Cobrado en el día</div></div>
+        </div>
+        <div class="kpi-franja-item">
+            <span class="kpi-franja-icono kpi-cian"><i class="fas fa-receipt"></i></span>
+            <div><div class="kpi-franja-valor" id="kpi-cobros">—</div><div class="kpi-franja-label" id="kpi-cobros-label">Cobros</div></div>
+        </div>
+        <div class="kpi-franja-item">
+            <span class="kpi-franja-icono kpi-esmeralda"><i class="fas fa-ticket"></i></span>
+            <div><div class="kpi-franja-valor" id="kpi-ticket">—</div><div class="kpi-franja-label">Pago promedio</div></div>
+        </div>
+        <div class="kpi-franja-item">
+            <span class="kpi-franja-icono kpi-ambar"><i class="fas fa-file-invoice-dollar"></i></span>
+            <div><div class="kpi-franja-valor c-ambar" id="kpi-pendiente">—</div><div class="kpi-franja-label" id="kpi-pendiente-label">Pendiente</div></div>
+        </div>
+        <div class="kpi-franja-item">
+            <span class="kpi-franja-icono kpi-rojo"><i class="fas fa-fire"></i></span>
+            <div><div class="kpi-franja-valor c-rojo" id="kpi-mora">—</div><div class="kpi-franja-label">Mora acumulada</div></div>
+        </div>
+    </div>
+
+    <div class="row dash-equilibrar">
+        <!-- ══ Columna principal ══ -->
+        <div class="col-xl-6 layout-spacing dash-columna">
+            <!-- Por atender -->
+            <div class="statbox widget box box-shadow" data-fija>
+                <div class="widget-header">
+                    <div class="row"><div class="col-12 d-flex flex-wrap align-items-center justify-content-between">
+                        <h4><i class="fas fa-bell mr-1"></i>Por atender</h4>
+                    </div></div>
+                </div>
+                <div class="widget-content widget-content-area">
+                    <ul class="lista-pendientes" id="lista-pendientes"><li class="lista-pendientes-vacio">Cargando…</li></ul>
+                </div>
+            </div>
+
+            <!-- Cuentas más vencidas -->
+            <div class="statbox widget box box-shadow">
+                <div class="widget-header">
+                    <div class="row"><div class="col-12 d-flex flex-wrap align-items-center justify-content-between">
+                        <h4><i class="fas fa-hourglass-end mr-1"></i>Cuentas más vencidas</h4>
+                        <a class="small font-weight-bold" href="@Url.Action("Index", "CuentasCobrar")">Cuentas por cobrar <i class="bi bi-arrow-right"></i></a>
+                    </div></div>
+                </div>
+                <div class="widget-content widget-content-area">
+                    <ul class="lista-montos" id="lista-vencidas"><li class="text-muted small">Cargando…</li></ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- ══ Columna lateral ══ -->
+        <div class="col-xl-6 layout-spacing dash-columna">
+            <!-- Desglose del día -->
+            <div class="statbox widget box box-shadow">
+                <div class="widget-header">
+                    <div class="row"><div class="col-12 d-flex flex-wrap align-items-center justify-content-between">
+                        <h4><i class="fas fa-wallet mr-1"></i>Cómo se cobró</h4>
+                        <span class="small font-weight-bold text-muted" id="stat-hora-pico"></span>
+                    </div></div>
+                </div>
+                <div class="widget-content widget-content-area" id="desglose-dia">
+                    <p class="text-muted small mb-0">Cargando…</p>
+                </div>
+            </div>
+
+            <!-- Últimos 7 días -->
+            <div class="statbox widget box box-shadow">
+                <div class="widget-header">
+                    <div class="row"><div class="col-12 d-flex flex-wrap align-items-center justify-content-between">
+                        <h4><i class="fas fa-arrow-trend-up mr-1"></i>Últimos 7 días</h4>
+                        <span class="small font-weight-bold text-muted" id="stat-semana"></span>
+                    </div></div>
+                </div>
+                <div class="widget-content widget-content-area">
+                    <div class="dash-grafico dash-grafico-bajo"><canvas id="chart-semana"></canvas></div>
+                </div>
+            </div>
+
+            @await Html.PartialAsync("_ProximosDias")
+        </div>
+    </div>
+
+    <!-- ══ Pagos del día ══ -->
+    <div class="row">
+        <div class="col-12 layout-spacing">
+            <div class="statbox widget box box-shadow">
+                <div class="widget-header">
+                    <div class="row"><div class="col-12 d-flex flex-wrap align-items-center justify-content-between">
+                        <h4><i class="fas fa-list-ul mr-1"></i>Pagos del día</h4>
+                        <a class="small font-weight-bold" href="@Url.Action("Index", "Pagos")">Movimientos de caja <i class="bi bi-arrow-right"></i></a>
+                    </div></div>
+                </div>
+                <div class="widget-content widget-content-area" id="pagos-dia">
+                    <p class="text-muted small mb-0">Cargando…</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts{
+    <script src="~/Content/js/pages/inicio/dashboardcajero.js" asp-append-version="true"></script>
+    <script>
+        DashboardCajero.init("@Url.Action("ResumenAsync")", @usuId);
+    </script>
+}

@@ -1,0 +1,155 @@
+@{
+    ViewBag.Title = "Dashboard Director";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+@section Styles{
+    <link href="~/css/pages/dashboard-director.css" rel="stylesheet" asp-append-version="true" />
+}
+
+@* Orden de la pantalla: primero lo que el director tiene que atender, después cómo va cada curso.
+   Dos columnas de tarjetas apiladas (dash-columna): cada tarjeta mide lo que su contenido.
+   Cada fila enlaza a la pantalla dueña (Cuentas por cobrar, Analítica académica, Docencia diaria): aquí no se edita nada. *@
+<div>
+
+    <!-- ══ Encabezado ══ -->
+    <div class="d-flex flex-wrap align-items-center justify-content-between layout-top-spacing mb-3 widget encabezado-pagina">
+        <div class="mr-3">
+            <h4 class="mb-1">Dashboard Director</h4>
+            <p class="text-muted mb-0">Qué necesita atención y cómo va cada curso</p>
+        </div>
+        <div class="mt-2 mt-md-0 d-flex flex-wrap align-items-center">
+            <label class="mb-0 mr-2" for="sel-anio">Año</label>
+            <select id="sel-anio" class="custom-select w-auto mr-3"></select>
+            <label class="mb-0 mr-2" for="sel-mes">Mes</label>
+            <select id="sel-mes" class="custom-select w-auto mr-3"></select>
+            <button type="button" class="btn btn-primary" id="btn-actualizar"><i class="fas fa-rotate-right mr-1"></i>Actualizar</button>
+        </div>
+    </div>
+
+    <!-- ══ Franja de indicadores ══ -->
+    <div class="widget kpi-franja mb-3">
+        <div class="kpi-franja-item">
+            <span class="kpi-franja-icono kpi-indigo"><i class="fas fa-user-graduate"></i></span>
+            <div><div class="kpi-franja-valor" id="kpi-alumnos">—</div><div class="kpi-franja-label">Alumnos</div></div>
+        </div>
+        <div class="kpi-franja-item">
+            <span class="kpi-franja-icono kpi-cian"><i class="fas fa-users"></i></span>
+            <div><div class="kpi-franja-valor" id="kpi-empleados">—</div><div class="kpi-franja-label">Empleados</div></div>
+        </div>
+        <div class="kpi-franja-item">
+            <span class="kpi-franja-icono kpi-esmeralda"><i class="fas fa-circle-dollar-to-slot"></i></span>
+            <div><div class="kpi-franja-valor" id="kpi-cobrado">—</div><div class="kpi-franja-label">Cobrado del mes</div></div>
+        </div>
+        <div class="kpi-franja-item">
+            <span class="kpi-franja-icono kpi-ambar"><i class="fas fa-file-invoice-dollar"></i></span>
+            <div><div class="kpi-franja-valor c-ambar" id="kpi-deuda">—</div><div class="kpi-franja-label" id="kpi-deuda-label">Deuda pendiente</div></div>
+        </div>
+        <div class="kpi-franja-item">
+            <span class="kpi-franja-icono kpi-esmeralda"><i class="fas fa-star-half-stroke"></i></span>
+            <div><div class="kpi-franja-valor" id="kpi-promedio">—</div><div class="kpi-franja-label">Promedio general</div></div>
+        </div>
+        <div class="kpi-franja-item">
+            <span class="kpi-franja-icono kpi-rojo"><i class="fas fa-user-clock"></i></span>
+            <div><div class="kpi-franja-valor c-rojo" id="kpi-riesgo">—</div><div class="kpi-franja-label">Alumnos en riesgo</div></div>
+        </div>
+    </div>
+
+    <div class="row dash-equilibrar">
+        <!-- ══ Columna principal ══ -->
+        <div class="col-xl-6 layout-spacing dash-columna">
+            <!-- Por atender -->
+            <div class="statbox widget box box-shadow" data-fija>
+                <div class="widget-header">
+                    <div class="row"><div class="col-12 d-flex flex-wrap align-items-center justify-content-between">
+                        <h4><i class="fas fa-bell mr-1"></i>Por atender</h4>
+                    </div></div>
+                </div>
+                <div class="widget-content widget-content-area">
+                    <ul class="lista-pendientes" id="lista-pendientes">
+                        <li class="lista-pendientes-vacio">Cargando…</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Por curso: matrícula + rendimiento en una sola tabla -->
+            <div class="statbox widget box box-shadow">
+                <div class="widget-header">
+                    <div class="row"><div class="col-12 d-flex flex-wrap align-items-center justify-content-between">
+                        <h4><i class="fas fa-chalkboard mr-1"></i>Por curso</h4>
+                        <a class="small font-weight-bold" href="@Url.Action("Index", "KPIsAcademicos")">Analítica académica <i class="bi bi-arrow-right"></i></a>
+                    </div></div>
+                </div>
+                <div class="widget-content widget-content-area">
+                    <div class="table-responsive">
+                        <table class="table table-hover table-sm mb-0 tabla-cursos">
+                            <thead>
+                                <tr>
+                                    <th>Curso</th>
+                                    <th class="text-right">Alumnos</th>
+                                    <th title="Verde ≥70 · ámbar 60–69 · rojo menos de 60">Promedio</th>
+                                    <th class="text-right">En riesgo</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabla-cursos">
+                                <tr><td class="text-center text-muted py-4" colspan="4">Cargando…</td></tr>
+                            </tbody>
+                            <tfoot id="tabla-cursos-total"></tfoot>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ══ Columna lateral ══ -->
+        <div class="col-xl-6 layout-spacing dash-columna">
+            <!-- Asistencia de hoy -->
+            <div class="statbox widget box box-shadow">
+                <div class="widget-header">
+                    <div class="row"><div class="col-12 d-flex flex-wrap align-items-center justify-content-between">
+                        <h4><i class="fas fa-clipboard-user mr-1"></i>Asistencia hoy</h4>
+                        <a class="small font-weight-bold" href="@Url.Action("Index", "ReporteAsistencia")">Reporte de asistencia <i class="bi bi-arrow-right"></i></a>
+                    </div></div>
+                </div>
+                <div class="widget-content widget-content-area" id="asistencia-hoy">
+                    <p class="text-muted small mb-0">Cargando…</p>
+                </div>
+            </div>
+
+            @await Html.PartialAsync("_ProximosDias")
+
+            <!-- Cursos con más deuda -->
+            <div class="statbox widget box box-shadow">
+                <div class="widget-header">
+                    <div class="row"><div class="col-12 d-flex flex-wrap align-items-center justify-content-between">
+                        <h4><i class="fas fa-file-invoice-dollar mr-1"></i>Cursos con más deuda</h4>
+                        <a class="small font-weight-bold" href="@Url.Action("Index", "CuentasCobrar")">Cuentas por cobrar <i class="bi bi-arrow-right"></i></a>
+                    </div></div>
+                </div>
+                <div class="widget-content widget-content-area">
+                    <ul class="lista-deuda" id="lista-deuda"><li class="text-muted small">Cargando…</li></ul>
+                </div>
+            </div>
+
+            <!-- Cobros por mes -->
+            <div class="statbox widget box box-shadow">
+                <div class="widget-header">
+                    <div class="row"><div class="col-12 d-flex flex-wrap align-items-center justify-content-between">
+                        <h4><i class="fas fa-money-bill-trend-up mr-1"></i>Cobros por mes</h4>
+                        <span class="small font-weight-bold text-muted" id="stat-total-cobros"></span>
+                    </div></div>
+                </div>
+                <div class="widget-content widget-content-area">
+                    <div class="dash-grafico dash-grafico-bajo"><canvas id="chart-cobros"></canvas></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts{
+    <script src="~/Content/js/pages/inicio/dashboarddirector.js" asp-append-version="true"></script>
+    <script>
+        DashboardDirector.init("@Url.Action("ResumenAsync")");
+    </script>
+}
