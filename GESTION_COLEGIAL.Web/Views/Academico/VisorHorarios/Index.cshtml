@@ -1,0 +1,206 @@
+﻿@{
+    ViewBag.Title = "Visor de Horarios";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    bool esDocente = ViewBag.EsDocente != null && (bool)ViewBag.EsDocente;
+    int empId = ViewBag.EmpId != null ? (int)ViewBag.EmpId : 0;
+}
+
+@section styles {
+    <link rel="stylesheet" href="~/css/pages/academico/visor-horarios.css" />
+}
+
+<div class="visor-horarios">
+
+    <!-- Encabezado -->
+    <div class="d-flex flex-wrap align-items-center justify-content-between layout-top-spacing mb-4 widget encabezado-pagina">
+        <div class="mr-3">
+            @if (esDocente)
+            {
+                <h4 class="mb-1">Mi Horario Semanal</h4>
+                <p class="text-muted mb-0">Consulta las clases que tienes programadas durante la semana.</p>
+            }
+            else
+            {
+                <h4 class="mb-1">Visor de Horarios Académicos</h4>
+                <p class="text-muted mb-0">Explora el horario semanal por sección, profesor o aula.</p>
+            }
+        </div>
+    </div>
+
+    <!-- KPI -->
+    <div class="row">
+        <div class="col-xl-3 col-md-6 col-12 layout-spacing">
+            <div class="widget widget-card-four">
+                <div class="widget-content">
+                    <div class="w-content">
+                        <div class="w-info">
+                            <h6 class="value" id="kpiClases">0</h6>
+                            <p>Clases programadas</p>
+                        </div>
+                        <div><div class="w-icon"><i class="bi bi-calendar3"></i></div></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6 col-12 layout-spacing">
+            <div class="widget widget-card-four">
+                <div class="widget-content">
+                    <div class="w-content">
+                        <div class="w-info">
+                            <h6 class="value" id="kpiSecciones">0</h6>
+                            <p>Secciones</p>
+                        </div>
+                        <div><div class="w-icon"><i class="bi bi-people-fill"></i></div></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        @if (!esDocente)
+        {
+        <div class="col-xl-3 col-md-6 col-12 layout-spacing">
+            <div class="widget widget-card-four">
+                <div class="widget-content">
+                    <div class="w-content">
+                        <div class="w-info">
+                            <h6 class="value" id="kpiProfesores">0</h6>
+                            <p>Profesores activos</p>
+                        </div>
+                        <div><div class="w-icon"><i class="bi bi-person-badge"></i></div></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        }
+        <div class="col-xl-3 col-md-6 col-12 layout-spacing">
+            <div class="widget widget-card-four">
+                <div class="widget-content">
+                    <div class="w-content">
+                        <div class="w-info">
+                            <h6 class="value" id="kpiAulas">0</h6>
+                            <p>Aulas en uso</p>
+                        </div>
+                        <div><div class="w-icon"><i class="bi bi-door-open"></i></div></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filtros -->
+    <div class="statbox widget box box-shadow mb-4">
+        <div class="widget-content widget-content-area">
+            @if (!esDocente)
+            {
+                <div class="d-flex flex-wrap align-items-center mb-3">
+                    <span class="text-muted small font-weight-bold mr-2">Agrupar por</span>
+                    <div class="btn-group" role="group" aria-label="Agrupar por">
+                        <button type="button" class="btn btn-sm btn-primary vh-toggle-btn" data-vista="seccion">
+                            <i class="bi bi-people-fill mr-1"></i> Sección
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-primary vh-toggle-btn" data-vista="profesor">
+                            <i class="bi bi-person-badge mr-1"></i> Profesor
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-primary vh-toggle-btn" data-vista="aula">
+                            <i class="bi bi-door-open mr-1"></i> Aula
+                        </button>
+                    </div>
+                </div>
+            }
+
+            <div class="form-row align-items-end">
+                @if (!esDocente)
+                {
+                    <div class="col-md-2 form-group mb-md-0">
+                        <label for="filtroAnio">Año</label>
+                        <select id="filtroAnio" class="custom-select"></select>
+                    </div>
+                    <div class="col-md-2 form-group mb-md-0">
+                        <label for="filtroSemestre">Semestre</label>
+                        <select id="filtroSemestre" class="custom-select"></select>
+                    </div>
+                    <div class="col-md-2 form-group mb-md-0">
+                        <label for="filtroModalidad">Modalidad</label>
+                        <select id="filtroModalidad" class="custom-select">
+                            <option value="">Todas</option>
+                        </select>
+                    </div>
+                }
+                <div class="col form-group mb-md-0">
+                    <label for="filtroBusqueda">Buscar</label>
+                    <div class="input-group">
+                        <div class="input-group-prepend"><span class="input-group-text"><i class="bi bi-search"></i></span></div>
+                        <input id="filtroBusqueda" type="text" class="form-control" placeholder="Sección, profesor, materia, aula..." />
+                    </div>
+                </div>
+                <div class="col-auto">
+                    <button type="button" id="btnLimpiar" class="btn btn-link">
+                        <i class="bi bi-arrow-counterclockwise mr-1"></i> Limpiar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Leyenda de áreas -->
+    <div class="vh-leyenda d-flex flex-wrap align-items-center mb-3">
+        <span class="text-muted small font-weight-bold mr-2">Áreas:</span>
+        <span class="vh-pill vh-pill--MAT">Matemáticas</span>
+        <span class="vh-pill vh-pill--LEN">Lenguaje</span>
+        <span class="vh-pill vh-pill--CIE">Ciencias</span>
+        <span class="vh-pill vh-pill--ING">Inglés</span>
+        <span class="vh-pill vh-pill--SOC">Sociales</span>
+        <span class="vh-pill vh-pill--CON">Contabilidad</span>
+        <span class="vh-pill vh-pill--TEC">Tecnología</span>
+        <span class="vh-pill vh-pill--ART">Arte/EF</span>
+        <span class="vh-pill vh-pill--OTR">Otros</span>
+    </div>
+
+    <!-- Contador de resultados -->
+    <p class="text-muted small mb-3">
+        <span id="vhContador">0 resultados</span>
+    </p>
+
+    <!-- Grid de cards -->
+    <div id="vhCards" class="vh-cards-grid"></div>
+
+    <!-- Estado vacío -->
+    <div id="vhVacio" class="flex-column align-items-center text-center text-muted py-5" style="display:none;">
+        <i class="bi bi-calendar2-x fa-3x mb-3"></i>
+        <p class="mb-0">No se encontraron horarios con los filtros aplicados.</p>
+    </div>
+
+    <!-- Loader -->
+    <div id="vhLoader" class="flex-column align-items-center text-center text-muted py-5" style="display:none;">
+        <i class="fa-solid fa-spinner fa-spin fa-2x mb-2"></i>
+        <p class="mb-0">Cargando horarios...</p>
+    </div>
+
+</div>
+
+<!-- Modal grande de horario expandido -->
+<div class="modal fade vh-modal" id="vhModalDetalle" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog vh-modal-dialog modal-dialog-centered modal-dialog-scrollable" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="d-flex align-items-center">
+                    <span class="text-primary mr-2" id="vhModalIcon"><i class="bi bi-calendar3"></i></span>
+                    <div>
+                        <h5 class="modal-title" id="vhModalTitulo">Horario</h5>
+                        <div class="text-muted small" id="vhModalSubtitulo"></div>
+                    </div>
+                </div>
+                <button type="button" class="btn btn-sm btn-outline-primary ml-auto mr-2" id="vhImprimir"><i class="bi bi-printer mr-1" aria-hidden="true"></i> Imprimir</button>
+                <button type="button" class="close ml-0" data-dismiss="modal" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button>
+            </div>
+            <div class="modal-body" id="vhModalBody"></div>
+        </div>
+    </div>
+</div>
+
+@section scripts {
+    <script>
+        window.VH_ES_DOCENTE = @(esDocente ? "true" : "false");
+        window.VH_EMP_ID = @empId;
+    </script>
+    <script src="~/Content/js/pages/academico/visorhorarios.js"></script>
+}

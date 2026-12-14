@@ -1,0 +1,71 @@
+@{
+    ViewBag.Title = "Inicio";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    string usuario = Session["Username"] as string ?? "";
+    string nombre = usuario.Length > 0 ? char.ToUpper(usuario[0]) + usuario.Substring(1) : "";
+}
+
+@section Styles{
+    <link href="~/css/pages/inicio/inicio-admin.css" rel="stylesheet" asp-append-version="true" />
+}
+
+@* Inicio del administrador: saludo + accesos a todos sus módulos.
+   La grilla "Tus módulos" se arma leyendo el menú lateral (ya filtrado por permisos en _sidebar.cshtml),
+   así nunca hay una segunda lista de pantallas que mantener. *@
+<div class="inicio-admin layout-top-spacing">
+
+    <!-- ══ Saludo ══ -->
+    <section class="widget inicio-hero">
+        <img class="inicio-hero-logo" src="~/Content/img/guara/guara-icono.svg" alt="" />
+        <div class="inicio-hero-texto">
+            <span class="inicio-hero-chip"><i class="bi bi-moon-stars" id="hero-icono"></i> Panel de inicio</span>
+            <h2><span id="hero-saludo">Hola</span>, <span class="inicio-hero-nombre">@nombre</span></h2>
+            <p class="inicio-hero-sub">Te damos la bienvenida a <b>Gestión Colegial</b></p>
+            <div class="inicio-hero-meta">
+                <span><i class="bi bi-calendar3"></i> <span id="hero-fecha"></span></span>
+                <span><i class="bi bi-clock"></i> <span id="hero-hora"></span></span>
+                <span class="font-weight-bold"><i class="bi bi-person-circle"></i> @usuario</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- ══ Frase del día ══ -->
+    <section class="widget inicio-frase">
+        <span class="inicio-frase-icono"><i class="fas fa-quote-left"></i></span>
+        <div>
+            <div class="inicio-etiqueta">Frase del día</div>
+            <p class="mb-0" id="frase-dia"></p>
+        </div>
+    </section>
+
+    <!-- ══ Aviso ══ -->
+    <section class="inicio-aviso">
+        <span class="inicio-aviso-icono"><i class="bi bi-arrow-left"></i></span>
+        <div>
+            <div class="inicio-aviso-titulo">Elegí el módulo en el que querés trabajar</div>
+            <div class="inicio-aviso-sub">Usá el menú de la izquierda o los accesos directos de abajo.</div>
+        </div>
+    </section>
+
+    <!-- ══ Tus módulos ══ -->
+    <h4 class="inicio-titulo">Tus módulos</h4>
+    <p class="text-muted mb-3" id="modulos-resumen">Cargando…</p>
+    <div class="row" id="grilla-modulos"></div>
+
+    <!-- ══ Ayuda ══ -->
+    <section class="widget inicio-ayuda">
+        <span class="inicio-frase-icono"><i class="bi bi-life-preserver"></i></span>
+        <div>
+            <div class="font-weight-bold inicio-ayuda-titulo">¿Necesitás ayuda?</div>
+            <div class="small text-muted">En cualquier pantalla abrí el buscador <b>¿Qué querés hacer?</b> (<kbd>Ctrl</kbd> + <kbd>K</kbd>) para encontrar una pantalla o una acción por su nombre.</div>
+        </div>
+    </section>
+
+</div>
+
+@section Scripts{
+    <script src="~/Content/js/pages/inicio/dashboardadmin.js" asp-append-version="true"></script>
+    <script>
+        DashboardAdmin.init();
+    </script>
+}
