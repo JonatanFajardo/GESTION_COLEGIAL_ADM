@@ -155,7 +155,8 @@ var GcTabla = (function () {
                 def.minWidth = Math.max(def.minWidth || 90, minimo);
                 if (def.width && def.width < def.minWidth) def.width = def.minWidth;
                 if (campo === "Acciones") {
-                    def.frozen = true;
+                    // En celular no se fija: ocupaba casi todo el ancho y el nombre no se leía.
+                    def.frozen = !window.matchMedia("(max-width: 575.98px)").matches;
                     def.headerSort = false;
                     def.movable = false;
                 } else {

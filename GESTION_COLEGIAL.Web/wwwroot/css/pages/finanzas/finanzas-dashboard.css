@@ -184,7 +184,7 @@
 }
 .fd-rank-item {
     display: grid;
-    grid-template-columns: 26px 1fr auto;
+    grid-template-columns: 26px minmax(0, 1fr) auto;
     gap: 0.7rem;
     padding: 0.65rem 1.15rem;
     border-bottom: 1px dashed var(--fd-slate-100);

@@ -61,3 +61,7 @@ html.gc-dark .egr-historial li { border-bottom-color: #3b4a63; }
 .egr-datos dt { font-weight: normal; color: #6c757d; }
 .egr-datos dd { margin: 0; word-break: break-word; }
 html.gc-dark .egr-datos dt { color: #a3aec4; }
+
+/* Presupuesto: año, trimestre y botón bajan de línea en celular sin pegarse. */
+.pre-barra { row-gap: .5rem; }
+.pre-barra .custom-select { max-width: 100%; }
