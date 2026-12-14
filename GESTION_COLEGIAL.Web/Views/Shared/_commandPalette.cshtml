@@ -116,8 +116,6 @@
                 currentHeading = $.trim($li.find('.heading span').text()) || currentHeading;
                 return;
             }
-            // Saltar la sección "Dev · Nuevas" (herramientas internas, no tareas de usuario)
-            if ($li.find('> ul.submenu').attr('id') === 'DevNuevas') return;
 
             var parentLabel = $.trim($li.find('> a .h6 span, > div.dropdown-toggle .h6 span').first().text());
             var $submenu = $li.find('> ul.submenu');

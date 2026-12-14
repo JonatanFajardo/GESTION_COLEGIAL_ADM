@@ -1,6 +1,0 @@
-/* Pantallas de análisis financiero: tamaño de los gráficos (Chart.js) */
-.fin-chart-220 { max-height: 220px; }
-.fin-chart-240 { max-height: 240px; }
-.er-chart-box { min-height: 200px; }
-.er-chart-box canvas { max-height: 240px; max-width: 240px; }
-.kpi-gauge-box canvas { max-height: 180px; max-width: 180px; }

@@ -475,6 +475,7 @@ namespace GESTION_COLEGIAL.UI.Controllers
 			try
 			{
 				var data = await estadoCuentaService.GetAsync(id, System.DateTime.Now.Year);
+				ViewBag.AlumnoId = id;
 				return PartialView("_TabPagos", (object)data);
 			}
 			catch

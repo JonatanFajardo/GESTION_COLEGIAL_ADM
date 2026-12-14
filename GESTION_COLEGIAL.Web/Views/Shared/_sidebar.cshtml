@@ -30,6 +30,9 @@
     // El docente NO arma/edita horarios (tarea administrativa); solo consulta el visor. Se ocultan sus enlaces de armado.
     bool esDocente = roleName.IndexOf("docente", StringComparison.OrdinalIgnoreCase) >= 0;
     // Puerta de entrada de Configuración (/configuracion): se ve si el usuario tiene permiso a alguno de sus hubs.
+    // Tablero de Finanzas: reemplaza al "Panel financiero" y a "Indicadores financieros" (retirados, dic-2026),
+    // así que lo ve quien tenía cualquiera de los tres permisos.
+    bool verFinanzas = tiene("Dashboard Financiero") || tiene("Reportes financieros") || tiene("KPIs Financieros");
     bool tieneConfiguracion = esAdmin || tiene("Estructura Académica") || tiene("Programa Académico") || tiene("Configuración de Cobranza")
                               || tiene("Recursos de Horario") || tiene("Catálogos Comunes") || tiene("Configuración del Sistema");
     var nameParts   = username.Trim().Split(new[]{' '}, StringSplitOptions.RemoveEmptyEntries);
@@ -98,80 +101,6 @@
                 </div>
             </li>
 
-            @* === DEV: Acceso rápido a todas las pantallas nuevas — solo Administrador === *@
-            @if (esAdmin)
-            {
-            <li class="menu">
-                <a href="#DevNuevas" data-toggle="collapse" aria-expanded="false" class="dropdown-toggle">
-                    <div class="h6">
-                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather nav-icon"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path></svg>
-                        <span class="text-warning font-weight-bold">Dev · Nuevas</span>
-                    </div>
-                    <div class="d-flex align-items-center">
-                        <span class="sidebar-badge sidebar-badge-amber">DEV</span>
-                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-chevron-right"><polyline points="9 18 15 12 9 6"></polyline></svg>
-                    </div>
-                </a>
-                <ul class="collapse submenu list-unstyled" id="DevNuevas" data-parent="#accordionExample">
-                    <li class="submenu-header text-warning">Configuración</li>
-                    @* Los 6 hubs de catálogos y parámetros se abren desde la puerta de entrada /configuracion. *@
-                    <li>@Html.ActionLink("Panel de configuración",    "Index", "Configuracion")</li>
-
-                    <li class="submenu-header text-warning">Dashboards</li>
-                    <li>@Html.ActionLink("Dashboard Admin",       "Index", "DashboardAdmin")</li>
-                    <li>@Html.ActionLink("Dashboard Director",    "Index", "DashboardDirector")</li>
-                    <li>@Html.ActionLink("Dashboard Docente",     "Index", "DashboardDocente")</li>
-                    <li>@Html.ActionLink("Dashboard Secretaria",  "Index", "DashboardSecretaria")</li>
-                    <li>@Html.ActionLink("Dashboard RRHH",        "Index", "DashboardRRHH")</li>
-                    <li>@Html.ActionLink("Dashboard Cajero",      "Index", "DashboardCajero")</li>
-                    <li>@Html.ActionLink("Dashboard Financiero",  "Index", "DashboardFinanciero")</li>
-                    <li>@Html.ActionLink("Dashboard Consulta",    "Index", "DashboardConsulta")</li>
-
-                    <li class="submenu-header text-warning">Alumnos</li>
-                    <li>@Html.ActionLink("Directorio de Alumnos",   "Index", "AlumnosDirectorio")</li>
-                    <li>@Html.ActionLink("Pirámide de Matrícula",   "Index", "PiramideMatricula")</li>
-                    <li>@Html.ActionLink("Mensajes a Encargados",   "Index", "Mensajes")</li>
-                    @* Búsqueda de Alumnos deshabilitada — test §7, ver TODO.md *@
-
-                    <li class="submenu-header text-warning">RRHH</li>
-                    <li>@Html.ActionLink("Organigrama",             "Index", "Organigrama")</li>
-                    <li>@Html.ActionLink("Cumpleaños Empleados",    "Index", "EmpleadosCumpleanos")</li>
-                    <li>@Html.ActionLink("Asistencia Empleados",    "Index", "AsistenciaEmpleados")</li>
-                    <li>@Html.ActionLink("Cumplimiento Documentos", "Index", "CumplimientoDocumentos")</li>
-                    <li>@Html.ActionLink("Ficha 360° Empleado",     "Index", "Ficha360EmpleadoAdm")</li>
-
-                    <li class="submenu-header text-warning">Académico</li>
-                    <li>@Html.ActionLink("Centro de Anuncios",       "Index", "CentroAnuncios")</li>
-                    <li>@Html.ActionLink("Analítica Académica",      "Index", "KPIsAcademicos")</li>
-
-                    <li class="submenu-header text-warning">Financiero · Operativo</li>
-                    @* "Pagos del Día" (PagosDelDia/Index) eliminado — pantalla-dashboard duplicada/baja utilidad. El controlador queda solo como endpoint de datos. *@
-                    <li>@Html.ActionLink("Pendientes por Cobrar",    "Index", "PendientesCobrar")</li>
-                    <li>@Html.ActionLink("Historial Transacciones", "Index", "HistorialTransacciones")</li>
-                    <li>@Html.ActionLink("Conciliación Rápida",      "Index", "Conciliacion")</li>
-
-                    <li class="submenu-header text-warning">Financiero · Análisis</li>
-                    <li>@Html.ActionLink("Flujo de Caja",            "Index", "FlujoCaja")</li>
-                    <li>@Html.ActionLink("Estado de Resultados",     "Index", "EstadoResultados")</li>
-                    <li>@Html.ActionLink("Análisis Ingresos",        "Index", "AnalisisIngresos")</li>
-                    <li>@Html.ActionLink("Comparativo de Años",      "Index", "ComparativoAnios")</li>
-                    <li>@Html.ActionLink("KPIs Financieros",         "Index", "KPIsFinancieros")</li>
-
-                    <li class="submenu-header text-warning">Reportes</li>
-                    <li>@Html.ActionLink("Visor de Gráficos",        "Index", "VisorGraficos")</li>
-                    <li>@Html.ActionLink("Reportes Pre-generados",   "Index", "ReportesPregenerados")</li>
-
-                    <li class="submenu-header text-warning">Dev</li>
-                    <li>@Html.ActionLink("🛠 Dev Tools",              "Index", "DevTools")</li>
-
-                    <li class="submenu-header text-warning">Seguridad</li>
-                    <li>@Html.ActionLink("Sesiones Activas",         "Index", "SesionesActivas")</li>
-                    <li>@Html.ActionLink("Matriz Roles/Pantallas",   "Index", "MatrizRolPantallas")</li>
-                    <li>@Html.ActionLink("Logs de Errores",          "Index", "LogsErrores")</li>
-                    <li>@Html.ActionLink("Importador / Exportador",  "Index", "Importador")</li>
-                </ul>
-            </li>
-            }
 
             @if (tiene("Buscador Global") || tiene("Notificaciones") || tiene("Mi Perfil"))
             {
@@ -192,7 +121,7 @@
             }
 
             <!-- ·· Dashboards ·· -->
-            @if (esAdmin || tiene("Dashboard Administrador") || tiene("Dashboard Director") || tiene("Dashboard Docente") || tiene("Dashboard Secretaría") || tiene("Dashboard Recursos Humanos") || tiene("Dashboard Caja") || tiene("Dashboard Financiero") || tiene("Dashboard Consultas") || tiene("Dashboard Aulas"))
+            @if (esAdmin || tiene("Dashboard Administrador") || tiene("Dashboard Director") || tiene("Dashboard Docente") || tiene("Dashboard Secretaría") || tiene("Dashboard Recursos Humanos") || tiene("Dashboard Caja") || verFinanzas || tiene("Dashboard Consultas"))
             {
                 <li class="menu menu-heading">
                     <div class="heading"><span>Dashboards</span></div>
@@ -209,20 +138,20 @@
                     </a>
                     <ul class="collapse submenu list-unstyled" id="Dashboards" data-parent="#accordionExample">
                         @if (tiene("Dashboard Administrador"))            { <li>@Html.ActionLink("Administrador", "Index", "DashboardAdmin")</li> }
-                        @if (tiene("Dashboard Aulas") || esAdmin) { <li>@Html.ActionLink("Aulas",         "Index", "DashboardAulas")</li> }
+                        @* "Aulas" (DashboardAulas) retirado dic-2026: duplicaba Analítica académica y el tablero de Dirección. *@
                         @if (tiene("Dashboard Director"))         { <li>@Html.ActionLink("Dirección",      "Index", "DashboardDirector")</li> }
                         @if (tiene("Dashboard Docente"))          { <li>@Html.ActionLink("Docente",       "Index", "DashboardDocente")</li> }
                         @if (tiene("Dashboard Secretaría"))       { <li>@Html.ActionLink("Secretaria",    "Index", "DashboardSecretaria")</li> }
                         @if (tiene("Dashboard Recursos Humanos")) { <li>@Html.ActionLink("RRHH",          "Index", "DashboardRRHH")</li> }
                         @if (tiene("Dashboard Caja"))             { <li>@Html.ActionLink("Caja",          "Index", "DashboardCajero")</li> }
-                        @if (tiene("Dashboard Financiero"))       { <li>@Html.ActionLink("Finanzas",    "Index", "DashboardFinanciero")</li> }
+                        @if (verFinanzas)                         { <li>@Html.ActionLink("Finanzas",    "Index", "DashboardFinanciero")</li> }
                         @if (tiene("Dashboard Consultas"))         { <li>@Html.ActionLink("Consulta",      "Index", "DashboardConsulta")</li> }
                     </ul>
                 </li>
             }
 
             <!-- ·· Académico ·· -->
-            @if (tiene("Listado de cursos") || tiene("Listado de alumnos") || tiene("Directorio de Alumnos") || tiene("Listado de horarios") || tiene("Cuaderno de notas") || tiene("Pase de lista") || tiene("Calendario escolar") || tiene("Boletín de calificaciones") || tiene("Centro de anuncios") || tiene("Rendimiento por Sección") || tiene("KPIs Académicos") || tiene("Alumnos en Riesgo Académico") || tiene("Búsqueda de Alumnos") || tiene("Escala de notas") || tiene("Cuadro de honor"))
+            @if (esAdmin || tiene("Listado de alumnos") || tiene("Directorio de Alumnos") || tiene("Listado de horarios") || tiene("Horario semanal") || tiene("Cuaderno de notas") || tiene("Boletín de calificaciones") || tiene("Pase de lista") || tiene("Temario y avance") || tiene("Calendario escolar") || tiene("Centro de anuncios") || tiene("Encuestas") || tiene("Cartas a padres") || tiene("KPIs Académicos") || tiene("Rendimiento por Sección") || tiene("Escala de notas") || tiene("Cuadro de honor") || tiene("Casos de disciplina") || tiene("Reporte de asistencia de alumnos") || tiene("Graduación de Alumnos") || tiene("Avance de graduación") || tiene("Constancias y expediente") || tiene("Registrar recuperaciones"))
             {
                 <li class="menu menu-heading">
                     <div class="heading"><span>Académico</span></div>
@@ -289,84 +218,124 @@
                         @if (tiene("Solicitudes del portal") || esAdmin) { <li>@enlace("Solicitudes del portal",   "Index", "SolicitudesPortal")</li> }
                         @* Parentescos → consolidado en hub "Catálogos Comunes" (CatalogosComunes). Link suelto deshabilitado (test §7, ver TODO.md). Controller Parentescos sigue vivo: el hub lo reutiliza.
                         @if (tiene("Listado de parentescos"))    { <li>@Html.ActionLink("Parentescos",          "Index", "Parentescos")</li> } *@
-                        @* Pirámide de matrícula → pasó al Centro de reportes ("Matrícula por programa y sexo"). Controller vivo (ver TODO.md).
-                        @if (tiene("Pirámide de Matrícula"))     { <li>@Html.ActionLink("Pirámide de matrícula","Index", "PiramideMatricula")</li> } *@
                         @* Mensajes a Encargados: deshabilitado temporalmente — hoy solo persiste en DB sin envío real; ver TODO.md para decisión de producto (SMTP vs portal encargados) *@
                         @*@if (tiene("Mensajes a Encargados"))     { <li>@Html.ActionLink("Mensajes a Encargados","Index", "Mensajes")</li> }*@
                     </ul>
                 </li>
             }
 
-            @* Ficha 360° movida a un botón dentro del detalle del alumno/empleado.
-               Acceso rápido para dev: sección Dev · Nuevas arriba. *@
-
-            @if (tiene("Listado de horarios"))
+            @* Académico reordenado en 5 grupos (dic-2026, patrón Skuul: Teaching / Assessment / ...):
+               Enseñanza · Evaluación · Cierre y graduación · Vida escolar · Comunicación.
+               Antes era un solo submenú de 23 enlaces + Horarios aparte. *@
+            @if (esAdmin || tiene("Pase de lista") || tiene("Plan de clases") || tiene("Tareas y entregas") || tiene("Temario y avance") || tiene("Listado de horarios") || tiene("Horario semanal") || tiene("Sustituciones de docentes") || tiene("Calendario escolar"))
             {
                 <li class="menu">
-                    <a href="#Horario" data-toggle="collapse" aria-expanded="false" class="dropdown-toggle">
+                    <a href="#Ensenanza" data-toggle="collapse" aria-expanded="false" class="dropdown-toggle">
                         <div class="h6">
-                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-calendar nav-icon"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
-                            <span>Horarios</span>
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-book-open nav-icon"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>
+                            <span>Enseñanza</span>
                         </div>
                         <div>
                             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-chevron-right"><polyline points="9 18 15 12 9 6"></polyline></svg>
                         </div>
                     </a>
-                    <ul class="collapse submenu list-unstyled" id="Horario" data-parent="#accordionExample">
+                    <ul class="collapse submenu list-unstyled" id="Ensenanza" data-parent="#accordionExample">
+                        @if (tiene("Pase de lista") || tiene("Plan de clases") || tiene("Tareas y entregas")) { <li>@Html.ActionLink("Docencia diaria", "Index", "AsistenciaAdm")</li> }
+                        @if (tiene("Temario y avance") || esAdmin) { <li>@enlace("Temario y avance", "Index", "Temarios")</li> }
+                        @* El docente NO arma horarios: solo los consulta. "Armar horario" (vieja) y "Horario semanal" se unifican en la fase final (Blazor). *@
                         @if (tiene("Listado de horarios") && !esDocente)  { <li>@Html.ActionLink("Armar horario",   "Index", "Horarios")</li> }
-                        @* Horas · Días · Aulas → consolidados en hub "Recursos de Horario" (RecursosHorario). Links sueltos deshabilitados (test §7, ver TODO.md). Controllers Horas/Dias/Aulas siguen vivos: el hub reutiliza sus endpoints.
-                        @if (tiene("Listado de horas"))     { <li>@Html.ActionLink("Horas",                   "Index", "Horas")</li> }
-                        @if (tiene("Listado de dias"))      { <li>@Html.ActionLink("Dias",                    "Index", "Dias")</li> }
-                        @if (tiene("Listado de aulas"))     { <li>@Html.ActionLink("Aulas",                   "Index", "Aulas")</li> } *@
                         @if (tiene("Horario semanal") && !esDocente)      { <li>@Html.ActionLink("Horario semanal", "Index", "HorariosNuevo")</li> }
-                        @if (tiene("Horario semanal"))      { <li>@Html.ActionLink("Consultar horarios",       "Index", "VisorHorarios")</li> }
+                        @if (tiene("Horario semanal"))                    { <li>@Html.ActionLink("Consultar horarios", "Index", "VisorHorarios")</li> }
+                        @if (tiene("Sustituciones de docentes") || esAdmin) { <li>@enlace("Sustituciones", "Index", "Sustituciones")</li> }
+                        @if (tiene("Calendario escolar") || esAdmin) { <li>@Html.ActionLink("Calendario escolar", "Index", "CalendarioEscolar")</li> }
                     </ul>
                 </li>
             }
 
-            @if (tiene("Cuaderno de notas") || tiene("Cierre de parciales") || tiene("Cierre del año") || tiene("Plantillas de evaluación") || tiene("Pase de lista") || tiene("Boletín de calificaciones") || tiene("Centro de anuncios") || tiene("Calendario escolar") || tiene("Casos de disciplina") || tiene("Planes de apoyo") || tiene("Sustituciones de docentes") || tiene("Grupos y actividades") || tiene("Temario y avance") || tiene("Reporte de asistencia de alumnos") || tiene("Constancias y expediente") || tiene("Cartas a padres") || tiene("Rendimiento por Sección") || tiene("KPIs Académicos") || tiene("Alumnos en Riesgo Académico") || tiene("Búsqueda de Alumnos") || tiene("Encuestas") || tiene("Registrar recuperaciones"))
+            @if (esAdmin || tiene("Cuaderno de notas") || tiene("Boletín de calificaciones") || tiene("Cierre de parciales") || tiene("Registrar recuperaciones") || tiene("Plantillas de evaluación") || tiene("Escala de notas") || tiene("Cuadro de honor") || tiene("KPIs Académicos") || tiene("Rendimiento por Sección"))
             {
                 <li class="menu">
                     <a href="#Academico" data-toggle="collapse" aria-expanded="false" class="dropdown-toggle">
                         <div class="h6">
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-edit-3 nav-icon"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
-                            <span>Académico</span>
+                            <span>Evaluación</span>
                         </div>
                         <div>
                             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-chevron-right"><polyline points="9 18 15 12 9 6"></polyline></svg>
                         </div>
                     </a>
                     <ul class="collapse submenu list-unstyled" id="Academico" data-parent="#accordionExample">
-                        @* Hubs consolidados (2026-07) — cada hub agrupa en tabs las pantallas que antes eran entradas separadas *@
                         @if (tiene("Cuaderno de notas") || tiene("Boletín de calificaciones")) { <li>@Html.ActionLink("Notas y boletín", "Index", "NotasAdm")</li> }
                         @if (tiene("Cierre de parciales") || esAdmin) { <li>@enlace("Cierre de parciales", "Index", "CierreParciales")</li> }
-                        @if (tiene("Cierre del año") || esAdmin) { <li>@enlace("Cierre del año", "Index", "CierreAnio")</li> }
                         @if (tiene("Registrar recuperaciones") || esAdmin) { <li>@enlace("Mis recuperaciones", "Index", "MisRecuperaciones")</li> }
                         @if (tiene("Plantillas de evaluación") || esAdmin) { <li>@enlace("Plantillas de evaluación", "Index", "PlantillasEvaluacion")</li> }
                         @if (tiene("Escala de notas") || esAdmin) { <li>@Html.ActionLink("Escala de notas", "Index", "EscalaNotas")</li> }
                         @if (tiene("Cuadro de honor") || esAdmin) { <li>@Html.ActionLink("Cuadro de honor", "Index", "CuadroHonor")</li> }
-                        @if (tiene("Pase de lista") || tiene("Plan de clases") || tiene("Tareas y entregas")) { <li>@Html.ActionLink("Docencia diaria", "Index", "AsistenciaAdm")</li> }
-                        @if (tiene("Temario y avance") || esAdmin) { <li>@enlace("Temario y avance", "Index", "Temarios")</li> }
-                        @if (tiene("Calendario escolar") || esAdmin) { <li>@Html.ActionLink("Calendario escolar", "Index", "CalendarioEscolar")</li> }
                         @if (tiene("KPIs Académicos") || tiene("Rendimiento por Sección")) { <li>@Html.ActionLink("Analítica académica", "Index", "KPIsAcademicos")</li> }
+                    </ul>
+                </li>
+            }
+
+            @if (esAdmin || tiene("Graduación de Alumnos") || tiene("Avance de graduación") || tiene("Planes de graduación") || tiene("Cierre del año") || tiene("Constancias y expediente"))
+            {
+                <li class="menu">
+                    <a href="#Graduacion" data-toggle="collapse" aria-expanded="false" class="dropdown-toggle">
+                        <div class="h6">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-award nav-icon"><circle cx="12" cy="8" r="7"></circle><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"></polyline></svg>
+                            <span>Cierre y graduación</span>
+                        </div>
+                        <div>
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-chevron-right"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                        </div>
+                    </a>
+                    <ul class="collapse submenu list-unstyled" id="Graduacion" data-parent="#accordionExample">
                         @if (tiene("Graduación de Alumnos") || esAdmin) { <li>@Html.ActionLink("Graduación", "Index", "GraduacionAlumnos")</li> }
+                        @* "Avance de graduación" se abre con un botón dentro de Graduación; suelto solo para quien no tiene Graduación (secretaría). *@
+                        @if (tiene("Avance de graduación") && !tiene("Graduación de Alumnos") && !esAdmin) { <li>@enlace("Avance de graduación", "Index", "AvanceGraduacion")</li> }
                         @if (tiene("Planes de graduación") || esAdmin) { <li>@enlace("Planes de graduación", "Index", "RequisitosGraduacion")</li> }
-                        @if (tiene("Avance de graduación") || esAdmin) { <li>@enlace("Avance de graduación", "Index", "AvanceGraduacion")</li> }
-                        @if (tiene("Centro de anuncios"))              { <li>@Html.ActionLink("Comunicados",   "Index", "CentroAnuncios")</li> }
-                        @if (tiene("Encuestas"))                       { <li>@enlace("Encuestas",     "Index", "Encuestas")</li> }
+                        @if (tiene("Cierre del año") || esAdmin) { <li>@enlace("Cierre del año", "Index", "CierreAnio")</li> }
+                        @if (tiene("Constancias y expediente") || esAdmin) { <li>@Html.ActionLink("Constancias y expediente", "Index", "Constancias")</li> }
+                    </ul>
+                </li>
+            }
+
+            @if (esAdmin || tiene("Casos de disciplina") || tiene("Planes de apoyo") || tiene("Grupos y actividades") || tiene("Reporte de asistencia de alumnos"))
+            {
+                <li class="menu">
+                    <a href="#VidaEscolar" data-toggle="collapse" aria-expanded="false" class="dropdown-toggle">
+                        <div class="h6">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-users nav-icon"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+                            <span>Vida escolar</span>
+                        </div>
+                        <div>
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-chevron-right"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                        </div>
+                    </a>
+                    <ul class="collapse submenu list-unstyled" id="VidaEscolar" data-parent="#accordionExample">
                         @if (tiene("Casos de disciplina") || esAdmin)  { <li>@Html.ActionLink("Disciplina",    "Index", "Disciplina")</li> }
                         @if (tiene("Planes de apoyo") || esAdmin)      { <li>@enlace("Planes de apoyo", "Index", "PlanesApoyo")</li> }
-                        @if (tiene("Sustituciones de docentes") || esAdmin) { <li>@enlace("Sustituciones", "Index", "Sustituciones")</li> }
                         @if (tiene("Grupos y actividades") || esAdmin) { <li>@enlace("Grupos y actividades", "Index", "GruposActividades")</li> }
                         @if (tiene("Reporte de asistencia de alumnos") || esAdmin) { <li>@Html.ActionLink("Reporte de asistencia", "Index", "ReporteAsistencia")</li> }
-                        @if (tiene("Constancias y expediente") || esAdmin) { <li>@Html.ActionLink("Constancias y expediente", "Index", "Constancias")</li> }
+                    </ul>
+                </li>
+            }
+
+            @if (esAdmin || tiene("Centro de anuncios") || tiene("Encuestas") || tiene("Cartas a padres"))
+            {
+                <li class="menu">
+                    <a href="#Comunicacion" data-toggle="collapse" aria-expanded="false" class="dropdown-toggle">
+                        <div class="h6">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-message-square nav-icon"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+                            <span>Comunicación</span>
+                        </div>
+                        <div>
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-chevron-right"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                        </div>
+                    </a>
+                    <ul class="collapse submenu list-unstyled" id="Comunicacion" data-parent="#accordionExample">
+                        @if (tiene("Centro de anuncios"))              { <li>@Html.ActionLink("Comunicados",   "Index", "CentroAnuncios")</li> }
+                        @if (tiene("Encuestas"))                       { <li>@enlace("Encuestas",     "Index", "Encuestas")</li> }
                         @if (tiene("Cartas a padres") || esAdmin) { <li>@enlace("Cartas a padres", "Index", "CartasPadres")</li> }
-                        @* Deshabilitadas por test de utilidad §7 (ver TODO.md — decisión 2026-07-08):
-                           - Mis Alumnos (MisAlumnosAdm): galería sin acciones ni enlace a ficha; redundante con Alumnos/Index
-                           - Mapa de Aulas (MapaAulasAdm): sin capacidad ni sección; data aislada que nadie consume
-                           - Alumnos en Riesgo (AlumnosEnRiesgo): filtros rotos; la tabla de riesgo vive en Analítica Académica
-                           - Búsqueda Alumnos (AlumnosBusqueda): filtro roto; Alumnos/Index la supera
-                           - Backfill graduados: ahora es tab dentro del hub Graduación *@
                     </ul>
                 </li>
             }
@@ -396,10 +365,8 @@
                         @* Cargos → consolidado en hub "Catálogos Comunes" (CatalogosComunes). Link suelto deshabilitado (test §7, ver TODO.md). Controller Cargos sigue vivo: el hub lo reutiliza.
                         @if (tiene("Listado de cargos"))           { <li>@Html.ActionLink("Cargos",                "Index", "Cargos")</li> } *@
                         @if (tiene("Control de vacaciones"))       { <li>@Html.ActionLink("Vacaciones y permisos", "Index", "VacacionesAdm")</li> }
-                        @* Antigüedad → pasó al Centro de reportes ("Antigüedad del personal"). Controller vivo (ver TODO.md).
-                        @if (tiene("Reporte de Antigüedad"))       { <li>@Html.ActionLink("Antigüedad",  "Index", "EmpleadosAntiguedad")</li> } *@
                         @if (tiene("Organigrama"))                 { <li>@Html.ActionLink("Organigrama",           "Index", "Organigrama")</li> }
-                        @if (tiene("Cumpleaños Empleados"))        { <li>@Html.ActionLink("Cumpleaños",            "Index", "EmpleadosCumpleanos")</li> }
+                        @* "Cumpleaños" sale del menú (dic-2026): el tablero de RRHH ya los muestra y enlaza a la lista completa. *@
                         @if (tiene("Asistencia Empleados"))        { <li>@Html.ActionLink("Asistencia del personal",  "Index", "AsistenciaEmpleados")</li> }
                         @if (tiene("Cumplimiento de Documentos"))  { <li>@Html.ActionLink("Cumplimiento documental","Index", "CumplimientoDocumentos")</li> }
                     </ul>
@@ -488,18 +455,12 @@
                     </a>
                     <ul class="collapse submenu list-unstyled" id="Reportes" data-parent="#accordionExample">
                         <li>@enlace("Centro de reportes", "Index", "CentroReportes")</li>
-                        @* Pasaron al Centro de reportes (Antigüedad de saldos, Mayores deudores, Morosidad por nivel) o se deshabilitaron
-                           (Gráficos: duplica los dashboards; Reportes pre-generados: lo reemplaza el Centro). Controllers vivos (ver TODO.md).
-                        @if (tiene("Aging de Cuentas por Cobrar"))  { <li>@Html.ActionLink("Antigüedad de saldos",         "Index", "AgingCuentas")</li> }
-                        @if (tiene("Top Alumnos con Deuda"))         { <li>@Html.ActionLink("Mayores deudores",          "Index", "TopDeudores")</li> }
-                        @if (tiene("Morosidad por Nivel"))           { <li>@Html.ActionLink("Morosidad por nivel",   "Index", "MorosidadPorNivel")</li> }
-                        @if (tiene("Visor de Gráficos"))             { <li>@Html.ActionLink("Gráficos",     "Index", "VisorGraficos")</li> }
-                        @if (tiene("Reportes pre-generados"))        { <li>@Html.ActionLink("Reportes","Index", "ReportesPregenerados")</li> } *@
+                        @* Los reportes sueltos (antigüedad de saldos, mayores deudores, morosidad, pirámide, flujo de caja, etc.) viven en el Centro de reportes. *@
                     </ul>
                 </li>
             }
 
-            @if (tiene("Listado de pagos") || tiene("Listado de cuentas por cobrar") || tiene("Reportes financieros") || tiene("Pagos del Día") || tiene("Pendientes por Cobrar") || tiene("Historial de Transacciones") || tiene("Conciliación Rápida") || tiene("Flujo de Caja") || tiene("Estado de Resultados") || tiene("Análisis Ingresos vs Egresos") || tiene("Comparativo de Años") || tiene("KPIs Financieros") || tiene("Nomina Docentes") || tiene("Cartera") || tiene("Gastos") || tiene("Depósitos al banco") || tiene("Presupuesto"))
+            @if (tiene("Listado de pagos") || tiene("Listado de cuentas por cobrar") || tiene("Arqueo de caja") || tiene("Nomina Docentes") || (tiene("Cartera") && !esAdmin) || tiene("Gastos") || tiene("Depósitos al banco") || tiene("Presupuesto"))
             {
                 <li class="menu">
                     <a href="#Financiero" data-toggle="collapse" aria-expanded="false" class="dropdown-toggle">
@@ -512,38 +473,16 @@
                         </div>
                     </a>
                     <ul class="collapse submenu list-unstyled" id="Financiero" data-parent="#accordionExample">
-                        @if (tiene("Cartera") || esAdmin)
+                        @* Retirados dic-2026 (test §7): Panel financiero e Indicadores financieros → tablero Dashboards › Finanzas;
+                           Estado de cuenta (EstadoCuentaAdm) → Cuenta del alumno; Conciliación rápida → Cierre de caja;
+                           Guía de inicio → botón "Guía" en el tablero de Finanzas. Los reportes sueltos viven en el Centro de reportes.
+                           Cartera: su vista por nivel se abre desde Cuentas por cobrar; suelta solo para quien no tiene Cuentas por cobrar (director). *@
+                        @if (tiene("Cartera") && !tiene("Listado de cuentas por cobrar") && !esAdmin)
                         {
-                            <li>
-                                @Html.ActionLink("Cartera de cobros", "Index", "Cartera", null)
-                            </li>
+                            <li>@Html.ActionLink("Cartera de cobros", "Index", "Cartera")</li>
                         }
-                        @* EstadoCuentaAdm duplica CuentasCobrar/EstadoCuenta (ya con imprimir/PDF). Oculto solo para cajero (ver TODO.md). *@
-                        @if (tiene("Estado de cuenta alumno") && !esCajero)  { <li>@Html.ActionLink("Estado de cuenta",  "Index", "EstadoCuentaAdm")</li> }
-                        @if (tiene("Arqueo de caja"))           { <li>@Html.ActionLink("Cierre de caja",    "Index", "ArqueosCajaAdm")</li> }
-                        @if (tiene("Guia financiera"))
-                        {
-                            <li>
-                                @Html.ActionLink("Guía de inicio", "Index", "GuiaFinanciera", null)
-                            </li>
-                        }
-                        @if (tiene("Reportes financieros"))    { <li>@Html.ActionLink("Panel financiero", "DashboardFinanciero", "ReportesFinancieros")</li> }
 
-                        @* Configuración de Cobranza → consolidada en hub "Config. de Cobranza" (ConfiguracionCobranza). Links sueltos deshabilitados (test §7, ver TODO.md). Controllers ConceptosPago/FormasPago/Descuentos/EstadosPago/Tarifas siguen vivos: el hub reutiliza sus endpoints.
-                        @if (tiene("Listado de conceptos de pago") || tiene("Listado de formas de pago") || tiene("Listado de descuentos") || tiene("Listado de estados de pago") || tiene("Listado de tarifas"))
-                        {
-                            <li class="submenu-header">Configuración</li>
-                        }
-                        @if (tiene("Listado de conceptos de pago"))  { <li>@Html.ActionLink("Conceptos de Pago", "Index", "ConceptosPago")</li> }
-                        @if (tiene("Listado de formas de pago"))     { <li>@Html.ActionLink("Formas de Pago",    "Index", "FormasPago")</li> }
-                        @if (tiene("Listado de descuentos"))         { <li>@Html.ActionLink("Descuentos",        "Index", "Descuentos")</li> }
-                        @if (tiene("Listado de estados de pago"))    { <li>@Html.ActionLink("Estados de Pago",   "Index", "EstadosPago")</li> }
-                        @if (tiene("Listado de tarifas"))             { <li>@Html.ActionLink("Tarifas",           "Index", "Tarifas")</li> } *@
-
-                        @* Caja: 3 pantallas (Cuentas por cobrar, Movimientos de caja, Cuenta del alumno) + Nuevo pago y Cargos masivos.
-                           Deudores, Cargos pendientes, Intereses por mora, Morosos, Historial de pagos y Pagos del día
-                           se retiraron: sus rutas redirigen a Cuentas por cobrar o a Movimientos de caja. *@
-                        @if (tiene("Listado de pagos") || tiene("Listado de cuentas por cobrar"))
+                        @if (tiene("Listado de pagos") || tiene("Listado de cuentas por cobrar") || tiene("Arqueo de caja"))
                         {
                             <li class="submenu-header">Caja</li>
                         }
@@ -552,24 +491,8 @@
                         @if (tiene("Crear pagos"))                { <li>@Html.ActionLink("Nuevo pago",          "NuevoPago",     "Pagos")</li> }
                         @if (tiene("Listado de cuentas por cobrar")) { <li>@Html.ActionLink("Cuenta del alumno",   "EstadoCuenta",  "CuentasCobrar")</li> }
                         @if (tiene("Crear pagos") || tiene("Crear cuentas por cobrar")) { <li>@Html.ActionLink("Cargos masivos",      "CargosMasivos", "CuentasCobrar")</li> }
-                        @* Reportes financieros sueltos → Centro de reportes (ver TODO.md). Ingresos del mes, Comparativa anual y
-                           Proyección de cobros nunca funcionaron (su API no existía): ahora son reportes del Centro («Ingresos por
-                           concepto», «Cobros: comparativo entre dos años», «Proyección de cobros del año») y sus enlaces viejos
-                           llevan allá. Pendientes por cobrar, Historial de transacciones, Flujo de caja, Estado de
-                           resultados, Análisis de ingresos y Comparativo por año pasaron al Centro con los mismos filtros. Controllers vivos.
-                        @if (tiene("Reportes financieros"))
-                        {
-                            <li class="submenu-header">Reportes</li>
-                            <li>@Html.ActionLink("Ingresos del mes",     "IngresosMes",      "ReportesFinancieros")</li>
-                            <li>@Html.ActionLink("Comparativa anual",    "ComparativaAnual", "ReportesFinancieros")</li>
-                            <li>@Html.ActionLink("Proyección de cobros", "ProyeccionCobros", "ReportesFinancieros")</li>
-                        }
-                        @if (tiene("Pendientes por Cobrar"))        { <li>@Html.ActionLink("Pendientes por cobrar",   "Index", "PendientesCobrar")</li> }
-                        @if (tiene("Historial de Transacciones"))   { <li>@Html.ActionLink("Historial de transacciones", "Index", "HistorialTransacciones")</li> }
-                        @if (tiene("Flujo de Caja"))                    { <li>@Html.ActionLink("Flujo de caja",        "Index", "FlujoCaja")</li> }
-                        @if (tiene("Estado de Resultados"))             { <li>@Html.ActionLink("Estado de resultados", "Index", "EstadoResultados")</li> }
-                        @if (tiene("Análisis Ingresos vs Egresos"))     { <li>@Html.ActionLink("Análisis de ingresos",    "Index", "AnalisisIngresos")</li> }
-                        @if (tiene("Comparativo de Años"))              { <li>@Html.ActionLink("Comparativo por año",  "Index", "ComparativoAnios")</li> } *@
+                        @if (tiene("Arqueo de caja"))           { <li>@Html.ActionLink("Cierre de caja",    "Index", "ArqueosCajaAdm")</li> }
+
                         @if (tiene("Gastos") || tiene("Depósitos al banco") || tiene("Presupuesto"))
                         {
                             <li class="submenu-header">Egresos</li>
@@ -577,18 +500,6 @@
                         @if (tiene("Gastos"))             { <li>@enlace("Gastos",             "Index", "Gastos")</li> }
                         @if (tiene("Depósitos al banco")) { <li>@enlace("Depósitos al banco", "Index", "DepositosBanco")</li> }
                         @if (tiene("Presupuesto"))        { <li>@enlace("Presupuesto",        "Index", "Presupuesto")</li> }
-                        @if (tiene("Pagos del Día") || tiene("Conciliación Rápida"))
-                        {
-                            <li class="submenu-header">Operativo</li>
-                        }
-                        @* "Pagos del día" (PagosDelDia/Index) eliminado — pantalla-dashboard duplicada/baja utilidad. *@
-                        @if (tiene("Conciliación Rápida"))          { <li>@Html.ActionLink("Conciliación rápida",     "Index", "Conciliacion")</li> }
-
-                        @if (tiene("KPIs Financieros"))
-                        {
-                            <li class="submenu-header">Análisis</li>
-                            <li>@Html.ActionLink("Indicadores financieros",     "Index", "KPIsFinancieros")</li>
-                        }
 
                         @if (tiene("Nomina Docentes"))
                         {
@@ -620,6 +531,9 @@
                         @* "Configuración del sistema" se movió al Panel de configuración (grupo Sistema). *@
                         @if (tiene("Logs de Errores"))             { <li>@Html.ActionLink("Registro de errores",        "Index", "LogsErrores")</li> }
                         @if (tiene("Importador / Exportador"))     { <li>@Html.ActionLink("Importar / Exportar","Index", "Importador")</li> }
+                        @* Herramientas de desarrollo (antes en "Dev · Nuevas"): solo admin. Quitar o restringir a super admin antes de publicar. *@
+                        @if (esAdmin) { <li>@Html.ActionLink("Herramientas de desarrollo", "Index", "DevTools")</li> }
+                        @if (esAdmin) { <li>@Html.ActionLink("Prototipos", "Index", "Prototipos")</li> }
                     </ul>
                 </li>
             }

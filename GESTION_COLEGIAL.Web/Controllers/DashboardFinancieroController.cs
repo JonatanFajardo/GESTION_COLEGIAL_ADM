@@ -4,7 +4,8 @@ using System.Threading.Tasks;
 
 namespace GESTION_COLEGIAL.UI.Controllers
 {
-    [SessionManager("Dashboard Financiero")]
+    // También lo abren quienes tenían el Panel financiero o Indicadores financieros (retirados dic-2026).
+    [SessionManager("Dashboard Financiero|Reportes financieros|KPIs Financieros")]
     public class DashboardFinancieroController : BaseController
     {
         public ActionResult Index() => View();
