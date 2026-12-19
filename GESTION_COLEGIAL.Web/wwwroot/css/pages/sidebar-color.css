@@ -19,13 +19,14 @@
     background: var(--sb-bg) !important;
     border-right: 1px solid var(--sb-line) !important;
     box-shadow: 2px 0 12px rgba(0,0,0,.05) !important;
-    border-radius: 0 12px 12px 0 !important;
+    border-radius: 0 0 12px 0 !important;
     padding: 0 !important;
     display: flex !important;
     flex-direction: column !important;
-    top: 70px !important;
+    /* Pegado a la barra naranja: alto de .navbar (min 50px) + borde inferior de 1px */
+    top: 51px !important;
     left: 0 !important;
-    max-height: calc(100vh - 70px) !important;
+    max-height: calc(100vh - 51px) !important;
 }
 
 /* ── Brand header ─────────────────────────────────────────── */

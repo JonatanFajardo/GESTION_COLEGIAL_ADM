@@ -18,6 +18,7 @@
     var TODAS = String($app.data("todas")) === "1";
     var HOY = String($app.data("hoy"));
     var INICIO_MES = String($app.data("inicio-mes"));
+    var avisoInicio = String($app.data("aviso-inicio") || "");   // solo en la primera carga
 
     /* ───────────────────────────── utilidades ───────────────────────────── */
 
@@ -121,6 +122,7 @@
     }
 
     function irA(f) { if (/^\d{4}-\d{2}-\d{2}$/.test(f || "")) { estado.fecha = f; cargarDia(); } }
+    $("#sus-aviso").on("click", "#sus-ir-ultimo", function () { irA(String($(this).data("fecha"))); });
 
     function agrupar(filas) {
         var orden = [], por = {};
@@ -158,14 +160,29 @@
             + (TODAS ? " · " + (mes.SuplentesMes || 0) + " suplentes distintos" : " cubiertas este mes"));
 
         var avisos = [];
-        if (r.esFinDeSemana && !clases.length) avisos.push("Es fin de semana: no hay clases en el horario.");
-        var cierres = {};
-        clases.forEach(function (x) { if (x.Cierre) cierres[x.Cierre] = 1; });
-        Object.keys(cierres).forEach(function (c) { avisos.push("El colegio cierra este día por " + c + ": esas clases no necesitan suplente."); });
-        if (r.esPasado && ASIGNA) avisos.push("Día pasado: se registran sustituciones de hasta 7 días atrás, y una sustitución de una clase que ya pasó no se cancela (queda para el pago de horas).");
+        if (avisoInicio) { avisos.push(avisoInicio); avisoInicio = ""; }
+        if (r.sinClases) {
+            avisos.push(r.sinClases);
+        } else {
+            if (r.esFinDeSemana && !clases.length) avisos.push("Es fin de semana: no hay clases en el horario.");
+            var cierres = {};
+            clases.forEach(function (x) { if (x.Cierre) cierres[x.Cierre] = 1; });
+            Object.keys(cierres).forEach(function (c) { avisos.push("El colegio cierra este día por " + c + ": esas clases no necesitan suplente."); });
+            if (r.esPasado && ASIGNA) avisos.push("Día pasado: se registran sustituciones de hasta 7 días atrás, y una sustitución de una clase que ya pasó no se cancela (queda para el pago de horas).");
+        }
         var $av = $("#sus-aviso");
-        if (avisos.length) $av.html(avisos.map(function (a) { return "<div>" + esc(a) + "</div>"; }).join("")).removeAttr("hidden");
+        var htmlAvisos = avisos.map(function (a) { return "<div>" + esc(a) + "</div>"; }).join("");
+        if (r.sinClases && r.ultimoDiaClases) {
+            htmlAvisos += '<button type="button" class="btn btn-sm btn-outline-primary mt-2" id="sus-ir-ultimo" data-fecha="' + esc(r.ultimoDiaClases) + '">'
+                + '<i class="bi bi-calendar-check mr-1" aria-hidden="true"></i> Ir al último día de clases (' + esc(r.ultimoDiaTexto) + ")</button>";
+        }
+        $av.toggleClass("alert-light-warning", !!r.sinClases).toggleClass("alert-light-info", !r.sinClases);
+        if (avisos.length) $av.html(htmlAvisos).removeAttr("hidden");
         else $av.attr("hidden", true).empty();
+
+        // Sin clases ese día no hay a quién marcar ausente (la API del controlador también lo rechaza).
+        $("#sus-marcar").prop("disabled", !!r.sinClases)
+            .attr("title", r.sinClases ? "No hay clases este día" : null);
 
         if (!TODAS) pintarPropias(r);
         estado.docentes = docentes;
