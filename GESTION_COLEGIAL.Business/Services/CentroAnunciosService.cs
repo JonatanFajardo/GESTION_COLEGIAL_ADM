@@ -35,10 +35,25 @@ namespace GESTION_COLEGIAL.Business.Services
             catch { return (true, null); }
         }
 
+        /// <summary>Igual que CreateConMensajeAsync, y además devuelve el Id del anuncio creado (para adjuntarle archivos).</summary>
+        public async Task<(bool Error, string Mensaje, int Id)> CreateConIdAsync(object model)
+        {
+            try
+            {
+                var r = await SendHttpClient.PostAsyncWithResponse<RespuestaAnuncio>("CentroAnuncios/CreateAsync", model);
+                if (r == null) return (true, null, 0);
+                int id = 0;
+                if (!r.Access && r.Data != null) int.TryParse(r.Data["Anu_Id"]?.ToString(), out id);
+                return (r.Access, r.Access ? r.Message : null, id);
+            }
+            catch { return (true, null, 0); }
+        }
+
         private class RespuestaAnuncio
         {
             public bool Access { get; set; }
             public string Message { get; set; }
+            public Newtonsoft.Json.Linq.JToken Data { get; set; }
         }
 
         // POST /api/v1/CentroAnuncios/DeleteAsync

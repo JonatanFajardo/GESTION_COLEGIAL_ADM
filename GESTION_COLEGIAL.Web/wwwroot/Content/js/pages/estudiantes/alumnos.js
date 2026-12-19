@@ -164,7 +164,7 @@ var datatableAlumnos = (function () {
         return edad >= 0 ? edad : "";
     }
 
-    var BADGE_ESTADO = { "Activo": "badge-success", "Suspendido": "badge-warning", "Graduado": "badge-primary" };
+    var BADGE_ESTADO = { "Activo": "badge-success", "Suspendido": "badge-warning", "Retirado": "badge-danger", "Graduado": "badge-primary" };
 
     obj.init = function (DirectionUrls) {
         $(function () {

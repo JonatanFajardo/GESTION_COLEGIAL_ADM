@@ -290,6 +290,32 @@
                 </div>
             </section>
 
+            @{ var avisos = ViewData["Avisos"] as Newtonsoft.Json.Linq.JArray; }
+            @if (avisos != null && avisos.Count > 0)
+            {
+                <section class="statbox widget box box-shadow mb-4" aria-labelledby="dis-avisos-titulo">
+                    <div class="widget-header">
+                        <div class="row"><div class="col-12"><h4 id="dis-avisos-titulo">Avisos a encargados</h4></div></div>
+                    </div>
+                    <div class="widget-content widget-content-area">
+                        <ul class="list-group">
+                            @foreach (var a in avisos)
+                            {
+                                <li class="list-group-item">
+                                    <p class="font-weight-bold mb-1">@a["Encargado"] <span class="text-muted font-weight-normal">· por @a["Alumno"]</span></p>
+                                    <p class="text-muted small mb-0">
+                                        @a["Cav_Correo"] ·
+                                        @{ string est = a["Cav_Estado"]?.ToString(); }
+                                        <span class="badge @(est == "Enviado" ? "badge-success" : est == "Error" ? "badge-danger" : "badge-info")">@(est == "En prueba" ? "En prueba (bandeja)" : est)</span>
+                                        · @(((DateTime)a["Cav_Fecha"]).ToString("dd/MM/yyyy HH:mm"))
+                                    </p>
+                                </li>
+                            }
+                        </ul>
+                    </div>
+                </section>
+            }
+
             <section class="statbox widget box box-shadow mb-4" aria-labelledby="dis-historial-titulo">
                 <div class="widget-header">
                     <div class="row"><div class="col-12"><h4 id="dis-historial-titulo">Historial</h4></div></div>

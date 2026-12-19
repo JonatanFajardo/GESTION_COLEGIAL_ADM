@@ -1,0 +1,157 @@
+@{
+    ViewBag.Title = "Altas y bajas de alumnos";
+    bool puedeRetirar = ViewBag.PuedeRetirar == true;
+    DateTime hoy = (DateTime)ViewBag.Hoy;
+    string inicioAnio = new DateTime(hoy.Year, 1, 1).ToString("yyyy-MM-dd");
+    ViewData["UrlRetirar"] = Url.Action("RetirarAsync");
+    ViewData["UrlReingresar"] = Url.Action("ReingresarAsync");
+}
+
+@section Styles{
+    <link href="~/css/pages/estudiantes/estudiantes-extra.css" rel="stylesheet" asp-append-version="true" />
+}
+
+<div class="breadcrumb-wrapper-content">
+    <nav class="breadcrumb-style-one" aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="/">Inicio</a></li>
+            <li class="breadcrumb-item">Alumnos</li>
+            <li class="breadcrumb-item active" aria-current="page">Altas y bajas</li>
+        </ol>
+    </nav>
+</div>
+
+<div class="d-flex flex-wrap align-items-center justify-content-between layout-top-spacing mb-4 widget encabezado-pagina">
+    <div class="mr-3">
+        <h4 class="mb-1">Altas y bajas de alumnos</h4>
+        <p class="text-muted mb-0">Cuántos alumnos entraron, se retiraron o volvieron en un período, y por qué. @(puedeRetirar ? "Para retirar a un alumno abra su ficha." : "")</p>
+    </div>
+</div>
+
+<div class="row est-kpis" id="ab-kpis">
+    <div class="col-xl-3 col-md-6 col-12 layout-spacing">
+        <div class="widget widget-card-four est-kpi-indigo h-100"><div class="widget-content">
+            <div class="w-content"><div class="w-info"><h6 class="value" id="kpi-altas">—</h6><p>Altas</p></div>
+                <div><div class="w-icon"><i class="bi bi-person-plus" aria-hidden="true"></i></div></div></div>
+            <p class="text-muted small mb-0 mt-3">Alumnos nuevos registrados en el período.</p>
+        </div></div>
+    </div>
+    <div class="col-xl-3 col-md-6 col-12 layout-spacing">
+        <div class="widget widget-card-four est-kpi-esmeralda h-100"><div class="widget-content">
+            <div class="w-content"><div class="w-info"><h6 class="value" id="kpi-reingresos">—</h6><p>Reingresos</p></div>
+                <div><div class="w-icon"><i class="bi bi-arrow-return-left" aria-hidden="true"></i></div></div></div>
+            <p class="text-muted small mb-0 mt-3">Alumnos retirados que volvieron.</p>
+        </div></div>
+    </div>
+    <div class="col-xl-3 col-md-6 col-12 layout-spacing">
+        <div class="widget widget-card-four est-kpi-rojo h-100"><div class="widget-content">
+            <div class="w-content"><div class="w-info"><h6 class="value" id="kpi-retiros">—</h6><p>Retiros</p></div>
+                <div><div class="w-icon"><i class="bi bi-person-dash" aria-hidden="true"></i></div></div></div>
+            <p class="text-muted small mb-0 mt-3">Alumnos que dejaron el colegio.</p>
+        </div></div>
+    </div>
+    <div class="col-xl-3 col-md-6 col-12 layout-spacing">
+        <div class="widget widget-card-four est-kpi-cian h-100"><div class="widget-content">
+            <div class="w-content"><div class="w-info"><h6 class="value" id="kpi-neto">—</h6><p>Variación</p></div>
+                <div><div class="w-icon"><i class="bi bi-arrow-left-right" aria-hidden="true"></i></div></div></div>
+            <p class="text-muted small mb-0 mt-3">Altas + reingresos − retiros.</p>
+        </div></div>
+    </div>
+</div>
+
+<section class="statbox widget box box-shadow mb-4" aria-labelledby="ab-filtros-titulo">
+    <div class="widget-header"><div class="row"><div class="col-12"><h4 id="ab-filtros-titulo">Período y ubicación</h4></div></div></div>
+    <div class="widget-content widget-content-area">
+        <div class="form-row align-items-end">
+            <div class="col-6 col-md-3 col-xl-2 form-group">
+                <label for="ab-desde">Desde</label>
+                <input type="date" id="ab-desde" class="form-control" value="@inicioAnio" />
+            </div>
+            <div class="col-6 col-md-3 col-xl-2 form-group">
+                <label for="ab-hasta">Hasta</label>
+                <input type="date" id="ab-hasta" class="form-control" value="@hoy.ToString("yyyy-MM-dd")" />
+            </div>
+            <div class="col-md-4 col-xl-3 form-group">
+                <label for="ab-nivel">Nivel</label>
+                <select id="ab-nivel" class="custom-select" disabled><option value="">Todos los niveles</option></select>
+            </div>
+            <div class="col-md-4 col-xl-3 form-group">
+                <label for="ab-grado">Grado</label>
+                <select id="ab-grado" class="custom-select" disabled><option value="">Elija un nivel primero</option></select>
+            </div>
+            <div class="col-md-4 col-xl-2 form-group">
+                <label for="ab-seccion">Sección</label>
+                <select id="ab-seccion" class="custom-select" disabled><option value="">Elija un grado primero</option></select>
+            </div>
+        </div>
+        <div class="d-flex flex-wrap align-items-center">
+            <button type="button" class="btn btn-primary mr-3 mb-1" id="ab-aplicar"><i class="bi bi-funnel mr-1" aria-hidden="true"></i> Aplicar</button>
+            <button type="button" class="btn btn-link p-0 mb-1" id="ab-limpiar"><i class="bi bi-x-lg mr-1" aria-hidden="true"></i> Quitar filtros</button>
+        </div>
+    </div>
+</section>
+
+<section class="statbox widget box box-shadow mb-4" aria-label="Resultados">
+    <div class="widget-content widget-content-area">
+        <ul class="nav nav-tabs mb-3" id="ab-tabs" role="tablist">
+            <li class="nav-item"><a class="nav-link active" id="tab-seccion-t" data-toggle="tab" href="#tab-seccion" role="tab" aria-controls="tab-seccion" aria-selected="true">Por sección</a></li>
+            <li class="nav-item"><a class="nav-link" id="tab-motivo-t" data-toggle="tab" href="#tab-motivo" role="tab" aria-controls="tab-motivo" aria-selected="false">Motivos de retiro</a></li>
+            <li class="nav-item"><a class="nav-link" id="tab-mes-t" data-toggle="tab" href="#tab-mes" role="tab" aria-controls="tab-mes" aria-selected="false">Por mes</a></li>
+            <li class="nav-item"><a class="nav-link" id="tab-mov-t" data-toggle="tab" href="#tab-mov" role="tab" aria-controls="tab-mov" aria-selected="false">Retiros y reingresos <span class="badge outline-badge-primary ml-1" id="ab-total-mov">0</span></a></li>
+        </ul>
+        <div class="tab-content">
+            <div class="tab-pane fade show active" id="tab-seccion" role="tabpanel" aria-labelledby="tab-seccion-t">
+                <div id="tabla-ab-seccion" data-usuario="@(Session["Username"] as string ?? "anonimo")"></div>
+            </div>
+            <div class="tab-pane fade" id="tab-motivo" role="tabpanel" aria-labelledby="tab-motivo-t">
+                <div id="tabla-ab-motivo" data-usuario="@(Session["Username"] as string ?? "anonimo")"></div>
+            </div>
+            <div class="tab-pane fade" id="tab-mes" role="tabpanel" aria-labelledby="tab-mes-t">
+                <div id="tabla-ab-mes" data-usuario="@(Session["Username"] as string ?? "anonimo")"></div>
+            </div>
+            <div class="tab-pane fade" id="tab-mov" role="tabpanel" aria-labelledby="tab-mov-t">
+                <div class="form-row mb-2">
+                    <div class="col-auto">
+                        <label class="sr-only" for="ab-tipo">Tipo</label>
+                        <select id="ab-tipo" class="custom-select custom-select-sm">
+                            <option value="">Retiros y reingresos</option>
+                            <option value="retiro">Solo retiros</option>
+                            <option value="reingreso">Solo reingresos</option>
+                        </select>
+                    </div>
+                    <div class="col-auto">
+                        <label class="sr-only" for="ab-motivo">Motivo</label>
+                        <select id="ab-motivo" class="custom-select custom-select-sm">
+                            <option value="">Todos los motivos</option>
+                            <option value="traslado">Traslado a otro centro</option>
+                            <option value="domicilio">Cambio de domicilio</option>
+                            <option value="economico">Motivo económico</option>
+                            <option value="otro">Otro motivo</option>
+                        </select>
+                    </div>
+                </div>
+                <div id="tabla-ab-mov" data-usuario="@(Session["Username"] as string ?? "anonimo")"
+                     data-url-ficha="@Url.Action("Detalle", "Alumnos")"></div>
+            </div>
+        </div>
+    </div>
+</section>
+
+@if (puedeRetirar)
+{
+    <partial name="_ModalesRetiro" />
+}
+
+@section Scripts{
+    <partial name="_GcTabla" />
+    <script src="~/Content/js/pages/estudiantes/alumno-retiro.js" asp-append-version="true"></script>
+    <script src="~/Content/js/pages/estudiantes/altas-bajas.js" asp-append-version="true"></script>
+    <script>
+        AltasBajas.init({
+            urlFiltros: "@Url.Action("FiltrosAsync")",
+            urlMovimientos: "@Url.Action("MovimientosAsync")",
+            urlResumen: "@Url.Action("ResumenAsync")",
+            puedeRetirar: @(puedeRetirar ? "true" : "false")
+        });
+    </script>
+}

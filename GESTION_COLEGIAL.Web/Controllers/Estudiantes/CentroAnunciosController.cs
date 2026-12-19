@@ -32,7 +32,7 @@ namespace GESTION_COLEGIAL.UI.Controllers
         public async Task<ActionResult> CreateAsync(string Anu_Titulo, string Anu_Contenido, string Anu_FechaExpiracion,
             string Anu_Publico, int? Anu_NivId, int? Anu_CunId, int? Anu_SecId, string Anu_Tipo, bool Anu_EsUrgente = false, int? Anu_GruId = null)
         {
-            var (err, mensaje) = await _service.CreateConMensajeAsync(new
+            var (err, mensaje, anuId) = await _service.CreateConIdAsync(new
             {
                 Anu_Titulo,
                 Anu_Contenido,
@@ -53,7 +53,7 @@ namespace GESTION_COLEGIAL.UI.Controllers
             if (err && !string.IsNullOrWhiteSpace(mensaje))
                 return Json(new { success = false, message = mensaje });
             return err ? AjaxResult(false, AlertMessage.AlertMessageCustomType.Error)
-                       : AjaxResult(true,  AlertMessage.AlertMessageCustomType.SuccessInsert);
+                       : Json(new { success = true, anuId });
         }
 
         // Cuántas personas silenciaron cada tipo de aviso (para saber si un aviso no les llegará)

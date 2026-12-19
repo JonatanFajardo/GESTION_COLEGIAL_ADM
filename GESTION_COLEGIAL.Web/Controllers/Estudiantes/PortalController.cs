@@ -19,6 +19,7 @@ namespace GESTION_COLEGIAL.UI.Controllers
         private readonly PreferenciasAvisosService _avisos = new PreferenciasAvisosService();
         private readonly DocumentosEmitidosService _documentos = new DocumentosEmitidosService();
         private readonly EncuestasService _encuestas = new EncuestasService();
+        private readonly EstudiantesApiService _api = new EstudiantesApiService();
 
         private int UsuId() => int.TryParse(Session[SesionUsuario.UserId]?.ToString(), out int v) && v > 0 ? v : 0;
 
@@ -219,7 +220,50 @@ namespace GESTION_COLEGIAL.UI.Controllers
             modelo.AvisosOcultos = lista.Count(a => a.Silenciado);
             modelo.VerTodos = todos;
             modelo.Anuncios = todos ? lista : lista.Where(a => !a.Silenciado).ToList();
+            ViewData["AnunciosAdjuntos"] = await _api.ListaAsync($"PortalFamilia/AnunciosAdjuntosAsync?usuId={UsuId()}");
             return View("Index", modelo);
+        }
+
+        /// <summary>Mensajes del colegio sobre el hijo, en hilos; con ?hilo=ID se abre la conversación para leer y responder.</summary>
+        public async Task<IActionResult> Mensajes(int? alumno, int? hilo)
+        {
+            var modelo = await Pagina("mensajes", alumno);
+            if (modelo.Hijo != null)
+            {
+                ViewData["Hilos"] = await _api.ListaAsync($"PortalFamilia/MensajesAsync?usuId={UsuId()}&aluId={modelo.Hijo.Alu_Id}");
+                if (hilo.HasValue)
+                {
+                    var msgs = await _api.ListaAsync($"PortalFamilia/MensajeHiloAsync?usuId={UsuId()}&msgId={hilo.Value}");
+                    // Solo conversaciones del hijo elegido.
+                    if (msgs.Count > 0 && EstudiantesApiService.Entero(msgs[0], "Alu_Id") == modelo.Hijo.Alu_Id)
+                    {
+                        ViewData["Hilo"] = msgs;
+                        ViewData["HiloAdjuntos"] = await _api.ListaAsync($"PortalFamilia/MensajeAdjuntosAsync?usuId={UsuId()}&msgId={hilo.Value}");
+                    }
+                    else modelo.Error = "No encontramos esa conversación entre las de su hijo.";
+                }
+            }
+            return View("Index", modelo);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ResponderMensaje(int msgId, int? alumno, string contenido)
+        {
+            var r = await _api.PostAsync("PortalFamilia/MensajeResponderAsync", new { Msg_Id = msgId, Contenido = contenido, Usuario = UsuId() });
+            TempData[r.Error ? "PortalError" : "PortalAviso"] = r.Error ? (string.IsNullOrWhiteSpace(r.Mensaje) ? "No se pudo enviar su respuesta." : r.Mensaje) : "Su respuesta fue enviada al colegio.";
+            return RedirectToAction("Mensajes", new { alumno, hilo = msgId });
+        }
+
+        /// <summary>Descarga un adjunto de un anuncio o mensaje; la API solo lo entrega si esta familia puede verlo.</summary>
+        public async Task<IActionResult> Adjunto(int id)
+        {
+            var fila = await _api.UnoAsync($"PortalFamilia/AdjuntoAsync?usuId={UsuId()}&adjId={id}");
+            if (fila == null) return NotFound();
+            string fisica = GESTION_COLEGIAL.UI.Services.AlmacenAdjuntos.RutaFisica(EstudiantesApiService.Texto(fila, "Adj_Ruta"));
+            if (fisica == null || !System.IO.File.Exists(fisica)) return NotFound();
+            Response.Headers["X-Content-Type-Options"] = "nosniff";
+            return PhysicalFile(fisica, EstudiantesApiService.Texto(fila, "Adj_Tipo") ?? "application/octet-stream", EstudiantesApiService.Texto(fila, "Adj_Nombre"));
         }
 
         /// <summary>Mis avisos: qué tipos de aviso quiere ver esta familia (el resto se oculta; lo urgente llega siempre).</summary>

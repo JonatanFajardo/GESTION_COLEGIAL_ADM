@@ -2,6 +2,7 @@
 using GESTION_COLEGIAL.Business.Services;
 using GESTION_COLEGIAL.UI.Extensions;
 using GESTION_COLEGIAL.UI.Filters;
+using GESTION_COLEGIAL.UI.Services;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -23,6 +24,7 @@ namespace GESTION_COLEGIAL.UI.Controllers
 		private readonly BitacoraService bitacoraService = new BitacoraService();
 		private readonly EncargadosService encargadosService = new EncargadosService();
 		private readonly ParentescosService parentescosService = new ParentescosService();
+		private readonly EstudiantesApiService estudiantesApi = new EstudiantesApiService();
 
 		/// <summary>
 		/// Muestra la vista del índice.
@@ -104,6 +106,30 @@ namespace GESTION_COLEGIAL.UI.Controllers
 				return RedirectToAction("Index");
 			}
 			return View("Detail", result);
+		}
+
+		/// <summary>
+		/// Sube o cambia la foto del alumno (JPG o PNG, hasta 2 MB). Se guarda como la foto de Mi Perfil
+		/// (App_Data/fotos) y la dirección queda en Per_Imagen de su persona; los carnets y listados la usan.
+		/// </summary>
+		[HttpPost]
+		[SessionManager("Editar alumnos")]
+		[RequestSizeLimit(AlmacenFotos.MaxBytes + 256 * 1024)]
+		public async Task<ActionResult> SubirFotoAsync(int aluId, IFormFile foto)
+		{
+			if (aluId <= 0) return Json(new { success = false, message = "No se encontró el alumno." });
+			var alumno = await estudiantesApi.UnoAsync("MovimientosAlumno/AlumnoAsync?aluId=" + aluId);
+			int perId = EstudiantesApiService.Entero(alumno, "Per_Id");
+			if (perId <= 0) return Json(new { success = false, message = "No se encontró el alumno." });
+
+			var (ok, error) = await AlmacenFotos.GuardarAsync(foto, perId);
+			if (!ok) return Json(new { success = false, message = error });
+
+			string direccion = Url.Action("Foto", "Perfil", new { id = perId, v = DateTimeOffset.UtcNow.ToUnixTimeSeconds() });
+			var r = await estudiantesApi.PostAsync("MovimientosAlumno/FotoAsync", new { Alu_Id = aluId, Imagen = direccion, Usuario = GetUsuarioId() });
+			return r.Error
+				? Json(new { success = false, message = string.IsNullOrWhiteSpace(r.Mensaje) ? "No se pudo guardar la foto." : r.Mensaje })
+				: Json(new { success = true, url = direccion, message = "Foto actualizada." });
 		}
 
 		/// <summary>

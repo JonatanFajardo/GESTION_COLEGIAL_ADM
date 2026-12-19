@@ -7,6 +7,7 @@ using GESTION_COLEGIAL.UI.Models;
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using Newtonsoft.Json.Linq;
 
 namespace GESTION_COLEGIAL.UI.Controllers
 {
@@ -21,6 +22,7 @@ namespace GESTION_COLEGIAL.UI.Controllers
     {
         private const string PantallaEditar = "Editar ficha de salud";
         private readonly FichasSaludService _service = new FichasSaludService();
+        private readonly EstudiantesApiService _api = new EstudiantesApiService();
 
         private bool EsAdmin() =>
             (Session[SesionUsuario.RoleName] as string ?? "").Equals("admin", StringComparison.OrdinalIgnoreCase);
@@ -74,6 +76,9 @@ namespace GESTION_COLEGIAL.UI.Controllers
             try { historial = await _service.BitacoraAsync(id); }
             catch { historial = new List<FichaSaludBitacoraViewModel>(); }
 
+            ViewData["AluId"] = id;
+            ViewData["Atendio"] = Session[SesionUsuario.Username] as string ?? "";
+            ViewData["Ahora"] = HoraHonduras.Ahora;
             return View(new FichaSaludPaginaViewModel
             {
                 Emergencia = emergencia,
@@ -103,6 +108,61 @@ namespace GESTION_COLEGIAL.UI.Controllers
         public async Task<ActionResult> TabAsync(int id)
         {
             return PartialView("_TabSalud", await Emergencia(id));
+        }
+
+        // ───────────────────────────── Vacunas, enfermería y medicación (script 126) ─────────────────────────────
+
+        private static readonly string[] Tipos = { "vacunas", "enfermeria", "medicacion" };
+
+        /// <summary>Campos que cada tipo de registro acepta del navegador (el resto se ignora).</summary>
+        private static readonly System.Collections.Generic.Dictionary<string, string[]> Campos = new()
+        {
+            ["vacunas"] = new[] { "Svc_Id", "Svc_Vacuna", "Svc_Dosis", "Svc_Fecha", "Svc_Lote", "Svc_Notas" },
+            ["enfermeria"] = new[] { "Sen_Id", "Sen_FechaHora", "Sen_Motivo", "Sen_Atencion", "Sen_AvisoEncargado", "Sen_AvisoDetalle", "Sen_Atendio" },
+            ["medicacion"] = new[] { "Smd_Id", "Smd_Medicamento", "Smd_Dosis", "Smd_Horario", "Smd_Desde", "Smd_Hasta", "Smd_AutorizadoPor", "Smd_Notas" }
+        };
+
+        private static string Accion(string tipo) => tipo switch { "vacunas" => "Vacuna", "enfermeria" => "Visita", _ => "Medicacion" };
+
+        /// <summary>Lista de vacunas, visitas o medicación de un alumno.</summary>
+        public async Task<ActionResult> RegistrosAsync(int id, string tipo)
+        {
+            if (Array.IndexOf(Tipos, tipo) < 0) return Json(new { success = false, message = "Tipo desconocido." });
+            string ruta = tipo switch { "vacunas" => "VacunasAsync", "enfermeria" => "EnfermeriaAsync", _ => "MedicacionAsync" };
+            return Json(new { success = true, data = await _api.ListaAsync("SaludAlumno/" + ruta + "?aluId=" + id) });
+        }
+
+        public class RegistroSaludModelo { public string Tipo { get; set; } public int AluId { get; set; } public JObject Datos { get; set; } }
+        public class QuitarRegistroModelo { public string Tipo { get; set; } public int Id { get; set; } public int AluId { get; set; } }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<ActionResult> GuardarRegistroAsync([FromBody] RegistroSaludModelo m)
+        {
+            if (!PuedeEditar()) return Json(new { success = false, message = "No tiene permiso para editar fichas de salud." });
+            if (m == null || m.AluId <= 0 || m.Datos == null || !Campos.ContainsKey(m.Tipo ?? "")) return Json(new { success = false, message = "No llegaron datos." });
+
+            var cuerpo = new JObject { ["Alu_Id"] = m.AluId, ["Usuario"] = GetUsuarioId() };
+            foreach (var campo in Campos[m.Tipo])
+                if (m.Datos.TryGetValue(campo, out var valor)) cuerpo[campo] = valor;
+
+            var r = await _api.PostAsync("SaludAlumno/Guardar" + Accion(m.Tipo) + "Async", cuerpo);
+            return r.Error
+                ? Json(new { success = false, message = string.IsNullOrWhiteSpace(r.Mensaje) ? "No se pudo guardar el registro." : r.Mensaje })
+                : Json(new { success = true, message = "Registro guardado." });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<ActionResult> QuitarRegistroAsync([FromBody] QuitarRegistroModelo m)
+        {
+            if (!PuedeEditar()) return Json(new { success = false, message = "No tiene permiso para editar fichas de salud." });
+            if (m == null || m.Id <= 0 || m.AluId <= 0 || !Campos.ContainsKey(m.Tipo ?? "")) return Json(new { success = false, message = "No llegaron datos." });
+
+            var r = await _api.PostAsync("SaludAlumno/Quitar" + Accion(m.Tipo) + "Async", new { m.Id, Alu_Id = m.AluId, Usuario = GetUsuarioId() });
+            return r.Error
+                ? Json(new { success = false, message = string.IsNullOrWhiteSpace(r.Mensaje) ? "No se pudo quitar el registro." : r.Mensaje })
+                : Json(new { success = true, message = "Registro quitado." });
         }
 
         [HttpPost]

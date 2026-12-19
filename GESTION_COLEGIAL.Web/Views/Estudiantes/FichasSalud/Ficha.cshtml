@@ -255,6 +255,8 @@
         </form>
     }
 
+    <partial name="_Registros" model="M.PuedeEditar" />
+
     @if (tieneFicha)
     {
         <section class="statbox widget box box-shadow mb-4" aria-labelledby="fsa-historial-titulo">
@@ -308,4 +310,5 @@
 
 @section Scripts{
     <script src="~/Content/js/pages/estudiantes/fichas-salud.js" asp-append-version="true"></script>
+    <script src="~/Content/js/pages/estudiantes/salud-registros.js" asp-append-version="true"></script>
 }

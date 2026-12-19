@@ -1,0 +1,31 @@
+/* Estudiantes (altas y bajas, resumen de disciplina, mensajes, pre-inscripción): solo lo que CORK no trae.
+   Colores de los íconos de los indicadores (paleta aprobada: indigo / esmeralda / ámbar / cian / rojo = riesgo). */
+.est-kpi-indigo .w-icon    { color: #4f46e5; background: #eef2ff; }
+.est-kpi-esmeralda .w-icon { color: #059669; background: #d1fae5; }
+.est-kpi-ambar .w-icon     { color: #b45309; background: #fef3c7; }
+.est-kpi-cian .w-icon      { color: #0e7490; background: #cffafe; }
+.est-kpi-rojo .w-icon      { color: #b91c1c; background: #fee2e2; }
+.est-kpis .widget-card-four .w-icon i { margin: 0 auto; }
+
+/* Barras horizontales simples de los desgloses (ancho = proporción del mayor). */
+.est-barra { height: .6rem; border-radius: .3rem; background: #e5e7eb; overflow: hidden; min-width: 90px; }
+.est-barra > span { display: block; height: 100%; background: #4f46e5; }
+.est-barra.est-barra-rojo > span { background: #dc2626; }
+.est-barra.est-barra-esmeralda > span { background: #10b981; }
+html.gc-dark .est-barra { background: #374151; }
+
+/* Hilo de mensajes: burbujas del colegio y de la familia. */
+.est-hilo { display: flex; flex-direction: column; gap: .75rem; }
+.est-msg { max-width: 85%; padding: .75rem 1rem; border-radius: .6rem; border: 1px solid #e0e6ed; background: #fff; }
+.est-msg.est-msg-colegio { align-self: flex-start; background: #eef2ff; border-color: #c7d2fe; }
+.est-msg.est-msg-familia { align-self: flex-end; background: #ecfdf5; border-color: #a7f3d0; }
+.est-msg .est-msg-autor { font-weight: 600; font-size: .85rem; }
+.est-msg .est-msg-fecha { color: #6b7280; font-size: .78rem; }
+.est-msg .est-msg-texto { white-space: pre-wrap; overflow-wrap: anywhere; margin: .35rem 0 0; }
+html.gc-dark .est-msg { background: #1b2e4b; border-color: #3b3f5c; color: #e0e6ed; }
+html.gc-dark .est-msg.est-msg-colegio { background: #1e1b4b; border-color: #3730a3; }
+html.gc-dark .est-msg.est-msg-familia { background: #022c22; border-color: #065f46; }
+
+/* Formulario público de pre-inscripción: columna angosta pensada para el celular. */
+.preinscripcion-campo-trampa { position: absolute !important; left: -9999px !important; width: 1px; height: 1px; overflow: hidden; }
+.preinscripcion-tarjeta { max-width: 760px; margin: 0 auto; }

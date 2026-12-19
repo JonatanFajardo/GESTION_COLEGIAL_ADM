@@ -138,6 +138,10 @@
                                 <label>Fecha de Expiracion</label>
                                 <input type="date" name="Anu_FechaExpiracion" class="form-control">
                             </div>
+                            <div class="col-md-12 form-group">
+                                <label for="anu-archivos"><i class="bi bi-paperclip mr-1"></i>Adjuntos <span class="text-muted">(opcional · PDF, JPG, PNG, DOCX o XLSX · máximo 5 MB cada uno)</span></label>
+                                <input type="file" id="anu-archivos" class="form-control-file" multiple accept=".pdf,.jpg,.jpeg,.png,.docx,.xlsx" />
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -150,7 +154,24 @@
     </div>
 </div>
 
+<div class="modal fade" id="modal-adjuntos-anuncio" tabindex="-1" role="dialog">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Adjuntos del anuncio</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button>
+            </div>
+            <div class="modal-body">
+                <partial name="_Adjuntos" model='new GESTION_COLEGIAL.UI.Models.AdjuntosModel { Entidad = "Anuncio", EntidadId = 0 }' />
+                <p class="text-muted small mb-0">Las familias ven y descargan estos archivos en el portal de padres.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
 @section Scripts{
+    <script src="~/Content/js/adjuntos.js" asp-append-version="true"></script>
+    <script>var UrlSubirAdjunto = "@Url.Action("SubirAsync", "Adjuntos")";</script>
     <script src="~/Content/js/pages/estudiantes/centroanuncios.js"></script>
     <script>
         CentroAnuncios.init(

@@ -4,8 +4,10 @@ using GESTION_COLEGIAL.Business.Services;
 using GESTION_COLEGIAL.UI.Compat;
 using GESTION_COLEGIAL.UI.Filters;
 using GESTION_COLEGIAL.UI.Models;
+using GESTION_COLEGIAL.UI.Services;
 using System;
 using System.Linq;
+using System.Net;
 using System.Threading.Tasks;
 
 namespace GESTION_COLEGIAL.UI.Controllers
@@ -23,6 +25,10 @@ namespace GESTION_COLEGIAL.UI.Controllers
         private const string PantallaAtender = "Atender casos de disciplina";
         private const string PantallaReservados = "Ver casos reservados";
         private readonly CasosDisciplinaService _service = new CasosDisciplinaService();
+        private readonly EstudiantesApiService _api = new EstudiantesApiService();
+        private readonly ServicioCorreo _correo;
+
+        public DisciplinaController(ServicioCorreo correo) { _correo = correo; }
 
         private bool EsAdmin() =>
             (Session[SesionUsuario.RoleName] as string ?? "").Equals("admin", StringComparison.OrdinalIgnoreCase);
@@ -69,6 +75,25 @@ namespace GESTION_COLEGIAL.UI.Controllers
             return View(modelo);
         }
 
+        // ───────────────────────────── Resumen: desgloses (RosarioSIS CategoryBreakdown) ─────────────────────────────
+
+        /// <summary>/disciplina/resumen: casos por tipo, estado, mes, sección y alumnos con más casos.</summary>
+        public ActionResult Resumen()
+        {
+            ViewBag.Hoy = HoraHonduras.Ahora;
+            return View();
+        }
+
+        /// <summary>por = tipo | estado | mes | seccion | alumno. La API no cuenta los casos reservados si no corresponde.</summary>
+        public async Task<ActionResult> DesgloseAsync(string por, string desde, string hasta, string tipo)
+        {
+            string url = "DisciplinaReportes/DesgloseAsync?verReservados=true&por=" + EstudiantesApiService.Q(por ?? "tipo");
+            if (DateTime.TryParse(desde, out var d)) url += "&desde=" + d.ToString("yyyy-MM-dd");
+            if (DateTime.TryParse(hasta, out var h)) url += "&hasta=" + h.ToString("yyyy-MM-dd");
+            if (CatalogoCasos.ExisteTipo(tipo)) url += "&tipo=" + tipo;
+            return Json(new { data = await _api.ListaAsync(url) });
+        }
+
         // ───────────────────────────── Registrar un caso ─────────────────────────────
 
         public async Task<ActionResult> Registrar()
@@ -85,7 +110,7 @@ namespace GESTION_COLEGIAL.UI.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<ActionResult> RegistrarAsync([FromBody] CasoRegistrarViewModel model)
+        public async Task<ActionResult> RegistrarAsync([FromBody] CasoRegistrarViewModel model, bool avisar = false)
         {
             if (!Puede(PantallaRegistrar)) return Json(new { success = false, message = "No tiene permiso para registrar casos." });
             if (model == null) return Json(new { success = false, message = "No llegaron datos." });
@@ -111,6 +136,10 @@ namespace GESTION_COLEGIAL.UI.Controllers
             if (r == null || !r.Ok || r.Id == 0)
                 return Json(new { success = false, message = r?.Mensaje ?? "No se pudo registrar el caso." });
 
+            // Aviso al encargado: solo casos de conducta (la API devuelve vacío si el caso es reservado o de protección).
+            if (avisar && model.Cas_Tipo == "conducta")
+                TempData["DisAvisos"] = await AvisarEncargadosAsync(r.Id);
+
             return Json(new
             {
                 success = true,
@@ -118,6 +147,43 @@ namespace GESTION_COLEGIAL.UI.Controllers
                 message = $"Se registró el caso {r.Referencia}.",
                 redirect = Url.Action("Caso", new { id = r.Id, aviso = "registrado" })
             });
+        }
+
+        /// <summary>
+        /// Manda un correo prudente a cada encargado con correo de los alumnos implicados o afectados.
+        /// El correo no cuenta lo ocurrido: pide comunicarse con el colegio. Devuelve el texto para mostrar al registrar.
+        /// </summary>
+        private async Task<string> AvisarEncargadosAsync(int casId)
+        {
+            try
+            {
+                var filas = await _api.ListaAsync("DisciplinaReportes/EncargadosAvisoAsync?casId=" + casId);
+                if (filas.Count == 0) return " No había encargados con correo a quienes avisar.";
+                int enviados = 0, pruebas = 0, fallos = 0;
+                foreach (var f in filas)
+                {
+                    string correo = EstudiantesApiService.Texto(f, "Correo");
+                    string alumno = WebUtility.HtmlEncode(EstudiantesApiService.Texto(f, "Alumno") ?? "su hijo(a)");
+                    string encargado = WebUtility.HtmlEncode(EstudiantesApiService.Texto(f, "Encargado") ?? "encargado(a)");
+                    string html = $"<p>Estimado(a) {encargado}:</p>"
+                        + $"<p>Le informamos que el colegio registró un caso de disciplina en el que participa <strong>{alumno}</strong>.</p>"
+                        + "<p>Por respeto a la privacidad de todos los involucrados no detallamos lo ocurrido por correo. "
+                        + "Le pedimos comunicarse con la coordinación del colegio para conversar sobre lo sucedido y ver cómo acompañar a su hijo(a).</p>"
+                        + "<p>Gracias por su apoyo.</p>";
+                    var c = await _correo.EnviarAsync(correo, "Aviso del colegio sobre " + (EstudiantesApiService.Texto(f, "Alumno") ?? "su hijo(a)"), html, "Aviso de disciplina", GetUsuarioId());
+                    if (c.Enviado) enviados++; else if (c.EnPrueba) pruebas++; else fallos++;
+                    await _api.PostAsync("DisciplinaReportes/RegistrarAvisoAsync", new
+                    {
+                        Cas_Id = casId, Alu_Id = EstudiantesApiService.Entero(f, "Alu_Id"), Enc_Id = EstudiantesApiService.Entero(f, "Enc_Id"),
+                        Correo = correo, Estado = c.Estado, Usuario = GetUsuarioId()
+                    });
+                }
+                string texto = $" Se avisó por correo a {enviados + pruebas} encargado(s)";
+                if (pruebas > 0 && enviados == 0) texto += " (modo prueba: quedó en la Bandeja de correos)";
+                if (fallos > 0) texto += $"; {fallos} correo(s) no se pudieron enviar";
+                return texto + ".";
+            }
+            catch { return " No se pudo avisar a los encargados por correo."; }
         }
 
         // ───────────────────────────── El caso ─────────────────────────────
@@ -134,13 +200,14 @@ namespace GESTION_COLEGIAL.UI.Controllers
             {
                 Caso = caso,
                 PuedeAtender = puedeAtender,
-                Aviso = TextoAviso(aviso),
+                Aviso = TextoAviso(aviso) == null ? null : TextoAviso(aviso) + (TempData["DisAvisos"] as string),
                 Personas = await _service.PersonasAsync(id),
                 Acciones = await _service.AccionesAsync(id),
                 Notas = await _service.NotasAsync(id, reservados, UsuId(), EmpId()),
                 Historial = await _service.EstadosAsync(id),
                 Siguientes = CatalogoCasos.SiguientesDe(caso.Cas_Estado)
             };
+            ViewData["Avisos"] = await _api.ListaAsync("DisciplinaReportes/AvisosAsync?casId=" + id);
             if (puedeAtender) modelo.Empleados = await _service.EmpleadosAsync();
             return View(modelo);
         }
