@@ -43,31 +43,27 @@ document.addEventListener('DOMContentLoaded', function() {
         consulta:  { user: 'consulta_test',   pass: 'admin', desc: 'Vista de solo lectura de los módulos del sistema.' }
     };
 
-    const demoRole = document.getElementById('demoRole');
+    // Cada botón completa usuario y contraseña y entra con un clic.
     const usernameInput = document.getElementById('Username');
-    const demoRoleMeta = document.getElementById('demoRoleMeta');
-    const demoRoleMetaText = document.getElementById('demoRoleMetaText');
+    const demoRolesBox = document.querySelector('.demo-roles');
 
-    if (demoRole && usernameInput && passwordInput) {
-        demoRole.addEventListener('change', function () {
-            const role = demoRoles[demoRole.value];
-            if (!role) return;
+    document.querySelectorAll('.demo-role').forEach(function (btn) {
+        const role = demoRoles[btn.dataset.role];
+        if (!role) return;
+        btn.title = role.desc;
 
+        btn.addEventListener('click', function () {
+            if (!usernameInput || !passwordInput || !loginForm) return;
             usernameInput.value = role.user;
             passwordInput.value = role.pass;
 
-            if (demoRoleMeta && demoRoleMetaText) {
-                demoRoleMetaText.textContent = role.desc;
-                demoRoleMeta.classList.add('show');
-            }
+            btn.classList.add('is-loading');
+            if (demoRolesBox) demoRolesBox.classList.add('is-busy');
 
-            [usernameInput, passwordInput].forEach(function (el) {
-                el.classList.remove('demo-autofilled');
-                void el.offsetWidth; // reinicia la animación
-                el.classList.add('demo-autofilled');
-            });
+            if (loginForm.requestSubmit) loginForm.requestSubmit();
+            else loginForm.submit();
         });
-    }
+    });
 
     // Add input focus animations
     const inputs = document.querySelectorAll('.input-wrapper input');

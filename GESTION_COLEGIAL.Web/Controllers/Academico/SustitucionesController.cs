@@ -30,6 +30,8 @@ namespace GESTION_COLEGIAL.UI.Controllers
         public const string PantallaAsignar = "Asignar sustituciones";
 
         private readonly SustitucionesService _service = new SustitucionesService();
+        private readonly AniosLectivosService _anios = new AniosLectivosService();
+        private readonly CalendarioEscolarService _calendario = new CalendarioEscolarService();
 
         private bool EsAdmin() =>
             (Session[SesionUsuario.RoleName] as string ?? "").Equals("admin", StringComparison.OrdinalIgnoreCase);
@@ -61,13 +63,74 @@ namespace GESTION_COLEGIAL.UI.Controllers
             return model;
         }
 
+        // ───────────────────────────── Días sin clases ─────────────────────────────
+
+        /// <summary>Fechas de clase de cada año lectivo (sin borradores).</summary>
+        private async Task<List<(DateTime Inicio, DateTime Fin)>> CiclosAsync()
+        {
+            var anios = await _anios.ListAsync(incluirArchivados: true) ?? Enumerable.Empty<AnioLectivoViewModel>();
+            return anios.Where(a => a.Ani_Estado != 1 && a.Ani_FechaInicio.HasValue && a.Ani_FechaFin.HasValue)
+                        .Select(a => (a.Ani_FechaInicio.Value.Date, a.Ani_FechaFin.Value.Date))
+                        .ToList();
+        }
+
+        private static bool EnCiclo(DateTime dia, List<(DateTime Inicio, DateTime Fin)> ciclos) =>
+            ciclos.Any(c => dia >= c.Inicio && dia <= c.Fin);
+
+        /// <summary>
+        /// Por qué no hay clases ese día (vacaciones o cierre del calendario escolar); null = día de clases.
+        /// El fin de semana lo avisa la pantalla aparte.
+        /// </summary>
+        private async Task<string> SinClasesAsync(DateTime dia, List<(DateTime Inicio, DateTime Fin)> ciclos)
+        {
+            if (!EnCiclo(dia, ciclos)) return "Vacaciones: no hay clases este día (está fuera del año lectivo).";
+            var cierre = await _calendario.CierreEnFechaAsync(dia, null, null);
+            if (cierre != null && cierre.Cerrado)
+                return "No hay clases este día: el colegio cierra" + (string.IsNullOrWhiteSpace(cierre.Eve_Titulo) ? "" : " por " + cierre.Eve_Titulo.Trim()) + ".";
+            return null;
+        }
+
+        /// <summary>Último día de clases antes de esa fecha (salta fines de semana, vacaciones y cierres).</summary>
+        private async Task<DateTime?> UltimoDiaDeClasesAsync(DateTime dia, List<(DateTime Inicio, DateTime Fin)> ciclos)
+        {
+            DateTime d = dia.AddDays(-1);
+            for (int i = 0; i < 20; i++)
+            {
+                if (!EnCiclo(d, ciclos))
+                {
+                    var previos = ciclos.Where(c => c.Fin < d).ToList();
+                    if (previos.Count == 0) return null;
+                    d = previos.Max(c => c.Fin);
+                    continue;
+                }
+                if (d.DayOfWeek == DayOfWeek.Saturday || d.DayOfWeek == DayOfWeek.Sunday) { d = d.AddDays(-1); continue; }
+                var cierre = await _calendario.CierreEnFechaAsync(d, null, null);
+                if (cierre != null && cierre.Cerrado) { d = d.AddDays(-1); continue; }
+                return d;
+            }
+            return null;
+        }
+
+        private static string FechaLarga(DateTime d) => d.ToString("dddd d 'de' MMMM", Cultura);
+
         // ───────────────────────────── Pantalla ─────────────────────────────
 
         /// <summary>/sustituciones?fecha=2026-11-23 (hoy por defecto)</summary>
-        public ActionResult Index(string fecha)
+        /// Sin fecha y si hoy no hay clases (vacaciones o cierre), abre en el último día de clases.
+        public async Task<ActionResult> Index(string fecha)
         {
             DateTime hoy = HoraHonduras.Ahora.Date;
             DateTime dia = LeerFecha(fecha) ?? hoy;
+            string avisoInicio = null;
+            if (LeerFecha(fecha) == null)
+            {
+                var ciclos = await CiclosAsync();
+                if (await SinClasesAsync(hoy, ciclos) != null && await UltimoDiaDeClasesAsync(hoy, ciclos) is DateTime ultimo)
+                {
+                    dia = ultimo;
+                    avisoInicio = "Hoy no hay clases: se muestra el último día de clases (" + FechaLarga(ultimo) + ").";
+                }
+            }
             return View(new SustitucionesIndexViewModel
             {
                 PuedeAsignar = PuedeAsignar(),
@@ -75,7 +138,8 @@ namespace GESTION_COLEGIAL.UI.Controllers
                 TieneEmpleado = EmpId().HasValue,
                 Hoy = hoy.ToString("yyyy-MM-dd"),
                 Fecha = dia.ToString("yyyy-MM-dd"),
-                InicioMes = new DateTime(hoy.Year, hoy.Month, 1).ToString("yyyy-MM-dd")
+                InicioMes = new DateTime(hoy.Year, hoy.Month, 1).ToString("yyyy-MM-dd"),
+                AvisoInicio = avisoInicio
             });
         }
 
@@ -99,7 +163,11 @@ namespace GESTION_COLEGIAL.UI.Controllers
             Task<List<SustitucionHistorialViewModel>> propiasTask = todas
                 ? Task.FromResult(new List<SustitucionHistorialViewModel>())
                 : _service.HistorialAsync(dia.Value < hoy ? dia.Value : hoy, (dia.Value > hoy ? dia.Value : hoy).AddDays(14), alcance);
-            await Task.WhenAll(filasTask, mesTask, propiasTask);
+            var ciclosTask = CiclosAsync();
+            await Task.WhenAll(filasTask, mesTask, propiasTask, ciclosTask);
+
+            string sinClases = await SinClasesAsync(dia.Value, ciclosTask.Result);
+            DateTime? ultimoDia = sinClases == null ? null : await UltimoDiaDeClasesAsync(dia.Value, ciclosTask.Result);
 
             List<SustitucionHistorialViewModel> propias = propiasTask.Result
                 .Where(s => s.Sus_Estado == "asignada" && s.Emp_IdSuplente == alcance).ToList();
@@ -112,6 +180,9 @@ namespace GESTION_COLEGIAL.UI.Controllers
                 mesNombre = dia.Value.ToString("MMMM", Cultura),
                 esFinDeSemana = dia.Value.DayOfWeek == DayOfWeek.Saturday || dia.Value.DayOfWeek == DayOfWeek.Sunday,
                 esPasado = dia.Value < hoy,
+                sinClases,
+                ultimoDiaClases = ultimoDia?.ToString("yyyy-MM-dd"),
+                ultimoDiaTexto = ultimoDia.HasValue ? FechaLarga(ultimoDia.Value) : null,
                 filas = filasTask.Result,
                 mes = mesTask.Result,
                 cubro = propias.Where(s => s.Sus_Fecha.Date == dia.Value).OrderBy(s => s.MinInicio),
@@ -162,6 +233,8 @@ namespace GESTION_COLEGIAL.UI.Controllers
             if (!model.Sus_Fecha.HasValue) return Json(Error("Indique la fecha de la clase."));
             if (model.Emp_IdSuplente <= 0) return Json(Error("Elija al suplente."));
             if ((model.Sus_Notas ?? "").Trim().Length > 500) return Json(Error("Las notas admiten hasta 500 caracteres."));
+            string sinClasesAsig = await SinClasesAsync(model.Sus_Fecha.Value.Date, await CiclosAsync());
+            if (sinClasesAsig != null) return Json(Error(sinClasesAsig));
             return Respuesta(await _service.AsignarAsync(Escritor(model)), "No se pudo asignar el suplente.", "Se asignó el suplente.");
         }
 
@@ -184,6 +257,8 @@ namespace GESTION_COLEGIAL.UI.Controllers
             if (!model.Aud_Fecha.HasValue) return Json(Error("Indique la fecha de la ausencia."));
             if (string.IsNullOrWhiteSpace(model.Aud_Motivo)) return Json(Error("Escriba el motivo de la ausencia."));
             if (model.Aud_Motivo.Trim().Length > 300) return Json(Error("El motivo admite hasta 300 caracteres."));
+            string sinClasesAus = await SinClasesAsync(model.Aud_Fecha.Value.Date, await CiclosAsync());
+            if (sinClasesAus != null) return Json(Error(sinClasesAus));
             return Respuesta(await _service.MarcarAusenciaAsync(Escritor(model)), "No se pudo marcar la ausencia.", "Se marcó al docente ausente.");
         }
 

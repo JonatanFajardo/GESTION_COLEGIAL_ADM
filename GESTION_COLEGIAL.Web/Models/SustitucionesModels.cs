@@ -12,5 +12,7 @@ namespace GESTION_COLEGIAL.UI.Models
         public string Hoy { get; set; }
         public string Fecha { get; set; }
         public string InicioMes { get; set; }
+        /// <summary>Hoy no hay clases y se abrió en el último día de clases: aviso para la pantalla.</summary>
+        public string AvisoInicio { get; set; }
     }
 }

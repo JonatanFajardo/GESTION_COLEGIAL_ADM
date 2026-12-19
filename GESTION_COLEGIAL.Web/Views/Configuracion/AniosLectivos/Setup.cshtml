@@ -179,8 +179,8 @@
                     <div class="form-row">
                         <div class="col-md-3"><label for="f4Nivel">Nivel</label><select id="f4Nivel" class="custom-select"><option value="">Seleccione…</option></select></div>
                         <div class="col-md-3"><label for="f4Grado">Grado</label><select id="f4Grado" class="custom-select" disabled><option value="">Seleccione…</option></select></div>
+                        <div class="col-md-2"><label for="f4Mod">Modalidad</label><select id="f4Mod" class="custom-select" disabled><option value="">Seleccione…</option></select></div>
                         <div class="col-md-2"><label for="f4Seccion">Sección</label><select id="f4Seccion" class="custom-select" disabled><option value="">Seleccione…</option></select></div>
-                        <div class="col-md-2"><label for="f4Mod">Modalidad</label><select id="f4Mod" class="custom-select" disabled><option value="">—</option></select></div>
                         <div class="col-md-2"><label for="f4Cupo">Cupo</label><input type="number" id="f4Cupo" class="form-control" min="1" /></div>
                     </div>
                     <div class="form-row mt-2">
@@ -203,7 +203,7 @@
                         var aniId=@id, grados=[];
                         var $n=$('#f4Nivel'),$g=$('#f4Grado'),$s=$('#f4Seccion'),$m=$('#f4Mod'),$p=$('#f4Profe'),$c=$('#f4Cupo'),$a=$('#f4Add'),$b=$('#f4Body');
                         function opt(v,t){return '<option value="'+v+'">'+t+'</option>';}
-                        function ready(){ $a.prop('disabled',!($n.val()&&$g.val()&&$s.val())); }
+                        function ready(){ $a.prop('disabled',!($n.val()&&$g.val()&&$m.val()&&$s.val())); }
                         $.getJSON('@Url.Action("ListAsync","NivelesEducativos")',function(r){(r.data||[]).forEach(function(x){$n.append(opt(x.Niv_Id,x.Niv_Descripcion));});});
                         $.getJSON('@Url.Action("ListAsync","CursosNiveles")',function(r){grados=r.data||[];});
                         $.getJSON('@Url.Action("ListAsync","Secciones")',function(r){(r.data||[]).forEach(function(x){$s.append(opt(x.Sec_Id,x.Sec_Descripcion));});});
@@ -211,7 +211,8 @@
                         $.getJSON('@Url.Action("ListAsync","Empleados")',function(r){(r.data||[]).forEach(function(x){$p.append(opt(x.Emp_Id,x.Emp_Nombre||''));});});
                         $n.on('change',function(){var nv=parseInt(this.value,10);$g.html('<option value="">Seleccione…</option>').prop('disabled',true);$s.val('').prop('disabled',true);$m.val('').prop('disabled',true);$p.val('').prop('disabled',true);
                             if(nv){grados.filter(function(x){return x.Niv_Id===nv;}).forEach(function(x){$g.append(opt(x.Cun_Id,x.Cun_Descripcion));});$g.prop('disabled',false);} ready();});
-                        $g.on('change',function(){var ok=!!this.value;$s.prop('disabled',!ok);$m.prop('disabled',!ok);$p.prop('disabled',!ok); if(!ok){$s.val('');$m.val('');$p.val('');} ready();});
+                        $g.on('change',function(){var ok=!!this.value;$m.val('').prop('disabled',!ok);$s.val('').prop('disabled',true);$p.prop('disabled',!ok); if(!ok){$p.val('');} ready();});
+                        $m.on('change',function(){var ok=!!this.value;$s.prop('disabled',!ok); if(!ok){$s.val('');} ready();});
                         $s.on('change',ready);
                         function load(){ $.getJSON('@Url.Action("ListAsync","SeccionesAnio")'+'?aniId='+aniId,function(r){var rows=(r&&r.data)||[];
                             if(!rows.length){$b.html('<tr><td colspan="8" class="text-center text-muted">Aún no hay secciones.</td></tr>');return;}

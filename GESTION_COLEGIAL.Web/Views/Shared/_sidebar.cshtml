@@ -151,7 +151,7 @@
             }
 
             <!-- ·· Académico ·· -->
-            @if (esAdmin || tiene("Listado de alumnos") || tiene("Directorio de Alumnos") || tiene("Listado de horarios") || tiene("Horario semanal") || tiene("Cuaderno de notas") || tiene("Boletín de calificaciones") || tiene("Pase de lista") || tiene("Temario y avance") || tiene("Calendario escolar") || tiene("Centro de anuncios") || tiene("Encuestas") || tiene("Cartas a padres") || tiene("KPIs Académicos") || tiene("Rendimiento por Sección") || tiene("Escala de notas") || tiene("Cuadro de honor") || tiene("Casos de disciplina") || tiene("Reporte de asistencia de alumnos") || tiene("Graduación de Alumnos") || tiene("Avance de graduación") || tiene("Constancias y expediente") || tiene("Registrar recuperaciones"))
+            @if (esAdmin || tiene("Listado de alumnos") || tiene("Directorio de Contacto") || tiene("Listado de horarios") || tiene("Horario semanal") || tiene("Cuaderno de notas") || tiene("Boletín de calificaciones") || tiene("Pase de lista") || tiene("Temario y avance") || tiene("Calendario escolar") || tiene("Centro de anuncios") || tiene("Encuestas") || tiene("Cartas a padres") || tiene("KPIs Académicos") || tiene("Escala de notas") || tiene("Cuadro de honor") || tiene("Casos de disciplina") || tiene("Reporte de asistencia de alumnos") || tiene("Graduación de Alumnos") || tiene("Avance de graduación") || tiene("Constancias y expediente") || tiene("Registrar recuperaciones"))
             {
                 <li class="menu menu-heading">
                     <div class="heading"><span>Académico</span></div>
@@ -186,7 +186,7 @@
             }
             *@
 
-            @if (tiene("Listado de alumnos") || tiene("Directorio de Alumnos") || tiene("Pirámide de Matrícula") || tiene("Mensajes a Encargados") || tiene("Documentos alumno") || tiene("Matrícula nueva") || tiene("Fichas de salud") || tiene("Carnets y etiquetas") || tiene("Lista de espera") || tiene("Invitaciones al portal") || tiene("Solicitudes del portal"))
+            @if (tiene("Listado de alumnos") || tiene("Directorio de Contacto") || tiene("Pirámide de Matrícula") || tiene("Mensajes a Encargados") || tiene("Documentos alumno") || tiene("Matrícula nueva") || tiene("Fichas de salud") || tiene("Carnets y etiquetas") || tiene("Lista de espera") || tiene("Invitaciones al portal") || tiene("Solicitudes del portal"))
             {
                 <li class="menu">
                     <a href="#Alumnos" data-toggle="collapse" aria-expanded="false" class="dropdown-toggle">
@@ -208,7 +208,7 @@
                         }
                         @if (tiene("Lista de espera") || esAdmin) { <li>@Html.ActionLink("Lista de espera",      "Index", "ListaEspera")</li> }
                         @* Encargados + Directorio fusionados en "Directorio de Contacto" (tabs Por Alumno / Por Encargado) *@
-                        @if (tiene("Directorio de Contacto") || tiene("Listado de encargados") || tiene("Directorio de Alumnos") || esAdmin)
+                        @if (tiene("Directorio de Contacto") || tiene("Listado de encargados") || esAdmin)
                                                                  { <li>@Html.ActionLink("Directorio de contacto","Index", "DirectorioContacto")</li> }
                         @if (tiene("Editar alumnos") || esAdmin) { <li>@enlace("Vínculos familiares",     "Index", "VinculosFamiliares")</li> }
                         @if (tiene("Documentos alumno"))         { <li>@Html.ActionLink("Documentos del alumno",           "Index", "DocumentosAlumnoAdm")</li> }
@@ -252,7 +252,7 @@
                 </li>
             }
 
-            @if (esAdmin || tiene("Cuaderno de notas") || tiene("Boletín de calificaciones") || tiene("Cierre de parciales") || tiene("Registrar recuperaciones") || tiene("Plantillas de evaluación") || tiene("Escala de notas") || tiene("Cuadro de honor") || tiene("KPIs Académicos") || tiene("Rendimiento por Sección"))
+            @if (esAdmin || tiene("Cuaderno de notas") || tiene("Boletín de calificaciones") || tiene("Cierre de parciales") || tiene("Registrar recuperaciones") || tiene("Plantillas de evaluación") || tiene("Escala de notas") || tiene("Cuadro de honor") || tiene("KPIs Académicos"))
             {
                 <li class="menu">
                     <a href="#Academico" data-toggle="collapse" aria-expanded="false" class="dropdown-toggle">
@@ -271,7 +271,7 @@
                         @if (tiene("Plantillas de evaluación") || esAdmin) { <li>@enlace("Plantillas de evaluación", "Index", "PlantillasEvaluacion")</li> }
                         @if (tiene("Escala de notas") || esAdmin) { <li>@Html.ActionLink("Escala de notas", "Index", "EscalaNotas")</li> }
                         @if (tiene("Cuadro de honor") || esAdmin) { <li>@Html.ActionLink("Cuadro de honor", "Index", "CuadroHonor")</li> }
-                        @if (tiene("KPIs Académicos") || tiene("Rendimiento por Sección")) { <li>@Html.ActionLink("Analítica académica", "Index", "KPIsAcademicos")</li> }
+                        @if (tiene("KPIs Académicos")) { <li>@Html.ActionLink("Analítica académica", "Index", "KPIsAcademicos")</li> }
                     </ul>
                 </li>
             }
