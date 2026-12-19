@@ -29,17 +29,18 @@
     </div>
     @if (M.PuedeAsignar)
     {
-        <div class="mt-2 mt-md-0">
-            <button type="button" class="btn btn-primary" id="sus-marcar">
+        <div class="mt-2 mt-md-0 d-flex flex-column align-items-md-end">
+            <button type="button" class="btn btn-primary" id="sus-marcar" aria-describedby="sus-marcar-nota">
                 <i class="bi bi-person-dash mr-1" aria-hidden="true"></i> Marcar docente ausente
             </button>
+            <small class="text-muted mt-1" id="sus-marcar-nota" hidden></small>
         </div>
     }
 </div>
 
 <div id="sus-app" data-hoy="@M.Hoy" data-fecha="@M.Fecha" data-inicio-mes="@M.InicioMes" data-aviso-inicio="@M.AvisoInicio"
      data-asigna="@(M.PuedeAsignar ? "1" : "0")" data-todas="@(M.VerTodas ? "1" : "0")"
-     data-url-dia="@Url.Action("DiaAsync")" data-url-sugerencias="@Url.Action("SugerenciasAsync")"
+     data-url-dia="@Url.Action("DiaAsync")" data-url-semana="@Url.Action("SemanaAsync")" data-url-sugerencias="@Url.Action("SugerenciasAsync")"
      data-url-docentes="@Url.Action("DocentesAsync")" data-url-historial="@Url.Action("HistorialAsync")"
      data-url-asignar="@Url.Action("AsignarAsync")" data-url-cancelar="@Url.Action("CancelarAsync")"
      data-url-marcar="@Url.Action("MarcarAusenciaAsync")" data-url-quitar="@Url.Action("QuitarAusenciaAsync")">
@@ -65,20 +66,32 @@
                 <div class="widget-content widget-content-area">
                     <div class="d-flex flex-wrap align-items-center">
                         <div class="btn-group mr-3 my-1" role="group" aria-label="Cambiar de día">
-                            <button type="button" class="btn btn-outline-primary" id="sus-anterior" title="Día anterior" aria-label="Día anterior"><i class="bi bi-chevron-left" aria-hidden="true"></i></button>
+                            <button type="button" class="btn btn-outline-primary" id="sus-anterior" title="Día lectivo anterior" aria-label="Día lectivo anterior"><i class="bi bi-chevron-left" aria-hidden="true"></i></button>
                             <label for="sus-fecha" class="sr-only">Fecha</label>
                             <input type="date" id="sus-fecha" class="form-control sus-fecha" value="@M.Fecha" />
-                            <button type="button" class="btn btn-outline-primary" id="sus-siguiente" title="Día siguiente" aria-label="Día siguiente"><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+                            <button type="button" class="btn btn-outline-primary" id="sus-siguiente" title="Día lectivo siguiente" aria-label="Día lectivo siguiente"><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
                         </div>
                         <button type="button" class="btn btn-link px-0 mr-4 my-1" id="sus-hoy"><i class="bi bi-calendar-check mr-1" aria-hidden="true"></i> Ir a hoy</button>
-                        <h5 class="mb-0 my-1" id="sus-titulo" aria-live="polite">&nbsp;</h5>
+                        <h5 class="mb-0 my-1 mr-3" id="sus-titulo" aria-live="polite">&nbsp;</h5>
+                        <div class="my-1" id="sus-chips"></div>
+                    </div>
+
+                    <div class="sus-semana mt-3" aria-label="Días de la semana">
+                        <button type="button" class="btn sus-semana-flecha" id="sus-semana-anterior" title="Semana anterior" aria-label="Semana anterior"><i class="bi bi-chevron-left" aria-hidden="true"></i></button>
+                        <div class="sus-semana-dias" id="sus-semana"></div>
+                        <button type="button" class="btn sus-semana-flecha" id="sus-semana-siguiente" title="Semana siguiente" aria-label="Semana siguiente"><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+                    </div>
+                    <div class="sus-leyenda mt-2" aria-hidden="true">
+                        <span><i class="sus-leyenda-cuadro sus-dia-pendiente"></i>Con clases sin cubrir</span>
+                        <span><i class="sus-leyenda-cuadro sus-dia-cubierto"></i>Todo cubierto</span>
+                        <span><i class="sus-leyenda-cuadro sus-dia-nada"></i>Sin ausencias o sin clases</span>
                     </div>
                 </div>
             </section>
 
             <div class="row" id="sus-kpis">
                 <div class="col-xl-3 col-md-6 col-12 layout-spacing">
-                    <div class="widget widget-card-four sus-kpi sus-kpi-indigo h-100">
+                    <div class="widget widget-card-four sus-kpi sus-kpi-indigo h-100" @(M.VerTodas ? Html.Raw("data-filtro=\"todos\" role=\"button\" tabindex=\"0\" aria-pressed=\"true\"") : Html.Raw(""))>
                         <div class="widget-content">
                             <div class="w-content">
                                 <div class="w-info">
@@ -88,11 +101,12 @@
                                 <div><div class="w-icon"><i class="bi @(M.VerTodas ? "bi-person-x" : "bi-person-workspace")" aria-hidden="true"></i></div></div>
                             </div>
                             <p class="text-muted small mb-0 mt-3">@(M.VerTodas ? "Vacaciones, permisos, asistencia o marcados a mano." : "Clases de otro docente que usted cubre este día.")</p>
+                            @if (M.VerTodas) { <p class="sus-kpi-filtro mb-0 mt-2" data-texto="Ver todos ›" data-activo="Mostrando todos">Mostrando todos</p> }
                         </div>
                     </div>
                 </div>
                 <div class="col-xl-3 col-md-6 col-12 layout-spacing">
-                    <div class="widget widget-card-four sus-kpi sus-kpi-ambar h-100">
+                    <div class="widget widget-card-four sus-kpi sus-kpi-ambar h-100" @(M.VerTodas ? Html.Raw("data-filtro=\"pendientes\" role=\"button\" tabindex=\"0\" aria-pressed=\"false\"") : Html.Raw(""))>
                         <div class="widget-content">
                             <div class="w-content">
                                 <div class="w-info">
@@ -101,12 +115,13 @@
                                 </div>
                                 <div><div class="w-icon"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i></div></div>
                             </div>
-                            <p class="text-muted small mb-0 mt-3">@(M.VerTodas ? "Clases de los ausentes que aún no tienen suplente." : "Clases suyas de este día que aún no tienen suplente.")</p>
+                            <p class="text-muted small mb-0 mt-3">@(M.VerTodas ? "Aún no tienen suplente." : "Clases suyas de este día que aún no tienen suplente.")</p>
+                            @if (M.VerTodas) { <p class="sus-kpi-filtro mb-0 mt-2" data-texto="Ver solo pendientes ›" data-activo="Mostrando solo pendientes">Ver solo pendientes ›</p> }
                         </div>
                     </div>
                 </div>
                 <div class="col-xl-3 col-md-6 col-12 layout-spacing">
-                    <div class="widget widget-card-four sus-kpi sus-kpi-esmeralda h-100">
+                    <div class="widget widget-card-four sus-kpi sus-kpi-esmeralda h-100" @(M.VerTodas ? Html.Raw("data-filtro=\"cubiertas\" role=\"button\" tabindex=\"0\" aria-pressed=\"false\"") : Html.Raw(""))>
                         <div class="widget-content">
                             <div class="w-content">
                                 <div class="w-info">
@@ -115,7 +130,8 @@
                                 </div>
                                 <div><div class="w-icon"><i class="bi bi-check2-circle" aria-hidden="true"></i></div></div>
                             </div>
-                            <p class="text-muted small mb-0 mt-3">@(M.VerTodas ? "Clases de los ausentes que ya tienen suplente." : "Clases suyas que otro docente cubre este día.")</p>
+                            <p class="text-muted small mb-0 mt-3">@(M.VerTodas ? "Ya tienen suplente." : "Clases suyas que otro docente cubre este día.")</p>
+                            @if (M.VerTodas) { <p class="sus-kpi-filtro mb-0 mt-2" data-texto="Ver solo cubiertas ›" data-activo="Mostrando solo cubiertas">Ver solo cubiertas ›</p> }
                         </div>
                     </div>
                 </div>
@@ -130,6 +146,7 @@
                                 <div><div class="w-icon"><i class="bi bi-clock" aria-hidden="true"></i></div></div>
                             </div>
                             <p class="text-muted small mb-0 mt-3" id="kpi-4-texto">&nbsp;</p>
+                            <a href="#sus-historial" class="sus-kpi-filtro d-inline-block mt-2" id="sus-ir-historial">@(M.VerTodas ? "Ver historial y horas ›" : "Ver mi historial ›")</a>
                         </div>
                     </div>
                 </div>
@@ -163,19 +180,17 @@
 
             <section aria-labelledby="sus-ausentes-titulo">
                 <div class="d-flex flex-wrap align-items-center justify-content-between mb-3">
-                    <h5 class="mb-2 mr-3" id="sus-ausentes-titulo">
-                        @(M.VerTodas ? "Docentes ausentes" : "Mis ausencias de este día")
-                        <span class="badge outline-badge-primary ml-1" id="sus-total">0</span>
-                    </h5>
+                    <div class="d-flex flex-wrap align-items-center mb-2 mr-3">
+                        <h5 class="mb-0 mr-2" id="sus-ausentes-titulo">@(M.VerTodas ? "Docentes ausentes" : "Mis ausencias de este día")</h5>
+                        <span class="badge outline-badge-primary mr-2" id="sus-total">0</span>
+                        @if (M.VerTodas) { <small class="text-muted">Primero los que tienen clases sin cubrir</small> }
+                    </div>
                     @if (M.VerTodas)
                     {
-                        <div class="d-flex flex-wrap align-items-center mb-2">
-                            <div class="custom-control custom-switch mr-3 my-1">
-                                <input type="checkbox" class="custom-control-input" id="sus-solo-pendientes" />
-                                <label class="custom-control-label" for="sus-solo-pendientes">Solo con clases sin cubrir</label>
-                            </div>
-                            <label for="sus-buscar" class="sr-only">Buscar docente</label>
-                            <input type="search" id="sus-buscar" class="form-control sus-buscar my-1" placeholder="Docente, materia o grado" autocomplete="off" />
+                        <div class="sus-buscador mb-2">
+                            <i class="bi bi-search" aria-hidden="true"></i>
+                            <label for="sus-buscar" class="sr-only">Buscar docente, materia o grado</label>
+                            <input type="search" id="sus-buscar" class="form-control sus-buscar" placeholder="Docente, materia o grado" autocomplete="off" />
                         </div>
                     }
                 </div>

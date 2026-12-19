@@ -20,8 +20,69 @@ html.gc-dark .sus-kpi-cian .w-icon      { color: #67e8f9; background: rgba(6, 18
 /* ── Selector de día y buscadores ── */
 .sus-fecha { width: 11rem; flex: 0 0 auto; border-radius: 0; }
 .sus-buscar { width: 16rem; max-width: 100%; }
+.sus-buscador { position: relative; }
+.sus-buscador .bi-search { position: absolute; left: .9rem; top: 50%; transform: translateY(-50%); color: #888ea8; pointer-events: none; }
+.sus-buscador .sus-buscar { padding-left: 2.4rem; width: 19rem; }
+#sus-aviso:not([hidden]) { display: flex; align-items: flex-start; }
+#sus-aviso .bi-info-circle { font-size: 1.1rem; line-height: 1.4; }
+
+/* ── Tira de la semana ── */
+.sus-semana { display: flex; align-items: stretch; gap: .5rem; }
+.sus-semana-dias { flex: 1 1 auto; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .5rem; }
+.sus-semana-flecha { flex: 0 0 2.25rem; padding: 0; border: 1px solid #e0e6ed; background: #fff; color: #888ea8; box-shadow: none; }
+.sus-semana-flecha:hover { color: #0e1726; border-color: #bfc9d4; }
+.sus-dia {
+    display: flex; flex-direction: column; align-items: center; gap: .2rem;
+    padding: .55rem .25rem; border: 2px solid #e0e6ed; border-radius: 10px; background: #fff; color: #0e1726;
+    cursor: pointer; transition: border-color .15s, box-shadow .15s;
+}
+.sus-dia:hover { border-color: #bfc9d4; }
+.sus-dia:focus-visible { outline: 2px solid #4361ee; outline-offset: 2px; }
+.sus-dia.activo { border-color: #e2a03f; background: #fff9ed; }
+.sus-dia.sin-clases { background: #fafafa; }
+.sus-dia.sin-clases .sus-dia-numero { color: #888ea8; }
+.sus-dia-nombre { font-size: .7rem; font-weight: 600; letter-spacing: .05em; color: #6b7280; }
+.sus-dia.hoy .sus-dia-nombre { color: #0e1726; text-decoration: underline; text-underline-offset: 3px; }
+.sus-dia-numero { font-size: 1.2rem; font-weight: 700; line-height: 1.1; }
+.sus-dia-cuenta {
+    min-width: 1.75rem; height: 1.35rem; padding: 0 .5rem; border-radius: 999px;
+    display: inline-flex; align-items: center; justify-content: center; font-size: .75rem; font-weight: 600;
+}
+.sus-dia-pendiente { background: #fef3c7; color: #92400e; }
+.sus-dia-cubierto  { background: #d1fae5; color: #047857; }
+.sus-dia-nada      { background: #f1f2f3; color: #6b7280; }
+.sus-leyenda { display: flex; flex-wrap: wrap; gap: .35rem 1.25rem; font-size: .75rem; color: #6b7280; padding-left: 2.75rem; }
+.sus-leyenda span { display: inline-flex; align-items: center; gap: .4rem; }
+.sus-leyenda-cuadro { width: .75rem; height: .75rem; border-radius: 3px; display: inline-block; border: 1px solid currentColor; }
+
+/* ── Indicadores como filtro ── */
+.sus-kpi[data-filtro] { cursor: pointer; border: 2px solid transparent; transition: border-color .15s; }
+.sus-kpi[data-filtro]:hover { border-color: #e0e6ed; }
+.sus-kpi[data-filtro]:focus-visible { outline: 2px solid #4361ee; outline-offset: 2px; }
+.sus-kpi.sus-kpi-activo { border-color: #e2a03f; }
+.sus-kpi-filtro { font-size: .8rem; font-weight: 600; color: #c2410c; }
+a.sus-kpi-filtro:hover { color: #9a3412; }
+.sus-kpis-apagados .sus-kpi .value,
+.sus-kpis-apagados .sus-kpi .w-icon { opacity: .5; }
+
+/* ── Estado vacío (sin clases / nadie falta) ── */
+.sus-vacio { text-align: center; padding: 2.5rem 1.5rem !important; }
+.sus-vacio h5 { color: #0e1726; }
+.sus-vacio p { max-width: 32rem; margin-left: auto; margin-right: auto; }
+.sus-vacio-circulo {
+    width: 64px; height: 64px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+    background: #e7f7ff; color: #0b6fa8; font-size: 1.75rem;
+}
 
 /* ── Tarjeta de cada docente ausente ── */
+.sus-docente { padding: 0; overflow: hidden; }
+.sus-docente-cab { display: flex; flex-wrap: wrap; align-items: center; padding: 1rem 1.25rem; }
+.sus-detalle { padding: 0 1.25rem .75rem; }
+.sus-clase { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.25rem; padding: .7rem 1.25rem; border-top: 1px solid #f1f2f3; }
+.sus-clase-hora { flex: 0 0 10.5rem; font-size: .85rem; color: #0e1726; }
+.sus-clase-materia { flex: 1 1 12rem; min-width: 0; color: #0e1726; overflow-wrap: anywhere; }
+.sus-clase-estado { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.sus-chip { display: inline-flex; align-items: center; padding: .4rem .7rem; font-size: .8rem; white-space: normal; text-align: left; }
 .sus-min0 { min-width: 0; }
 .sus-nombre { font-size: 1rem; font-weight: 600; color: #0e1726; overflow-wrap: anywhere; }
 .sus-avatar {
@@ -61,6 +122,23 @@ html.gc-dark .sus-kpi-cian .w-icon      { color: #67e8f9; background: rgba(6, 18
 .sus-tabla .tabulator-row.sus-cancelada .tabulator-cell .badge { text-decoration: none; }
 
 /* ── Modo oscuro ── */
+html.gc-dark .sus-dia,
+html.gc-dark .sus-semana-flecha { background: #1b2e4b; border-color: #3b3f5c; color: #e0e6ed; }
+html.gc-dark .sus-dia.sin-clases { background: #152238; }
+html.gc-dark .sus-dia.activo { border-color: #e2a03f; background: rgba(226, 160, 63, .14); }
+html.gc-dark .sus-dia-nombre,
+html.gc-dark .sus-leyenda { color: #a0aec0; }
+html.gc-dark .sus-dia.hoy .sus-dia-nombre { color: #e0e6ed; }
+html.gc-dark .sus-dia-pendiente { background: rgba(245, 158, 11, .22); color: #fcd34d; }
+html.gc-dark .sus-dia-cubierto  { background: rgba(16, 185, 129, .22); color: #6ee7b7; }
+html.gc-dark .sus-dia-nada      { background: rgba(255, 255, 255, .08); color: #a0aec0; }
+html.gc-dark .sus-kpi[data-filtro]:hover { border-color: #3b3f5c; }
+html.gc-dark .sus-kpi-filtro { color: #fdba74; }
+html.gc-dark .sus-clase { border-top-color: #3b3f5c; }
+html.gc-dark .sus-clase-hora,
+html.gc-dark .sus-clase-materia,
+html.gc-dark .sus-vacio h5 { color: #e0e6ed; }
+html.gc-dark .sus-vacio-circulo { background: rgba(33, 150, 243, .2); color: #90caf9; }
 html.gc-dark .sus-nombre,
 html.gc-dark .sus-clases .sus-hora { color: #e0e6ed; }
 html.gc-dark .sus-sub,
@@ -86,6 +164,18 @@ html.gc-dark .sus-sugerencias .sus-opcion.active .sus-sub-opcion { color: #c7d2f
 .sus-totales .sus-col-num { width: 4.25rem; }
 
 /* ── Celular: la tabla de clases se ajusta al ancho de la tarjeta (sin barra lateral) ── */
+@media (max-width: 767.98px) {
+    .sus-semana { gap: .25rem; }
+    .sus-semana-dias { gap: .25rem; }
+    .sus-semana-flecha { flex-basis: 1.6rem; }
+    .sus-dia { padding: .4rem 0; border-radius: 8px; }
+    .sus-dia-numero { font-size: 1rem; }
+    .sus-dia-cuenta { min-width: 1.4rem; padding: 0 .3rem; }
+    .sus-leyenda { padding-left: 0; }
+    .sus-buscador, .sus-buscador .sus-buscar { width: 100%; }
+    .sus-clase-hora { flex-basis: 100%; }
+}
+
 @media (max-width: 575.98px) {
     .sus-clases .sus-col-hora,
     .sus-clases .sus-col-estado { width: auto; }
