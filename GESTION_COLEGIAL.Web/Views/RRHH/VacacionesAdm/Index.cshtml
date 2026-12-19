@@ -3,6 +3,7 @@
     Layout = "~/Views/Shared/_Layout.cshtml";
 }
 @section Styles{
+    <link href="~/css/pages/rrhh/vacacionesadm.css" rel="stylesheet" />
 }
 <div class="breadcrumb-wrapper-content">
     <nav class="breadcrumb-style-one" aria-label="breadcrumb">
@@ -26,14 +27,69 @@
 <div class="fluid-container">
     <div class="statbox widget box box-shadow">
         <div class="widget-content widget-content-area">
-            <div class="table-responsive">
-                <table class="table table-hover nowrap" id="datatable-vac">
-                    <thead><tr>
-                        <th>Empleado</th><th>Tipo</th><th>Inicio</th><th>Fin</th>
-                        <th>Días</th><th>Estado</th><th>Acciones</th>
-                    </tr></thead>
-                </table>
+            <ul class="nav nav-tabs mb-4" role="tablist">
+                <li class="nav-item"><a class="nav-link active" data-toggle="tab" href="#tab-solicitudes" role="tab"><i class="bi bi-list-check mr-1"></i> Solicitudes</a></li>
+                <li class="nav-item"><a class="nav-link" data-toggle="tab" href="#tab-calendario" role="tab" id="link-calendario"><i class="bi bi-calendar3 mr-1"></i> Calendario de ausencias</a></li>
+            </ul>
+            <div class="tab-content">
+                <div class="tab-pane fade show active" id="tab-solicitudes" role="tabpanel">
+                    <div class="table-responsive">
+                        <table class="table table-hover nowrap" id="datatable-vac">
+                            <thead><tr>
+                                <th>Empleado</th><th>Tipo</th><th>Inicio</th><th>Fin</th>
+                                <th>Días</th><th>Estado</th><th>Acciones</th>
+                            </tr></thead>
+                        </table>
+                    </div>
+                </div>
+                <div class="tab-pane fade" id="tab-calendario" role="tabpanel">
+                    <div class="form-row align-items-end mb-3">
+                        <div class="col-auto mb-2">
+                            <div class="btn-group" role="group">
+                                <button type="button" class="btn btn-outline-primary" id="cal-ant" title="Mes anterior"><i class="bi bi-chevron-left"></i></button>
+                                <button type="button" class="btn btn-outline-primary" id="cal-hoy">Hoy</button>
+                                <button type="button" class="btn btn-outline-primary" id="cal-sig" title="Mes siguiente"><i class="bi bi-chevron-right"></i></button>
+                            </div>
+                        </div>
+                        <div class="col-auto mb-2"><h5 class="mb-0 px-2" id="cal-titulo"></h5></div>
+                        <div class="col-md-3 ml-auto mb-2">
+                            <label class="small text-muted mb-0">Cargo</label>
+                            <select id="cal-cargo" class="custom-select"><option value="">Todos los cargos</option></select>
+                        </div>
+                    </div>
+                    <div class="mb-3 small">
+                        <span class="badge badge-info mr-1">Vacaciones</span>
+                        <span class="badge badge-success mr-1">Permiso</span>
+                        <span class="badge badge-danger mr-1">Incapacidad</span>
+                        <span class="text-muted">Solo solicitudes aprobadas.</span>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-bordered vac-calendario mb-0" id="cal-tabla">
+                            <thead><tr><th>Lun</th><th>Mar</th><th>Mié</th><th>Jue</th><th>Vie</th><th>Sáb</th><th>Dom</th></tr></thead>
+                            <tbody id="cal-cuerpo"></tbody>
+                        </table>
+                    </div>
+                    <h6 class="mt-4 mb-2">Ausencias del mes <span class="text-muted font-weight-normal" id="cal-conteo"></span></h6>
+                    <div id="cal-lista" class="list-group list-group-flush"></div>
+                </div>
             </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Justificante -->
+<div class="modal fade" id="modal-justificante" tabindex="-1" role="dialog">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="just-titulo">Justificante</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button>
+            </div>
+            <div class="modal-body">
+                <p class="text-muted small" id="just-ayuda">Adjunte el documento que respalda la solicitud (constancia médica, carta, etc.).</p>
+                <partial name="_Adjuntos" model='new GESTION_COLEGIAL.UI.Models.AdjuntosModel { Entidad = "Permiso", EntidadId = 0, Titulo = "Justificante" }' />
+            </div>
+            <div class="modal-footer"><button type="button" class="btn btn-primary" data-dismiss="modal">Listo</button></div>
         </div>
     </div>
 </div>
@@ -136,6 +192,7 @@
 </div>
 
 @section Scripts{
+    <script src="~/Content/js/adjuntos.js"></script>
     <script src="~/Content/js/pages/rrhh/vacacionesadm.js"></script>
     <script>
         VacacionesAdm.init(
@@ -143,7 +200,8 @@
             "@Url.Action("CreateAsync")",
             "@Url.Action("ApproveAsync")",
             "@Url.Action("DropdownsAsync")",
-            "@Url.Action("SaldoAsync")"
+            "@Url.Action("SaldoAsync")",
+            "@Url.Action("CalendarioAsync")"
         );
     </script>
 }

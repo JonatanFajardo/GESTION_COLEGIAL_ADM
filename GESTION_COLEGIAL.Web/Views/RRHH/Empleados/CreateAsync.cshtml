@@ -264,6 +264,102 @@
                             </div>
                         </div>
 
+                        @* ───── Datos laborales (fecha de ingreso, contrato, contacto de emergencia; salario y cuenta solo RRHH/admin) ───── *@
+                        @{
+                            var lab = ViewBag.Laboral as Newtonsoft.Json.Linq.JObject;
+                            bool verSalario = ViewBag.VerSalario == true;
+                            Func<string, string> val = (k) => lab == null || lab[k] == null || lab[k].Type == Newtonsoft.Json.Linq.JTokenType.Null ? "" : lab[k].ToString();
+                            bool ingresoEstimado = lab != null && (bool?)lab["IngresoEsEstimado"] == true;
+                            string fIng = ingresoEstimado ? "" : (val("FechaIngreso").Length >= 10 ? val("FechaIngreso").Substring(0, 10) : "");
+                            string contrato = val("TipoContrato");
+                            string tipoCuenta = val("TipoCuenta");
+                        }
+                        <hr class="mt-4" />
+                        <h5 class="mb-3"><i class="bi bi-briefcase mr-1"></i> Datos laborales</h5>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="Lab_FechaIngreso">Fecha de ingreso</label>
+                                    <input type="date" class="form-control" id="Lab_FechaIngreso" name="Lab_FechaIngreso" value="@fIng" />
+                                    @if (ingresoEstimado)
+                                    {
+                                        <small class="form-text text-muted">Aún no registrada: la antigüedad se estima con la fecha de alta en el sistema (@val("FechaIngreso")).</small>
+                                    }
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="Lab_TipoContrato">Tipo de contrato</label>
+                                    <select class="form-control" id="Lab_TipoContrato" name="Lab_TipoContrato">
+                                        <option value="">-- Seleccionar --</option>
+                                        @foreach (var t in new[] { "Indefinido", "Plazo fijo", "Por horas", "Servicios profesionales" })
+                                        {
+                                            <option value="@t" selected="@(t == contrato)">@t</option>
+                                        }
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-5">
+                                <div class="form-group">
+                                    <label for="Lab_ContactoNombre">Contacto de emergencia</label>
+                                    <input type="text" class="form-control" id="Lab_ContactoNombre" name="Lab_ContactoNombre" maxlength="100" value="@val("ContactoNombre")" placeholder="Nombre de quien llamar" />
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="form-group">
+                                    <label for="Lab_ContactoParentesco">Parentesco</label>
+                                    <input type="text" class="form-control" id="Lab_ContactoParentesco" name="Lab_ContactoParentesco" maxlength="40" value="@val("ContactoParentesco")" placeholder="Ej. Madre" />
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="form-group">
+                                    <label for="Lab_ContactoTelefono">Teléfono de emergencia</label>
+                                    <input type="text" class="form-control" id="Lab_ContactoTelefono" name="Lab_ContactoTelefono" maxlength="20" value="@val("ContactoTelefono")" placeholder="0000-0000" />
+                                </div>
+                            </div>
+                        </div>
+                        @if (verSalario)
+                        {
+                            <div class="row">
+                                <div class="col-md-3">
+                                    <div class="form-group">
+                                        <label for="Lab_SalarioBase">Salario base mensual (L.)</label>
+                                        <input type="number" step="0.01" min="0" class="form-control" id="Lab_SalarioBase" name="Lab_SalarioBase" value="@val("SalarioBase")" />
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="form-group">
+                                        <label for="Lab_Banco">Banco</label>
+                                        <input type="text" class="form-control" id="Lab_Banco" name="Lab_Banco" maxlength="60" value="@val("Banco")" />
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="form-group">
+                                        <label for="Lab_TipoCuenta">Tipo de cuenta</label>
+                                        <select class="form-control" id="Lab_TipoCuenta" name="Lab_TipoCuenta">
+                                            <option value="">-- Seleccionar --</option>
+                                            @foreach (var t in new[] { "Ahorro", "Cheques" })
+                                            {
+                                                <option value="@t" selected="@(t == tipoCuenta)">@t</option>
+                                            }
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="form-group">
+                                        <label for="Lab_NumeroCuenta">Número de cuenta</label>
+                                        <input type="text" class="form-control" id="Lab_NumeroCuenta" name="Lab_NumeroCuenta" maxlength="30" value="@val("NumeroCuenta")" />
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="alert alert-light-info mb-0">
+                                <i class="bi bi-info-circle mr-1"></i>
+                                La <a href="/NominaDocentes/Index">nómina de docentes</a> no toma este salario: se calcula por horas de clase con las tarifas por área y modalidad. El salario base queda como dato de contrato (personal administrativo y de apoyo) y solo lo ven RRHH y el administrador.
+                            </div>
+                        }
+
                         <!-- Botones de acción -->
                         <div class="d-flex justify-content-end mt-4">
                             @Html.ActionLink("Cancelar", "Index", "Empleados", null, new { @class = "btn mr-2", @id = "cancelBtn" })

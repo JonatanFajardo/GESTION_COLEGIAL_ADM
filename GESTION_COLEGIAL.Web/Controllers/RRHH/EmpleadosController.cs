@@ -1,7 +1,8 @@
-﻿using GESTION_COLEGIAL.Business.Models;
+using GESTION_COLEGIAL.Business.Models;
 using GESTION_COLEGIAL.Business.Services;
 using GESTION_COLEGIAL.UI.Extensions;
 using GESTION_COLEGIAL.UI.Filters;
+using Newtonsoft.Json.Linq;
 using System.Threading.Tasks;
 
 namespace GESTION_COLEGIAL.UI.Controllers
@@ -13,6 +14,19 @@ namespace GESTION_COLEGIAL.UI.Controllers
     public class EmpleadosController : BaseController
     {
         private readonly EmpleadosService empleadosService = new EmpleadosService();
+        private readonly RrhhService rrhhService = new RrhhService();
+
+        private const string PantallaSalario = "Ver datos salariales de empleados";
+
+        /// <summary>
+        /// Datos laborales (fecha de ingreso, contrato, contacto de emergencia). El salario y la cuenta
+        /// bancaria solo salen para quien tiene la pantalla salarial; la API lo vuelve a comprobar.
+        /// </summary>
+        public async Task<ActionResult> LaboralAsync(int id)
+        {
+            var datos = await rrhhService.LaboralAsync(id, TienePantalla(PantallaSalario));
+            return Content((datos ?? new JObject()).ToString(Newtonsoft.Json.Formatting.None), "application/json");
+        }
 
         /// <summary>
         /// Acción para mostrar la vista principal de los empleados.
@@ -34,6 +48,7 @@ namespace GESTION_COLEGIAL.UI.Controllers
         {
             var model = new EmpleadoViewModel();
             var load = await Load(model);
+            await CargarLaboral(0);
             return View(load);
         }
 
@@ -56,7 +71,7 @@ namespace GESTION_COLEGIAL.UI.Controllers
         {
             var result = await empleadosService.Find(id);
             var load = await Load(result);
-
+            await CargarLaboral(id);
             return View("CreateAsync", load);
         }
 
@@ -82,8 +97,10 @@ namespace GESTION_COLEGIAL.UI.Controllers
         /// <param name="model">Modelo de vista del empleado.</param>
         /// <returns>Resultado de la operación.</returns>
         [HttpPost]
-        public async Task<ActionResult> Save(EmpleadoViewModel model)
+        public async Task<ActionResult> Save(EmpleadoViewModel model, EmpleadoLaboralViewModel lab)
         {
+            // La API exige un número aquí (no acepta vacío): sin esto, editar o crear un empleado nunca modificado fallaba.
+            model.Per_UsuarioModifica = GetUsuarioId();
             if (model.Emp_Id == 0)
             {
                 bool result = await empleadosService.Create(model);
@@ -92,6 +109,11 @@ namespace GESTION_COLEGIAL.UI.Controllers
                 if (result)
                 {
                     AlertMessage.Show(AlertMessage.AlertMessageType.Error, "Ha ocurrido un error");
+                    return RedirectToAction("Index");
+                }
+                if (!await rrhhService.GuardarLaboralAsync(0, model.Emp_Codigo, lab ?? new EmpleadoLaboralViewModel(), TienePantalla(PantallaSalario)))
+                {
+                    AlertMessage.Show(AlertMessage.AlertMessageType.Error, "El empleado se creó, pero no se pudieron guardar los datos laborales. Ábralo y complételos.");
                     return RedirectToAction("Index");
                 }
                 AlertMessage.Show(AlertMessage.AlertMessageType.Success, "Insertado exitosamente");
@@ -105,6 +127,11 @@ namespace GESTION_COLEGIAL.UI.Controllers
                 if (result)
                 {
                     AlertMessage.Show(AlertMessage.AlertMessageType.Error, "Ha ocurrido un error");
+                    return RedirectToAction("Index");
+                }
+                if (!await rrhhService.GuardarLaboralAsync(model.Emp_Id, model.Emp_Codigo, lab ?? new EmpleadoLaboralViewModel(), TienePantalla(PantallaSalario)))
+                {
+                    AlertMessage.Show(AlertMessage.AlertMessageType.Error, "Se guardó el empleado, pero no los datos laborales. Intente de nuevo.");
                     return RedirectToAction("Index");
                 }
                 AlertMessage.Show(AlertMessage.AlertMessageType.Success, "Editado exitosamente");
@@ -135,6 +162,13 @@ namespace GESTION_COLEGIAL.UI.Controllers
         /// </summary>
         /// <param name="model">Modelo de vista del empleado.</param>
         /// <returns>Modelo de vista del empleado cargado con los datos necesarios.</returns>
+        /// <summary>Deja en ViewBag los datos laborales que el formulario muestra (id 0 = empleado nuevo).</summary>
+        private async Task CargarLaboral(int empId)
+        {
+            ViewBag.VerSalario = TienePantalla(PantallaSalario);
+            ViewBag.Laboral = empId > 0 ? await rrhhService.LaboralAsync(empId, (bool)ViewBag.VerSalario) : null;
+        }
+
         public async Task<EmpleadoViewModel> Load(EmpleadoViewModel model)
         {
             return await empleadosService.Dropdown(model);
