@@ -44,6 +44,7 @@
      data-puede-cerrar="@(M.PuedeCerrar ? "1" : "0")"
      data-url-estado="@Url.Action("EstadoAsync")"
      data-url-faltantes="@Url.Action("FaltantesAsync")"
+     data-url-raras="@Url.Action("RarasAsync")"
      data-url-historial="@Url.Action("HistorialAsync")"
      data-url-cerrar="@Url.Action("CerrarAsync")"
      data-url-publicar="@Url.Action("PublicarAsync")"
@@ -137,6 +138,24 @@
         </div>
         <div class="widget-content widget-content-area">
             <div id="tabla-faltantes" class="gc-tabla" data-usuario="@(Session["Username"] as string ?? "anonimo")"></div>
+        </div>
+    </div>
+
+    @* ── Notas raras de un parcial ── *@
+    <div class="statbox widget box box-shadow mb-4" id="cp-raras" hidden>
+        <div class="widget-header">
+            <div class="d-flex flex-wrap align-items-center justify-content-between pt-3">
+                <div class="mr-3">
+                    <h4 class="pl-0 pt-0 mb-1" id="cp-raras-titulo">Notas raras</h4>
+                    <p class="text-muted mb-0">Notas fuera de rango o en cero, cambios de 30 puntos o más contra el parcial anterior y materias donde toda la sección tiene la misma nota. Revíselas con el docente antes de cerrar el parcial.</p>
+                </div>
+                <button type="button" class="btn btn-outline-secondary btn-sm mt-2 mt-md-0" id="cp-raras-cerrar">
+                    <i class="bi bi-x-lg mr-1" aria-hidden="true"></i> Ocultar
+                </button>
+            </div>
+        </div>
+        <div class="widget-content widget-content-area">
+            <div id="tabla-raras" class="gc-tabla" data-usuario="@(Session["Username"] as string ?? "anonimo")"></div>
         </div>
     </div>
 

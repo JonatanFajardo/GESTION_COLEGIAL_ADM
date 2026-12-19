@@ -61,6 +61,11 @@ namespace GESTION_COLEGIAL.UI.Controllers
         public async Task<ActionResult> FaltantesAsync(int anio, int semId, int pacId) =>
             AjaxResult(await _service.FaltantesAsync(anio, semId, pacId));
 
+        /// <summary>Notas raras de un parcial (fuera de rango, en cero, saltos y secciones con notas iguales).</summary>
+        [HttpGet]
+        public async Task<ActionResult> RarasAsync(int anio, int semId, int pacId) =>
+            AjaxResult(await new ReportesAcademicosService().NotasRarasAsync(anio, semId, pacId));
+
         [HttpGet]
         public async Task<ActionResult> HistorialAsync(int anio) => AjaxResult(await _service.HistorialAsync(anio));
 

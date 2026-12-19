@@ -1,0 +1,16 @@
+/* Docentes sin pasar lista: solo lo que CORK no trae (barra de cumplimiento, filas de docente, impresión). */
+.dsl-resumen tbody tr[data-emp] { cursor: pointer; }
+.dsl-resumen tbody tr.dsl-fila-activa { background-color: rgba(79, 70, 229, 0.08); }
+.dsl-barra { height: 0.55rem; border-radius: 0.3rem; }
+
+/* Paleta de indicadores aprobada: indigo, esmeralda, ámbar, cian */
+.dsl-kpi-indigo .w-icon { color: #4f46e5; background: rgba(79, 70, 229, 0.12); }
+.dsl-kpi-esmeralda .w-icon { color: #059669; background: rgba(5, 150, 105, 0.12); }
+.dsl-kpi-ambar .w-icon { color: #b45309; background: rgba(245, 158, 11, 0.16); }
+.dsl-kpi-cian .w-icon { color: #0e7490; background: rgba(6, 182, 212, 0.14); }
+
+@media print {
+    .no-print, .nav-tabs, .breadcrumb-wrapper-content, .gc-tabla-barra, .dsl-resumen .dsl-barra-col { display: none !important; }
+    .dsl-resumen tbody tr { cursor: auto; }
+    .statbox { box-shadow: none !important; border: 0 !important; }
+}
