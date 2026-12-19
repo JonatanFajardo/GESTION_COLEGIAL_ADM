@@ -24,12 +24,18 @@
         <h4 class="mb-1">Constancias y expediente</h4>
         <p class="text-muted mb-0">Documentos oficiales de los alumnos. Un documento emitido no cambia: para corregirlo se emite una revisión nueva.</p>
     </div>
-    @if (M.PuedeEmitir)
+    @if (M.PuedeEmitir || VistaPermisos.Tiene(Session, "Emitir boletines en lote"))
     {
         <div class="mt-2 mt-md-0">
+            @if (VistaPermisos.Tiene(Session, "Emitir boletines en lote"))
+            {
+                <a class="btn btn-outline-primary" href="@Url.Action("Lote")"><i class="bi bi-collection mr-1" aria-hidden="true"></i> Boletines de una sección</a>
+            }
+            @if (M.PuedeEmitir) {
             <a class="btn btn-primary" href="@urlEmitir">
                 <i class="bi bi-plus-lg mr-1" aria-hidden="true"></i> Emitir documento
             </a>
+            }
         </div>
     }
 </div>

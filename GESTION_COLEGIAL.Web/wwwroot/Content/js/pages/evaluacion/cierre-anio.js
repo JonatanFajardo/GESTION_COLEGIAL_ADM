@@ -396,6 +396,7 @@
                 else
                     $("#ca-detalle-acciones").html('<button type="button" class="btn btn-outline-danger" id="ca-deshacer"><i class="bi bi-arrow-counterclockwise mr-1" aria-hidden="true"></i> Deshacer la confirmación</button>');
             }
+            $("#ca-detalle-acciones").prepend('<a class="btn btn-outline-primary mr-2" target="_blank" rel="noopener" href="' + esc($raiz.data("url-acta")) + '?id=' + encodeURIComponent($raiz.data("id")) + '&seaId=' + encodeURIComponent(seaActual) + '"><i class="bi bi-printer mr-1" aria-hidden="true"></i> Acta de promoción</a>');
             $("#ca-decisiones").html(decisiones.map(function (d, i) {
                 var resumen = d.Aprobadas + " de " + d.Materias + " aprobadas" +
                     (d.EnRecuperacion ? ' · <span class="text-warning">' + d.EnRecuperacion + " en recuperación</span>" : "") +

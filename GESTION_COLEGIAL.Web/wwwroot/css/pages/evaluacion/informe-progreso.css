@@ -1,0 +1,12 @@
+/* Informe de progreso: solo la hoja imprimible (una por alumno). */
+.ip-membrete { display: none; }
+.ip-provisional { font-size: 0.85rem; letter-spacing: 0.05em; }
+
+@media print {
+    .no-print, .nav-tabs, .breadcrumb-wrapper-content { display: none !important; }
+    .ip-membrete { display: block; }
+    .statbox { box-shadow: none !important; border: 0 !important; }
+    .ip-hoja { break-after: page; page-break-after: always; }
+    .ip-hoja:last-child { break-after: auto; page-break-after: auto; }
+    .ip-provisional { border: 1px solid #000; color: #000 !important; background: transparent !important; }
+}

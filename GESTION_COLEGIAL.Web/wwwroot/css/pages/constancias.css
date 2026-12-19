@@ -248,3 +248,10 @@
         print-color-adjust: exact;
     }
 }
+
+/* Boletines en lote: una hoja por página al imprimir */
+@media print {
+    .cst-lote .cst-lote-hoja { break-after: page; page-break-after: always; }
+    .cst-lote .cst-lote-hoja:last-child { break-after: auto; page-break-after: auto; }
+}
+.cst-lote .cst-lote-hoja + .cst-lote-hoja { margin-top: 1.5rem; }

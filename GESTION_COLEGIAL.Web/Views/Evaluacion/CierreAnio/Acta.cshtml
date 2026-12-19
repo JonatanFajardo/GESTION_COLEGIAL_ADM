@@ -1,0 +1,79 @@
+@model GESTION_COLEGIAL.UI.Models.ActaPromocionViewModel
+@{
+    ViewBag.Title = "Acta de promoción " + Model.Anio.Ani_Anio;
+    var ci = System.Globalization.CultureInfo.GetCultureInfo("es-HN");
+    Func<string, string> resultado = e => e switch { "promovido" => "Promovido(a)", "repite" => "Repite el grado", "gradua" => "Se gradúa", _ => "Pendiente" };
+}
+
+@section Styles{
+    <link href="~/css/pages/evaluacion/actas.css" rel="stylesheet" asp-append-version="true" />
+}
+
+<div class="breadcrumb-wrapper-content no-print">
+    <nav class="breadcrumb-style-one" aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="/">Inicio</a></li>
+            <li class="breadcrumb-item"><a href="@Url.Action("Index", new { id = Model.Anio.Ani_Id, paso = 3 })">Cierre del año</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Acta de promoción</li>
+        </ol>
+    </nav>
+</div>
+
+<div class="d-flex flex-wrap align-items-center justify-content-between layout-top-spacing mb-4 widget encabezado-pagina no-print">
+    <div class="mr-3">
+        <h4 class="mb-1">Acta de promoción · @Model.Anio.Ani_Anio</h4>
+        <p class="text-muted mb-0">Una página por sección, con quién pasa, quién repite y quién se gradúa, y espacio para las firmas.</p>
+    </div>
+    <div class="mt-2 mt-md-0">
+        <a class="btn btn-outline-secondary" href="@Url.Action("Index", new { id = Model.Anio.Ani_Id, paso = 3 })"><i class="bi bi-arrow-left mr-1" aria-hidden="true"></i> Volver</a>
+        <button type="button" class="btn btn-primary" id="act-imprimir"><i class="bi bi-printer mr-1" aria-hidden="true"></i> Imprimir</button>
+    </div>
+</div>
+
+@if (Model.EsBorrador)
+{
+    <div class="alert alert-light-warning no-print" role="alert"><i class="bi bi-exclamation-triangle mr-1" aria-hidden="true"></i> Hay decisiones sin confirmar. El acta sale marcada como <strong>borrador</strong>; confirme las secciones en el paso 3 antes de firmarla.</div>
+}
+@if (Model.Secciones.Count == 0)
+{
+    <div class="alert alert-light-info no-print" role="status">No hay decisiones de promoción para esta sección o año. Calcule los resultados en el paso 2.</div>
+}
+
+@foreach (var s in Model.Secciones)
+{
+    int prom = s.Alumnos.Count(a => a.Efectiva == "promovido"), rep = s.Alumnos.Count(a => a.Efectiva == "repite"), gra = s.Alumnos.Count(a => a.Efectiva == "gradua"), pen = s.Alumnos.Count(a => a.Efectiva == "pendiente");
+    int n = 0;
+    <section class="act-hoja">
+        <div class="act-membrete"><h2>@Model.Institucion</h2><p>@Model.Direccion</p></div>
+        @if (Model.EsBorrador) { <div class="act-borrador">BORRADOR</div> }
+        <p class="act-titulo">Acta de promoción · año lectivo @Model.Anio.Ani_Anio</p>
+        <p class="act-resumen"><strong>Sección:</strong> @s.Seccion.Sea_Nombre · @s.Seccion.Niv_Descripcion · <strong>Alumnos:</strong> @s.Alumnos.Count
+            · <strong>Promovidos:</strong> @prom · <strong>Repiten:</strong> @rep · <strong>Se gradúan:</strong> @gra@(pen > 0 ? " · Pendientes: " + pen : "")</p>
+        <table class="act-tabla">
+            <thead><tr><th>N.º</th><th>Alumno</th><th>Identidad</th><th class="num">Materias aprobadas</th><th class="num">Promedio</th><th>Resultado</th><th>Pasa a</th></tr></thead>
+            <tbody>
+                @foreach (var a in s.Alumnos)
+                {
+                    n++;
+                    <tr>
+                        <td>@n</td><td>@a.Alumno</td><td>@a.Identidad</td>
+                        <td class="num">@a.Aprobadas de @a.Materias</td>
+                        <td class="num">@(a.Promedio.HasValue ? a.Promedio.Value.ToString("0.00", ci) : "—")</td>
+                        <td>@resultado(a.Efectiva)</td>
+                        <td>@(a.Efectiva == "gradua" ? "Graduación" : a.Efectiva == "promovido" ? (string.IsNullOrWhiteSpace(a.Destino) ? "Grado siguiente" : a.Destino) : a.Efectiva == "repite" ? "Mismo grado" : "—")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        <p class="small text-muted">Lugar y fecha: @Model.Fecha.ToString("d 'de' MMMM 'de' yyyy", ci)</p>
+        <div class="act-firmas">
+            <div class="act-firma">Director(a)</div>
+            <div class="act-firma">Secretario(a)</div>
+            <div class="act-firma">Docente guía</div>
+        </div>
+    </section>
+}
+
+@section Scripts{
+    <script>$("#act-imprimir").on("click", function () { window.print(); });</script>
+}

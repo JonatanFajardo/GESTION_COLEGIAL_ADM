@@ -1,0 +1,179 @@
+@model GESTION_COLEGIAL.UI.Models.ProgresoIndexViewModel
+@using GESTION_COLEGIAL.UI.Models
+@{
+    ViewBag.Title = "Informe de progreso";
+    var M = Model;
+    var ci = System.Globalization.CultureInfo.GetCultureInfo("es-HN");
+    var seccionesJson = Newtonsoft.Json.JsonConvert.SerializeObject(M.Secciones.Select(f => new { s = f.Sea_Id, sn = f.Seccion, n = f.Niv_Id, nn = f.Nivel, c = f.Cun_Id, cn = f.Grado }));
+    var niveles = M.Secciones.Where(f => f.Niv_Id.HasValue).GroupBy(f => f.Niv_Id.Value).Select(g => new { Id = g.Key, Texto = g.First().Nivel }).OrderBy(n => n.Id).ToList();
+    var grados = M.NivId.HasValue ? M.Secciones.Where(f => f.Niv_Id == M.NivId && f.Cun_Id.HasValue).GroupBy(f => f.Cun_Id.Value).Select(g => new { Id = g.Key, Texto = g.First().Grado }).OrderBy(g => g.Id).ToList() : null;
+    var secs = M.CunId.HasValue ? M.Secciones.Where(f => f.Cun_Id == M.CunId).OrderBy(f => f.Seccion).ToList() : null;
+    var periodo = M.Periodos.FirstOrDefault(p => p.Sem_Id == M.SemId && p.Pac_Id == M.PacId);
+    string periodoTexto = periodo == null ? "" : periodo.Parcial + " · " + periodo.Semestre;
+    bool provisional = periodo == null || !periodo.Publicado;
+    var seccionSel = M.Secciones.FirstOrDefault(s => s.Sea_Id == M.SeaId);
+    Func<decimal?, string> n2 = v => v.HasValue ? v.Value.ToString("0.##", ci) : "—";
+    Func<string, string> estadoTxt = e => e switch { "calificado" => "", "no_entrego" => "No entregó (0)", "excusado" => "Excusado", _ => "Sin calificar" };
+}
+
+@section Styles{
+    <link href="~/css/pages/evaluacion/informe-progreso.css" rel="stylesheet" asp-append-version="true" />
+}
+
+<div class="breadcrumb-wrapper-content no-print">
+    <nav class="breadcrumb-style-one" aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="/">Inicio</a></li>
+            <li class="breadcrumb-item"><a href="@Url.Action("Index", "NotasAdm")">Notas y Boletín</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Informe de progreso</li>
+        </ol>
+    </nav>
+</div>
+
+<div class="d-flex flex-wrap align-items-center justify-content-between layout-top-spacing mb-4 widget encabezado-pagina no-print">
+    <div class="mr-3">
+        <h4 class="mb-1">Informe de progreso</h4>
+        <p class="text-muted mb-0">Cómo va cada alumno a mitad de parcial: la nota acumulada con lo que ya se calificó hasta hoy. Es provisional hasta que el parcial se publique.</p>
+    </div>
+    @if (M.Filas.Count > 0)
+    {
+        <div class="mt-2 mt-md-0"><button type="button" class="btn btn-primary" id="ip-imprimir"><i class="bi bi-printer mr-1" aria-hidden="true"></i> Imprimir</button></div>
+    }
+</div>
+
+<div class="fluid-container">
+    <ul class="nav nav-tabs mb-4 no-print" role="tablist">
+        <li class="nav-item"><a class="nav-link" href="@Url.Action("Index", "NotasAdm")"><i class="bi bi-arrow-left mr-1" aria-hidden="true"></i> Notas y Boletín</a></li>
+        <li class="nav-item"><a class="nav-link active" href="#" aria-selected="true"><i class="bi bi-hourglass-split mr-1" aria-hidden="true"></i> Informe de progreso</a></li>
+    </ul>
+
+    @if (M.Anio == null)
+    {
+        <div class="alert alert-light-info" role="status">No hay un año lectivo abierto.</div>
+    }
+    else
+    {
+        <section class="statbox widget box box-shadow mb-4 no-print">
+            <div class="widget-content widget-content-area">
+                <form method="get" action="@Url.Action("Progreso")" class="form-row align-items-end" data-cascada-secciones="@seccionesJson">
+                    <div class="col-md-4 col-xl-2 form-group">
+                        <label for="ip-anio">Año</label>
+                        <select id="ip-anio" name="anio" class="custom-select">
+                            @foreach (var a in M.Anios) { <option value="@a.Ani_Anio" selected="@(a.Ani_Id == M.Anio.Ani_Id)">@a.Ani_Anio</option> }
+                        </select>
+                    </div>
+                    <div class="col-md-8 col-xl-3 form-group">
+                        <label for="ip-periodo">Parcial</label>
+                        <select id="ip-periodo" class="custom-select" onchange="var v=this.value.split('-');document.getElementById('ip-sem').value=v[0];document.getElementById('ip-pac').value=v[1];">
+                            @foreach (var p in M.Periodos) { <option value="@p.Sem_Id-@p.Pac_Id" selected="@(p.Sem_Id == M.SemId && p.Pac_Id == M.PacId)">@p.Parcial · @p.Semestre@(p.Publicado ? " (publicado)" : "")</option> }
+                        </select>
+                        <input type="hidden" id="ip-sem" name="semId" value="@M.SemId" /><input type="hidden" id="ip-pac" name="pacId" value="@M.PacId" />
+                    </div>
+                    <div class="col-md-4 col-xl-2 form-group">
+                        <label for="ip-nivel">Nivel</label>
+                        <select id="ip-nivel" name="nivId" class="custom-select" data-cascada="nivel">
+                            <option value="">Elija un nivel</option>
+                            @foreach (var n in niveles) { <option value="@n.Id" selected="@(n.Id == M.NivId)">@n.Texto</option> }
+                        </select>
+                    </div>
+                    <div class="col-md-4 col-xl-2 form-group">
+                        <label for="ip-grado">Grado</label>
+                        <select id="ip-grado" name="cunId" class="custom-select" data-cascada="grado" disabled="@(!M.NivId.HasValue)">
+                            <option value="">@(M.NivId.HasValue ? "Elija un grado" : "Elija un nivel primero")</option>
+                            @if (grados != null) { foreach (var g in grados) { <option value="@g.Id" selected="@(g.Id == M.CunId)">@g.Texto</option> } }
+                        </select>
+                    </div>
+                    <div class="col-md-4 col-xl-3 form-group">
+                        <label for="ip-seccion">Sección</label>
+                        <select id="ip-seccion" name="seaId" class="custom-select" data-cascada="seccion" disabled="@(!M.CunId.HasValue)">
+                            <option value="">@(M.CunId.HasValue ? "Elija una sección" : "Elija un grado primero")</option>
+                            @if (secs != null) { foreach (var s in secs) { <option value="@s.Sea_Id" selected="@(s.Sea_Id == M.SeaId)">@s.Seccion</option> } }
+                        </select>
+                    </div>
+                    <div class="col-md-8 col-xl-5 form-group">
+                        <label for="ip-alumno">Alumno</label>
+                        <select id="ip-alumno" name="aluId" class="custom-select" disabled="@(M.Alumnos.Count == 0)">
+                            <option value="">@(M.Alumnos.Count == 0 ? "Primero vea una sección" : "Toda la sección (" + M.Alumnos.Count + " alumnos)")</option>
+                            @foreach (var a in M.Alumnos) { <option value="@a.Alu_Id" selected="@(a.Alu_Id == M.AluId)">@a.Alumno</option> }
+                        </select>
+                    </div>
+                    <div class="col-md-4 col-xl-3 form-group">
+                        <button type="submit" class="btn btn-primary"><i class="bi bi-search mr-1" aria-hidden="true"></i> Ver informe</button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        @if (!M.SeaId.HasValue)
+        {
+            <div class="alert alert-light-info no-print" role="status">Elija una sección para ver el informe de sus alumnos.</div>
+        }
+        else if (M.Filas.Count == 0)
+        {
+            <div class="alert alert-light-info no-print" role="status">Todavía no hay notas ni actividades calificadas en este parcial para la sección elegida.</div>
+        }
+        else
+        {
+            foreach (var alu in M.Filas.GroupBy(f => f.Alu_Id))
+            {
+                var primero = alu.First();
+                <section class="statbox widget box box-shadow mb-4 ip-hoja">
+                    <div class="ip-membrete text-center mb-3">
+                        <h5 class="mb-0">@M.Institucion</h5>
+                        <p class="mb-0 text-muted">Informe de progreso · año @M.Anio.Ani_Anio · @periodoTexto</p>
+                    </div>
+                    <div class="d-flex flex-wrap justify-content-between align-items-start mb-3">
+                        <div>
+                            <h4 class="mb-0">@primero.Alumno</h4>
+                            <p class="text-muted mb-0">@primero.Identidad · @(seccionSel?.Seccion)</p>
+                        </div>
+                        <div class="text-right">
+                            @if (provisional) { <span class="badge badge-warning ip-provisional">PROVISIONAL</span> }
+                            <p class="small text-muted mb-0">Notas acumuladas al @M.Hoy.ToString("d 'de' MMMM 'de' yyyy", ci)</p>
+                        </div>
+                    </div>
+                    @if (provisional)
+                    {
+                        <p class="small text-muted">Estas notas todavía pueden cambiar: el parcial sigue abierto o aún no se publica. No son la nota final del boletín.</p>
+                    }
+                    <div class="table-responsive">
+                        <table class="table table-sm mb-0 ip-tabla">
+                            <thead><tr><th>Materia</th><th class="text-right">Nota acumulada</th><th class="text-right">Nota guardada</th><th>Actividades calificadas hasta hoy</th></tr></thead>
+                            <tbody>
+                                @foreach (var mat in alu.GroupBy(f => f.Mat_Id))
+                                {
+                                    var m0 = mat.First();
+                                    var acts = mat.Where(f => f.Act_Id.HasValue).ToList();
+                                    int calif = acts.Count(f => f.Estado == "calificado" || f.Estado == "no_entrego");
+                                    <tr>
+                                        <td class="align-top"><strong>@m0.Materia</strong></td>
+                                        <td class="text-right align-top">@(m0.NotaAcumulada.HasValue ? n2(m0.NotaAcumulada) : "—")</td>
+                                        <td class="text-right align-top">@n2(m0.NotaGuardada)</td>
+                                        <td>
+                                            @if (acts.Count == 0) { <span class="text-muted small">Sin actividades en el cuaderno</span> }
+                                            else
+                                            {
+                                                <span class="small text-muted d-block">@calif de @acts.Count actividad@(acts.Count == 1 ? "" : "es") calificada@(calif == 1 ? "" : "s")</span>
+                                                <ul class="list-unstyled small mb-0">
+                                                    @foreach (var a in acts)
+                                                    {
+                                                        <li>@a.Actividad <span class="text-muted">(@a.Tipo)</span>: @(a.Estado == "calificado" ? n2(a.Puntos) + " de " + n2(a.PuntosMax) : estadoTxt(a.Estado))@(a.NoCuenta == true ? " · práctica, no cuenta" : "")</li>
+                                                    }
+                                                </ul>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            }
+        }
+    }
+</div>
+
+@section Scripts{
+    <script src="~/Content/js/components/cascada-secciones.js" asp-append-version="true"></script>
+    <script>$("#ip-imprimir").on("click", function () { window.print(); });</script>
+}

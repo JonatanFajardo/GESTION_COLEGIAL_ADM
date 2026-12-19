@@ -88,6 +88,33 @@
     <!-- ═══════════════ TAB 2: DIRECTORIO DE GRADUADOS ═══════════════ -->
     <div id="hub-panel-directorio" class="grad-hub-panel" role="tabpanel">
 
+        @if (((List<int>)ViewBag.AniosGraduados)?.Count > 0)
+        {
+            <div class="statbox widget box box-shadow mb-4">
+                <form method="get" target="_blank" class="form-row align-items-end">
+                    <div class="col-12"><h5 class="mb-1">Acta y diplomas de una promoción</h5>
+                        <p class="text-muted small mb-3">Imprima el acta con la lista de graduados o un diploma por alumno. Usa el nombre y la dirección del colegio de Ajustes › Institución.</p></div>
+                    <div class="col-md-3 form-group">
+                        <label for="act-anio">Promoción (año)</label>
+                        <select id="act-anio" name="anio" class="custom-select">
+                            @foreach (var a in (List<int>)ViewBag.AniosGraduados) { <option value="@a">@a</option> }
+                        </select>
+                    </div>
+                    <div class="col-md-4 form-group">
+                        <label for="act-nivel">Nivel</label>
+                        <select id="act-nivel" name="nivel" class="custom-select">
+                            <option value="">Todos los niveles</option>
+                            @foreach (var n in (List<string>)ViewBag.NivelesGraduados) { <option value="@n">@n</option> }
+                        </select>
+                    </div>
+                    <div class="col-md-5 form-group">
+                        <button type="submit" formaction="@Url.Action("Acta")" class="btn btn-outline-primary"><i class="bi bi-file-earmark-text mr-1" aria-hidden="true"></i> Acta de graduación</button>
+                        <button type="submit" formaction="@Url.Action("Diplomas")" class="btn btn-primary"><i class="bi bi-award mr-1" aria-hidden="true"></i> Diplomas</button>
+                    </div>
+                </form>
+            </div>
+        }
+
         <!-- Sub-breadcrumb interno (drill-down promociones → detalle) -->
         <nav class="breadcrumb-style-one mb-3" aria-label="Navegación del directorio">
             <ol class="breadcrumb" id="grad-breadcrumb">
