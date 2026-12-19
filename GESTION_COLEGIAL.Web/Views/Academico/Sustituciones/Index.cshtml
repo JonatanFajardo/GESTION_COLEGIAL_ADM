@@ -40,7 +40,7 @@
 <div id="sus-app" data-hoy="@M.Hoy" data-fecha="@M.Fecha" data-inicio-mes="@M.InicioMes" data-aviso-inicio="@M.AvisoInicio"
      data-asigna="@(M.PuedeAsignar ? "1" : "0")" data-todas="@(M.VerTodas ? "1" : "0")"
      data-url-dia="@Url.Action("DiaAsync")" data-url-sugerencias="@Url.Action("SugerenciasAsync")"
-     data-url-docentes="@Url.Action("DocentesAsync")" data-url-historial="@Url.Action("HistorialAsync")"
+     data-url-docentes="@Url.Action("DocentesAsync")" data-url-historial="@Url.Action("HistorialAsync")" data-url-reporte="@Url.Action("ReporteAsync")"
      data-url-asignar="@Url.Action("AsignarAsync")" data-url-cancelar="@Url.Action("CancelarAsync")"
      data-url-marcar="@Url.Action("MarcarAusenciaAsync")" data-url-quitar="@Url.Action("QuitarAusenciaAsync")">
 
@@ -53,6 +53,11 @@
         <li class="nav-item">
             <a class="nav-link" id="sus-tab-historial" data-toggle="tab" href="#sus-historial" role="tab" aria-controls="sus-historial" aria-selected="false">
                 <i class="bi bi-clock-history mr-1" aria-hidden="true"></i> @(M.VerTodas ? "Historial y horas" : "Mi historial")
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" id="sus-tab-reporte" data-toggle="tab" href="#sus-reporte" role="tab" aria-controls="sus-reporte" aria-selected="false">
+                <i class="bi bi-people mr-1" aria-hidden="true"></i> @(M.VerTodas ? "Reporte por docente" : "Mi reporte")
             </a>
         </li>
     </ul>
@@ -245,6 +250,52 @@
                         <div class="widget-content widget-content-area pt-0">
                             <div id="tabla-sustituciones" class="gc-tabla sus-tabla" data-usuario="@(Session["Username"] as string ?? "anonimo")"></div>
                         </div>
+                    </section>
+                </div>
+            </div>
+        </div>
+
+        @* ───────────────────────── Reporte por docente ───────────────────────── *@
+        <div class="tab-pane fade" id="sus-reporte" role="tabpanel" aria-labelledby="sus-tab-reporte">
+            <section class="statbox widget box box-shadow mb-4" aria-labelledby="rep-filtros-titulo">
+                <div class="widget-header">
+                    <div class="row"><div class="col-12"><h4 id="rep-filtros-titulo">Clases y horas sustituidas por docente</h4></div></div>
+                </div>
+                <div class="widget-content widget-content-area pt-0">
+                    <div class="form-row align-items-end">
+                        <div class="col-6 col-md-3 col-xl-2 form-group"><label for="rep-desde">Desde</label><input type="date" id="rep-desde" class="form-control" value="@M.InicioMes" /></div>
+                        <div class="col-6 col-md-3 col-xl-2 form-group"><label for="rep-hasta">Hasta</label><input type="date" id="rep-hasta" class="form-control" value="@M.Hoy" /></div>
+                        <div class="col-md-12 col-xl-8 form-group d-flex flex-wrap align-items-center">
+                            <button type="button" class="btn btn-sm btn-rounded btn-outline-primary mr-2 my-1" data-rep-rango="mes">Este mes</button>
+                            <button type="button" class="btn btn-sm btn-rounded btn-outline-primary mr-2 my-1" data-rep-rango="anterior">Mes anterior</button>
+                            <button type="button" class="btn btn-primary my-1 mr-2" id="rep-generar"><i class="bi bi-search mr-1"></i> Generar reporte</button>
+                            <button type="button" class="btn btn-outline-primary my-1 mr-2" id="rep-exportar-docentes" disabled><i class="bi bi-file-earmark-spreadsheet mr-1"></i> Exportar horas por docente</button>
+                            <button type="button" class="btn btn-outline-primary my-1" id="rep-exportar-pares" disabled><i class="bi bi-file-earmark-spreadsheet mr-1"></i> Exportar quién cubrió a quién</button>
+                        </div>
+                    </div>
+                    <p class="text-danger small mb-0" id="rep-error" hidden></p>
+                    <p class="text-muted small mb-0">Cuentan solo las sustituciones vigentes (no las canceladas).</p>
+                </div>
+            </section>
+            <div class="row">
+                <div class="col-md-4 layout-spacing"><div class="widget widget-card-four kpi-cian"><div class="widget-content"><div class="w-content">
+                    <div class="w-info"><h6 class="value" id="rep-kpi-clases">0</h6><p>Clases sustituidas</p></div><div><div class="w-icon"><i class="bi bi-person-workspace"></i></div></div></div></div></div></div>
+                <div class="col-md-4 layout-spacing"><div class="widget widget-card-four kpi-cian"><div class="widget-content"><div class="w-content">
+                    <div class="w-info"><h6 class="value" id="rep-kpi-horas">0</h6><p>Horas cubiertas</p></div><div><div class="w-icon"><i class="bi bi-clock"></i></div></div></div></div></div></div>
+                <div class="col-md-4 layout-spacing"><div class="widget widget-card-four kpi-cian"><div class="widget-content"><div class="w-content">
+                    <div class="w-info"><h6 class="value" id="rep-kpi-docentes">0</h6><p>Docentes con movimiento</p></div><div><div class="w-icon"><i class="bi bi-people"></i></div></div></div></div></div></div>
+            </div>
+            <div class="row">
+                <div class="col-xl-6 layout-spacing">
+                    <section class="statbox widget box box-shadow h-100">
+                        <div class="widget-header"><div class="row"><div class="col-12"><h4>Horas por docente</h4></div></div></div>
+                        <div class="widget-content widget-content-area pt-0"><div id="tabla-rep-docentes" class="gc-tabla" data-usuario="@(Session["Username"] as string ?? "anonimo")"></div></div>
+                    </section>
+                </div>
+                <div class="col-xl-6 layout-spacing">
+                    <section class="statbox widget box box-shadow h-100">
+                        <div class="widget-header"><div class="row"><div class="col-12"><h4>Quién cubrió a quién</h4></div></div></div>
+                        <div class="widget-content widget-content-area pt-0"><div id="tabla-rep-pares" class="gc-tabla" data-usuario="@(Session["Username"] as string ?? "anonimo")"></div></div>
                     </section>
                 </div>
             </div>

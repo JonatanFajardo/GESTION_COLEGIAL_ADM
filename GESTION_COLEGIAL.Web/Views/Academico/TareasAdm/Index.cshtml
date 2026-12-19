@@ -1,11 +1,19 @@
 @{
     ViewBag.Title = "Tareas y Entregas";
     Layout = "~/Views/Shared/_Layout.cshtml";
+    bool verTodas = ViewBag.VerTodas == true;
+    bool tieneEmpleado = ViewBag.TieneEmpleado == true;
+    bool puedeCuaderno = ViewBag.PuedeCuaderno == true;
 }
+@section Styles{
+    <link href="~/css/pages/academico/tareas.css" rel="stylesheet" asp-append-version="true" />
+}
+
 <div class="breadcrumb-wrapper-content">
     <nav class="breadcrumb-style-one" aria-label="breadcrumb">
         <ol class="breadcrumb">
             <li class="breadcrumb-item"><a href="/">Inicio</a></li>
+            <li class="breadcrumb-item">Académico</li>
             <li class="breadcrumb-item active">Tareas y Entregas</li>
         </ol>
     </nav>
@@ -13,103 +21,273 @@
 <div class="d-flex flex-wrap align-items-center justify-content-between layout-top-spacing mb-4 widget encabezado-pagina">
     <div class="mr-3">
         <h4 class="mb-1">Tareas y Entregas</h4>
-        <p class="text-muted mb-0">Asigne tareas por horario y realice seguimiento de entregas</p>
+        <p class="text-muted mb-0">Cree la misma tarea en varias secciones, adjunte archivos y marque quién entregó, quién entregó tarde y quién no entregó</p>
     </div>
     <div class="mt-2 mt-md-0">
-        <button class="btn btn-primary" id="btn-nuevo" disabled><i class="bi bi-plus-lg mr-1"></i> Nueva Tarea</button>
+        <button class="btn btn-primary" id="tar-nueva" disabled><i class="bi bi-plus-lg mr-1"></i> Nueva tarea</button>
     </div>
 </div>
-<div class="fluid-container">
-    <div class="statbox widget box box-shadow mb-4">
-        <div class="widget-content widget-content-area">
-        <div class="form-row">
-            <div class="col-md-7">
-                <select id="f-hor" class="custom-select"><option value="">-- Seleccione Horario --</option></select>
-            </div>
-            <div class="col-md-2">
-                <button class="btn btn-primary w-100" id="btn-cargar">
-                    <i class="fa-solid fa-magnifying-glass mr-1"></i> Cargar
-                </button>
+
+<div class="fluid-container" id="tar-app"
+     data-hoy="@ViewBag.Hoy" data-ver-todas="@(verTodas ? "1" : "0")" data-puede-cuaderno="@(puedeCuaderno ? "1" : "0")"
+     data-url-grupos="@Url.Action("GruposAsync")" data-url-panel="@Url.Action("PanelAsync")"
+     data-url-entregas="@Url.Action("EntregasAsync")" data-url-crear="@Url.Action("CrearAsync")"
+     data-url-editar="@Url.Action("EditarAsync")" data-url-quitar="@Url.Action("QuitarAsync")"
+     data-url-guardar-entregas="@Url.Action("GuardarEntregasAsync")" data-url-copiar-adjuntos="@Url.Action("CopiarAdjuntosAsync")"
+     data-url-parciales="@Url.Action("ParcialesAsync")"
+     data-url-cuaderno="@Url.Action("CuadernoAsync", "ActividadesEvaluacion")"
+     data-url-guardar-actividad="@Url.Action("GuardarActividadAsync", "ActividadesEvaluacion")"
+     data-url-guardar-puntos="@Url.Action("GuardarPuntosAsync", "ActividadesEvaluacion")"
+     data-url-cuaderno-pantalla="@Url.Action("Index", "NotasAdm")">
+    @Html.AntiForgeryToken()
+
+    @if (!verTodas && !tieneEmpleado)
+    {
+        <div class="alert alert-light-warning mb-4" role="alert">
+            <strong>Su usuario no está ligado a un docente.</strong> Pida a Dirección que lo ligue a su ficha de empleado para ver sus grupos y tareas.
+        </div>
+    }
+
+    @* ── Indicadores ── *@
+    <div class="row">
+        <div class="col-xl-4 col-md-6 col-12 layout-spacing">
+            <div class="widget widget-card-four kpi-cian">
+                <div class="widget-content">
+                    <div class="w-content">
+                        <div class="w-info"><h6 class="value" id="tar-kpi-activas">0</h6><p>Tareas activas</p></div>
+                        <div><div class="w-icon"><i class="bi bi-journal-check"></i></div></div>
+                    </div>
+                    <p class="text-muted small mb-0 mt-2">Las que siguen abiertas para entrega</p>
+                </div>
             </div>
         </div>
+        <div class="col-xl-4 col-md-6 col-12 layout-spacing">
+            <div class="widget widget-card-four kpi-rojo">
+                <div class="widget-content">
+                    <div class="w-content">
+                        <div class="w-info"><h6 class="value" id="tar-kpi-vencidas">0</h6><p>Vencidas con pendientes</p></div>
+                        <div><div class="w-icon"><i class="bi bi-exclamation-triangle"></i></div></div>
+                    </div>
+                    <p class="text-muted small mb-0 mt-2">Ya pasó la fecha y hay alumnos sin entregar</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-4 col-md-6 col-12 layout-spacing">
+            <div class="widget widget-card-four kpi-ambar">
+                <div class="widget-content">
+                    <div class="w-content">
+                        <div class="w-info"><h6 class="value" id="tar-kpi-proximas">0</h6><p>Vencen esta semana</p></div>
+                        <div><div class="w-icon"><i class="bi bi-calendar-event"></i></div></div>
+                    </div>
+                    <p class="text-muted small mb-0 mt-2">Próximos 7 días</p>
+                </div>
+            </div>
         </div>
     </div>
+
+    @* ── Filtros ── *@
     <div class="statbox widget box box-shadow mb-4">
-        <div class="widget-header">
-            <div class="row"><div class="col-12"><h4>Tareas del horario</h4></div></div>
-        </div>
         <div class="widget-content widget-content-area">
-            <div class="table-responsive">
-                <table class="table table-hover">
-                    <thead>
-                        <tr>
-                            <th>Título</th><th>Descripción</th><th>Entrega</th>
-                            <th>Punteo</th><th>Estado</th><th>Acciones</th>
-                        </tr>
-                    </thead>
-                    <tbody id="tbody-tareas"></tbody>
-                </table>
-            </div>
-        </div>
-    </div>
-</div>
-<!-- Modal -->
-<div class="modal fade" id="modal-tarea" tabindex="-1" role="dialog" data-backdrop="static">
-    <div class="modal-dialog modal-lg modal-dialog-centered" role="document">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="modal-titulo">Nueva Tarea</h5>
-                <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button>
-            </div>
-            <form id="form-tarea">
-                <input type="hidden" name="Tar_Id" id="Tar_Id" value="0">
-                <input type="hidden" name="Hor_Id" id="Hor_Id_hidden">
-                <div class="modal-body">
-                    <div>
-                        <div class="form-row">
-                            <div class="col-md-8 form-group">
-                                <label>Título *</label>
-                                <input type="text" name="Tar_Titulo" class="form-control" maxlength="200" required>
-                            </div>
-                            <div class="col-md-4 form-group">
-                                <label>Fecha de Entrega *</label>
-                                <input type="date" name="Tar_FechaEntrega" class="form-control" required>
-                            </div>
-                            <div class="col-md-12 form-group">
-                                <label>Descripción</label>
-                                <textarea name="Tar_Descripcion" class="form-control" rows="3"></textarea>
-                            </div>
-                            <div class="col-md-4 form-group">
-                                <label>Punteo máximo</label>
-                                <input type="number" step="0.01" name="Tar_Punteo" class="form-control" value="100">
-                            </div>
-                            <div class="col-md-4 form-group" id="div-estado" style="display:none;">
-                                <label>Estado</label>
-                                <select name="Tar_Estado" class="custom-select">
-                                    <option value="Activa">Activa</option>
-                                    <option value="Cerrada">Cerrada</option>
-                                </select>
-                            </div>
-                        </div>
+            <div class="form-row align-items-end">
+                <div class="col-6 col-md-2 form-group">
+                    <label for="tar-anio">Año</label>
+                    <select id="tar-anio" class="custom-select"></select>
+                </div>
+                <div class="col-md-5 form-group">
+                    <label for="tar-grupo">Grupo (materia y sección)</label>
+                    <select id="tar-grupo" class="custom-select"><option value="">Todos mis grupos</option></select>
+                </div>
+                <div class="col-md-3 form-group">
+                    <label for="tar-buscar">Buscar</label>
+                    <input type="search" id="tar-buscar" class="form-control" placeholder="Título, materia o sección" />
+                </div>
+                <div class="col-md-2 form-group">
+                    <div class="custom-control custom-switch">
+                        <input type="checkbox" class="custom-control-input" id="tar-solo-pendientes" />
+                        <label class="custom-control-label" for="tar-solo-pendientes">Solo con pendientes</label>
                     </div>
                 </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="statbox widget box box-shadow mb-4">
+        <div class="widget-header">
+            <div class="row"><div class="col-12"><h4>Tareas <span class="badge outline-badge-primary ml-1" id="tar-total">0</span></h4></div></div>
+        </div>
+        <div class="widget-content widget-content-area pt-0">
+            <div id="tabla-tareas" class="gc-tabla" data-usuario="@(Session["Username"] as string ?? "anonimo")"></div>
+        </div>
+    </div>
+</div>
+
+@* ── Nueva / editar tarea ── *@
+<div class="modal fade" id="tar-modal" tabindex="-1" role="dialog" aria-labelledby="tar-modal-titulo" aria-hidden="true" data-backdrop="static">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="tar-modal-titulo">Nueva tarea</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button>
+            </div>
+            <form id="tar-form" novalidate>
+                <div class="modal-body">
+                    <input type="hidden" id="tar-id" value="0" />
+                    <div class="alert alert-light-success" id="tar-aviso-creada" hidden role="status"></div>
+                    <div class="form-row">
+                        <div class="col-md-8 form-group">
+                            <label for="tar-titulo">Título *</label>
+                            <input type="text" id="tar-titulo" class="form-control" maxlength="200" required />
+                        </div>
+                        <div class="col-md-4 form-group">
+                            <label for="tar-fecha">Fecha de entrega *</label>
+                            <input type="date" id="tar-fecha" class="form-control" required />
+                        </div>
+                        <div class="col-12 form-group">
+                            <label for="tar-descripcion">Descripción</label>
+                            <textarea id="tar-descripcion" class="form-control" rows="3"></textarea>
+                        </div>
+                        <div class="col-md-4 form-group">
+                            <label for="tar-punteo">Punteo máximo</label>
+                            <input type="number" id="tar-punteo" class="form-control" min="0.01" max="1000" step="0.01" value="100" />
+                        </div>
+                        <div class="col-md-4 form-group" id="tar-estado-caja" hidden>
+                            <label for="tar-estado">Estado</label>
+                            <select id="tar-estado" class="custom-select">
+                                <option value="Activa">Activa</option>
+                                <option value="Cerrada">Cerrada</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    @* Solo al crear: en qué grupos *@
+                    <div id="tar-grupos-caja">
+                        <div class="d-flex flex-wrap align-items-center justify-content-between mb-2">
+                            <label class="mb-0 font-weight-bold">Crear en estos grupos *</label>
+                            <span class="text-muted small"><span id="tar-grupos-marcados">0</span> elegidos</span>
+                        </div>
+                        <div class="form-row mb-2">
+                            <div class="col-md-7 mb-2"><input type="search" id="tar-grupos-buscar" class="form-control form-control-sm" placeholder="Buscar materia, grado o sección" /></div>
+                            <div class="col-md-5 mb-2 text-md-right">
+                                <button type="button" class="btn btn-sm btn-outline-primary" id="tar-grupos-todos">Marcar los que se ven</button>
+                                <button type="button" class="btn btn-sm btn-outline-secondary" id="tar-grupos-ninguno">Quitar marcas</button>
+                            </div>
+                        </div>
+                        <div class="tar-grupos-lista border rounded" id="tar-grupos-lista" role="group" aria-label="Grupos donde crear la tarea"></div>
+                        <small class="text-muted d-block mt-1">Se crea una tarea por grupo, con el mismo título, fecha y punteo. Después se califica cada una por separado.</small>
+                    </div>
+                    <div id="tar-grupo-fijo" hidden class="mb-2"><strong>Grupo:</strong> <span id="tar-grupo-fijo-texto"></span></div>
+
+                    @* Adjuntos: solo con la tarea ya guardada *@
+                    <div id="tar-adjuntos-caja" class="mt-3" hidden>
+                        <partial name="_Adjuntos" model='new GESTION_COLEGIAL.UI.Models.AdjuntosModel { Entidad = "Tarea", EntidadId = 0 }' />
+                        <div id="tar-copiar-caja" hidden>
+                            <button type="button" class="btn btn-sm btn-outline-primary" id="tar-copiar-adjuntos">
+                                <i class="bi bi-files mr-1"></i> Copiar estos archivos a las otras <span id="tar-copiar-n">0</span> tareas
+                            </button>
+                        </div>
+                    </div>
+                    <p class="text-danger small mt-2 mb-0" id="tar-error" hidden></p>
+                </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn" data-dismiss="modal">Cancelar</button>
-                    <button type="submit" class="btn btn-primary">Guardar</button>
+                    <button type="button" class="btn" data-dismiss="modal" id="tar-cancelar">Cancelar</button>
+                    <button type="submit" class="btn btn-primary" id="tar-guardar">Guardar</button>
                 </div>
             </form>
         </div>
     </div>
 </div>
+
+@* ── Entregas por alumno ── *@
+<div class="modal fade" id="ent-modal" tabindex="-1" role="dialog" aria-labelledby="ent-titulo" aria-hidden="true" data-backdrop="static">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <h5 class="modal-title" id="ent-titulo">Entregas</h5>
+                    <div class="text-muted small" id="ent-subtitulo"></div>
+                </div>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button>
+            </div>
+            <div class="modal-body">
+                <div class="d-flex flex-wrap align-items-center justify-content-between mb-3">
+                    <div id="ent-resumen" class="mb-2"></div>
+                    <div class="mb-2">
+                        <select id="ent-filtro" class="custom-select custom-select-sm d-inline-block w-auto mr-2" aria-label="Filtrar alumnos">
+                            <option value="">Todos los alumnos</option>
+                            <option value="sin">Sin entregar</option>
+                            <option value="tarde">Entregaron tarde</option>
+                            <option value="entregada">Entregaron a tiempo</option>
+                        </select>
+                        <button type="button" class="btn btn-sm btn-outline-primary" id="ent-todos-entregada" title="Marca como entregadas a todas las filas que se ven y que están sin entregar">
+                            <i class="bi bi-check2-all mr-1"></i> Marcar entregadas
+                        </button>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover table-sm ent-tabla">
+                        <thead>
+                            <tr><th>Alumno</th><th style="width:150px">Estado</th><th style="width:150px">Fecha de entrega</th><th style="width:110px">Nota</th><th>Observación</th></tr>
+                        </thead>
+                        <tbody id="ent-cuerpo"></tbody>
+                    </table>
+                </div>
+                <p class="text-danger small mb-0" id="ent-error" hidden></p>
+            </div>
+            <div class="modal-footer">
+                <span class="text-muted small mr-auto" id="ent-cambios" aria-live="polite"></span>
+                @if (puedeCuaderno)
+                {
+                    <button type="button" class="btn btn-outline-primary" id="ent-cuaderno" disabled title="Crea una actividad en el cuaderno de notas con las notas de esta tarea">
+                        <i class="bi bi-journal-arrow-up mr-1"></i> Pasar al cuaderno
+                    </button>
+                }
+                <button type="button" class="btn" data-dismiss="modal">Cerrar</button>
+                <button type="button" class="btn btn-primary" id="ent-guardar" disabled>Guardar entregas</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@* ── Pasar la nota al cuaderno ── *@
+@if (puedeCuaderno)
+{
+    <div class="modal fade" id="cua-modal" tabindex="-1" role="dialog" aria-labelledby="cua-titulo" aria-hidden="true" data-backdrop="static">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="cua-titulo">Pasar al cuaderno de notas</h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button>
+                </div>
+                <div class="modal-body">
+                    <p class="text-muted small">Se crea una actividad en el cuaderno de notas de esta sección con el nombre y el punteo de la tarea, y se copian las notas de las entregas. Guarde antes las entregas.</p>
+                    <div class="alert alert-light-warning small" role="note">
+                        Si es la primera actividad del cuaderno en ese parcial, la nota del parcial pasará a calcularse con las actividades (según la plantilla de evaluación) y ya no se escribirá directo.
+                    </div>
+                    <div class="form-group">
+                        <label for="cua-parcial">Parcial *</label>
+                        <select id="cua-parcial" class="custom-select"><option value="">-- Elija el parcial --</option></select>
+                    </div>
+                    <div class="form-group">
+                        <label for="cua-tipo">Tipo de evaluación *</label>
+                        <select id="cua-tipo" class="custom-select" disabled><option value="">-- Elija primero el parcial --</option></select>
+                    </div>
+                    <div class="custom-control custom-checkbox mb-2">
+                        <input type="checkbox" class="custom-control-input" id="cua-cero" />
+                        <label class="custom-control-label" for="cua-cero">Contar como «no entregó» (0 puntos) a quienes no tienen nota</label>
+                    </div>
+                    <p class="text-danger small mb-0" id="cua-error" hidden></p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn" data-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-primary" id="cua-confirmar" disabled>Pasar notas</button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
 @section Scripts{
-    <script src="~/Content/js/pages/academico/tareasadm.js"></script>
-    <script>
-        TareasAdm.init(
-            "@Url.Action("ListAsync")",
-            "@Url.Action("CreateAsync")",
-            "@Url.Action("EditAsync")",
-            "@Url.Action("DeleteAsync")",
-            "@Url.Action("DropdownsAsync")"
-        );
-    </script>
+    <partial name="_GcTabla" />
+    <script src="~/Content/js/adjuntos.js" asp-append-version="true"></script>
+    <script src="~/Content/js/pages/academico/tareasadm.js" asp-append-version="true"></script>
 }

@@ -30,17 +30,32 @@
         <h4 class="mb-1">Calendario escolar</h4>
         <p class="text-muted mb-0">Feriados, cierres, actos, reuniones y exámenes. Un feriado o cierre publicado cierra el colegio: ese día no hay pase de lista.</p>
     </div>
-    @if (M.PuedeEditar)
-    {
-        <div class="mt-2 mt-md-0">
+    <div class="mt-2 mt-md-0 cal-no-imprimir">
+        <button type="button" class="btn btn-outline-primary mr-1" onclick="window.print()"><i class="bi bi-printer mr-1"></i> Imprimir mes</button>
+        <div class="btn-group mr-1">
+            <button type="button" class="btn btn-outline-primary dropdown-toggle" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                <i class="bi bi-calendar2-plus mr-1"></i> Exportar (.ics)
+            </button>
+            <div class="dropdown-menu dropdown-menu-right">
+                <h6 class="dropdown-header">Año @M.Mes.Year, solo lo publicado</h6>
+                <a class="dropdown-item" href="@Url.Action("ExportarIcs", new { para = "colegio", desde = M.Mes.Year + "-01-01", hasta = M.Mes.Year + "-12-31" })">Todo el colegio</a>
+                <a class="dropdown-item" href="@Url.Action("ExportarIcs", new { para = "mio", desde = M.Mes.Year + "-01-01", hasta = M.Mes.Year + "-12-31" })">Lo que me toca a mí</a>
+                @if (M.PuedeEditar)
+                {
+                    <button type="button" class="dropdown-item" id="cal-btn-exportar-para" data-anio="@M.Mes.Year">Para un rol o una sección…</button>
+                }
+            </div>
+        </div>
+        @if (M.PuedeEditar)
+        {
             <button type="button" class="btn btn-outline-primary mr-1" id="cal-btn-feriados" data-anio="@M.Mes.Year">
                 <i class="bi bi-flag mr-1"></i> Feriados de Honduras
             </button>
             <a class="btn btn-primary" href="@Url.Action("Nuevo")">
                 <i class="bi bi-plus-lg mr-1"></i> Agregar un día
             </a>
-        </div>
-    }
+        }
+    </div>
 </div>
 
 <div class="fluid-container cal-page">
@@ -310,12 +325,43 @@
     }
 </div>
 
+@if (M.PuedeEditar)
+{
+    <div class="modal fade" id="cal-modal-exportar" tabindex="-1" role="dialog" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Exportar para un rol o una sección</h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button>
+                </div>
+                <div class="modal-body">
+                    <p class="text-muted small">Baja un archivo .ics con lo publicado para todo el colegio y lo que es para ese rol o esa sección.</p>
+                    <div class="form-group">
+                        <label for="cal-exp-tipo">Para</label>
+                        <select id="cal-exp-tipo" class="custom-select"><option value="rol">Un rol</option><option value="sec">Una sección</option></select>
+                    </div>
+                    <div class="form-group mb-0">
+                        <label for="cal-exp-ref">Elija</label>
+                        <select id="cal-exp-ref" class="custom-select"></select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn" data-dismiss="modal">Cancelar</button>
+                    <a class="btn btn-primary" id="cal-exp-bajar" href="#"><i class="bi bi-download mr-1"></i> Bajar .ics</a>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
 @section Scripts{
     <script src="~/Content/js/pages/academico/calendarioescolar.js" asp-append-version="true"></script>
     <script>
         CalendarioEscolar.initMes({
             puedeEditar: @(M.PuedeEditar ? "true" : "false"),
             tipos: @Json.Serialize(TipoDiaCalendario.Todos),
+            urlIcs: "@Url.Action("ExportarIcs")",
+            urlOpcionesExportar: "@Url.Action("OpcionesExportarAsync")",
             urlFeriados: "@Url.Action("FeriadosAsync")",
             urlCargarFeriados: "@Url.Action("CargarFeriadosAsync")"
         });

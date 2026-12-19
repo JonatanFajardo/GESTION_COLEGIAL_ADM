@@ -219,6 +219,23 @@ namespace GESTION_COLEGIAL.UI.Controllers
             return AjaxResult(await _service.HistorialAsync(d.Value, h.Value, Alcance()));
         }
 
+        /// <summary>
+        /// Reporte por docente en un rango (hasta 400 días): horas que cubrió y que le cubrieron, y quién cubrió a quién.
+        /// Con el alcance de la sesión. Devuelve { success, total, docentes[], pares[] }.
+        /// </summary>
+        [HttpGet]
+        public async Task<ActionResult> ReporteAsync(string desde, string hasta)
+        {
+            DateTime? d = LeerFecha(desde), h = LeerFecha(hasta);
+            if (!d.HasValue || !h.HasValue || h.Value < d.Value || (h.Value - d.Value).TotalDays > 400)
+                return Json(Error("Elija un rango de fechas válido (hasta 400 días)."));
+            int? alcance = Alcance();
+            var r = await new DocenteCalendarioService().LeerObjetoAsync(
+                $"Sustituciones/ReporteDocentesAsync?desde={d.Value:yyyy-MM-dd}&hasta={h.Value:yyyy-MM-dd}" + (alcance.HasValue ? "&empId=" + alcance.Value : ""));
+            if (r == null || r["Docentes"] == null) return Json(Error((string)r?["Mensaje"] ?? "No se pudo armar el reporte."));
+            return Content(Newtonsoft.Json.JsonConvert.SerializeObject(new { success = true, total = r["Total"], docentes = r["Docentes"], pares = r["Pares"] }), "application/json");
+        }
+
         // ───────────────────────────── Escrituras ─────────────────────────────
 
         private ActionResult Respuesta(SustitucionResultadoViewModel r, string general, string aviso) =>

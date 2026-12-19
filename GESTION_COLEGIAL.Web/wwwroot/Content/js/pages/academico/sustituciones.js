@@ -623,6 +623,63 @@
         tabla.tabla.download("xlsx", "sustituciones-" + $("#sus-desde").val() + "-a-" + $("#sus-hasta").val() + ".xlsx", { sheetName: "Sustituciones" }, "active");
     });
 
+
+    /* ───────────────────────────── reporte por docente ───────────────────────────── */
+
+    var tablaDoc = null, tablaPares = null;
+    function aHoras(min) { return Math.round((min || 0) / 6) / 10; }
+    function crearTablasReporte() {
+        tablaDoc = GcTabla.crear({
+            elemento: "#tabla-rep-docentes", nombre: "sus-rep-docentes", url: null, archivo: "horas-por-docente", tituloPdf: "Sustituciones: horas por docente",
+            vacio: "Sin sustituciones en el rango.", buscarEn: ["Docente"],
+            columnas: [
+                { title: "Docente", field: "Docente", minWidth: 170 },
+                { title: "Clases cubiertas", field: "ClasesCubiertas", hozAlign: "right", width: 130 },
+                { title: "Horas cubiertas", field: "HorasCubiertas", hozAlign: "right", width: 130 },
+                { title: "Clases cedidas", field: "ClasesCedidas", hozAlign: "right", width: 130 },
+                { title: "Horas cedidas", field: "HorasCedidas", hozAlign: "right", width: 130 }
+            ]
+        });
+        tablaPares = GcTabla.crear({
+            elemento: "#tabla-rep-pares", nombre: "sus-rep-pares", url: null, archivo: "quien-cubrio-a-quien", tituloPdf: "Sustituciones: quién cubrió a quién",
+            vacio: "Sin sustituciones en el rango.", buscarEn: ["Suplente", "Ausente"],
+            columnas: [
+                { title: "Suplente", field: "Suplente", minWidth: 150 },
+                { title: "Cubrió a", field: "Ausente", minWidth: 150 },
+                { title: "Clases", field: "Clases", hozAlign: "right", width: 90 },
+                { title: "Horas", field: "Horas", hozAlign: "right", width: 90 }
+            ]
+        });
+    }
+    function generarReporte() {
+        var d = $("#rep-desde").val(), h = $("#rep-hasta").val(), problema = null;
+        if (!d || !h) problema = "Indique las dos fechas.";
+        else if (h < d) problema = "La fecha final no puede ser antes de la inicial.";
+        else if ((new Date(h) - new Date(d)) / 86400000 > 400) problema = "El rango admite hasta 400 días.";
+        error($("#rep-error"), problema);
+        if (problema) return;
+        if (!tablaDoc) crearTablasReporte();
+        $.getJSON($app.data("url-reporte"), { desde: d, hasta: h }).done(function (r) {
+            if (!r || !r.success) { error($("#rep-error"), (r && r.message) || "No se pudo armar el reporte."); return; }
+            var t = r.total || {};
+            $("#rep-kpi-clases").text(t.Clases || 0); $("#rep-kpi-horas").text(t.Horas || 0); $("#rep-kpi-docentes").text((r.docentes || []).length);
+            tablaDoc.tabla.setData(r.docentes || []); tablaPares.tabla.setData(r.pares || []);
+            $("#rep-exportar-docentes, #rep-exportar-pares").prop("disabled", false);
+        }).fail(function () { error($("#rep-error"), "No se pudo armar el reporte. Revise la conexión."); });
+    }
+    $("#sus-tab-reporte").on("shown.bs.tab", function () { if (!tablaDoc) generarReporte(); else { tablaDoc.tabla.redraw(true); tablaPares.tabla.redraw(true); } });
+    $("#rep-generar").on("click", generarReporte);
+    $("[data-rep-rango]").on("click", function () {
+        var m = /^(\d{4})-(\d{2})/.exec(HOY), y = +m[1], mes = +m[2];
+        if ($(this).data("rep-rango") === "anterior") { mes -= 1; if (mes === 0) { mes = 12; y -= 1; } }
+        var fin = new Date(y, mes, 0).getDate();
+        $("#rep-desde").val(y + "-" + ("0" + mes).slice(-2) + "-01");
+        $("#rep-hasta").val($(this).data("rep-rango") === "mes" ? HOY : y + "-" + ("0" + mes).slice(-2) + "-" + ("0" + fin).slice(-2));
+        generarReporte();
+    });
+    $("#rep-exportar-docentes").on("click", function () { tablaDoc.tabla.download("xlsx", "horas-por-docente-" + $("#rep-desde").val() + "-a-" + $("#rep-hasta").val() + ".xlsx", { sheetName: "Horas por docente" }, "active"); });
+    $("#rep-exportar-pares").on("click", function () { tablaPares.tabla.download("xlsx", "quien-cubrio-a-quien-" + $("#rep-desde").val() + "-a-" + $("#rep-hasta").val() + ".xlsx", { sheetName: "Quién cubrió a quién" }, "active"); });
+
     if (!$("#sus-desde").val()) $("#sus-desde").val(INICIO_MES);
     cargarDia();
 })(jQuery);

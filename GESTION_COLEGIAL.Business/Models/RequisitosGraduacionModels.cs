@@ -119,6 +119,9 @@ namespace GESTION_COLEGIAL.Business.Models
         public int? CreditosGanados { get; set; }
         public string Motivo { get; set; }
         public string Faltante { get; set; }
+        /// <summary>Quién eximió el requisito y cuándo (solo en el avance del alumno).</summary>
+        public string EximidoPor { get; set; }
+        public System.DateTime? EximidoFecha { get; set; }
     }
 
     public class GraduacionHoraViewModel

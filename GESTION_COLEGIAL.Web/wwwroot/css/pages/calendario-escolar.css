@@ -546,3 +546,15 @@ html.gc-dark .cal-proximos {
         text-align: left;
     }
 }
+
+/* ── Imprimir la vista del mes: solo el título y la grilla, en horizontal ── */
+@media print {
+    .cal-no-imprimir, .sidebar-wrapper, .header-container, .footer-wrapper, .breadcrumb-wrapper-content,
+    #cal-filtros, .cal-dia-mas, .alert { display: none !important; }
+    #content, .main-content { margin: 0 !important; padding: 0 !important; }
+    .encabezado-pagina { box-shadow: none !important; border: 0 !important; }
+    .cal-page .statbox { box-shadow: none !important; border: 0 !important; break-inside: avoid; }
+    .cal-grilla { break-inside: avoid; }
+    .cal-chip { border: 1px solid #6b7280 !important; color: #111827 !important; background: #ffffff !important; }
+    @page { size: letter landscape; margin: 1cm; }
+}

@@ -8,7 +8,10 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Text;
 using System.Threading.Tasks;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 
 namespace GESTION_COLEGIAL.UI.Controllers
 {
@@ -22,6 +25,7 @@ namespace GESTION_COLEGIAL.UI.Controllers
     {
         private const string PantallaEditar = "Editar calendario escolar";
         private readonly CalendarioEscolarService _service = new CalendarioEscolarService();
+        private readonly DocenteCalendarioService _serie = new DocenteCalendarioService();
 
         private bool EsAdmin() =>
             (Session[SesionUsuario.RoleName] as string ?? "").Equals("admin", StringComparison.OrdinalIgnoreCase);
@@ -130,7 +134,8 @@ namespace GESTION_COLEGIAL.UI.Controllers
                 Evento = evento,
                 PuedeEditar = puedeEditar,
                 Aviso = TextoAviso(aviso),
-                Audiencia = await _service.AudienciaAsync(id)
+                Audiencia = await _service.AudienciaAsync(id),
+                Serie = puedeEditar ? await _serie.LeerObjetoAsync("EventosCalendario/SerieInfoAsync?id=" + id) : null
             };
             if (puedeEditar)
             {
@@ -156,7 +161,7 @@ namespace GESTION_COLEGIAL.UI.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<ActionResult> GuardarAsync([FromBody] EventoCalendarioGuardarViewModel model)
+        public async Task<ActionResult> GuardarAsync([FromBody] EventoSerieGuardarViewModel model)
         {
             if (!PuedeEditar()) return Json(new { success = false, message = "No tiene permiso para editar el calendario." });
             if (model == null) return Json(new { success = false, message = "No llegaron datos." });
@@ -170,6 +175,21 @@ namespace GESTION_COLEGIAL.UI.Controllers
             model.Eve_ClaveOrigen = null;   // la clave solo la ponen los feriados precargados
             model.Publicar = null;          // todo día nuevo nace borrador
             model.Usuario = GetUsuarioId();
+
+            if (model.Eve_Id == 0 && !string.IsNullOrWhiteSpace(model.Repite))
+            {
+                // Día que se repite: la API crea todas las fechas juntas, como borrador.
+                if (model.Repite != "semana" && model.Repite != "mes") return Json(new { success = false, message = "Elija si se repite cada semana o cada mes." });
+                if (!model.RepiteHasta.HasValue) return Json(new { success = false, message = "Indique hasta cuándo se repite." });
+                JObject rs = await _serie.EscribirAsync("EventosCalendario/GuardarSerieAsync", model);
+                if ((bool?)rs["Ok"] != true) return Json(new { success = false, message = (string)rs["Mensaje"] ?? "No se pudo crear la repetición." });
+                return Json(new
+                {
+                    success = true, id = (int?)rs["Primero"], creado = true,
+                    message = "Se crearon " + (int?)rs["Creados"] + " días como borrador.",
+                    redirect = Url.Action("Dia", new { id = (int?)rs["Primero"], aviso = "borrador" })
+                });
+            }
 
             EventoGuardarResultadoViewModel r = await _service.GuardarAsync(model);
             if (r == null || r.Eve_Id == 0)
@@ -234,6 +254,134 @@ namespace GESTION_COLEGIAL.UI.Controllers
             EventoEliminarResultadoViewModel r = await _service.EliminarAsync(id, GetUsuarioId());
             if (r == null || r.Eve_Id == 0) return Json(new { success = false, message = "No se pudo quitar del calendario." });
             return Json(new { success = true, redirect = Url.Action("Index", new { mes = r.Mes, aviso = "quitado" }) });
+        }
+
+        // ───────────────────────────── Días que se repiten ─────────────────────────────
+
+        /// <summary>Publica (o vuelve a borrador) toda la serie del día, o solo desde ese día en adelante.</summary>
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<ActionResult> PublicarSerieAsync(int id, bool publicar = true, bool desdeEste = false)
+        {
+            if (!PuedeEditar()) return Json(new { success = false, message = "No tiene permiso para publicar." });
+            JObject r = await _serie.EscribirAsync("EventosCalendario/PublicarSerieAsync", new EventoSerieAccionViewModel { Eve_Id = id, Publicar = publicar, DesdeEste = desdeEste, Usuario = GetUsuarioId() });
+            return (bool?)r["Ok"] == true
+                ? Json(new { success = true, message = (publicar ? "Se publicaron " : "Volvieron a borrador ") + (int?)r["Cambiados"] + " días." })
+                : Json(new { success = false, message = (string)r["Mensaje"] ?? "No se pudo cambiar la publicación." });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<ActionResult> EliminarSerieAsync(int id, bool desdeEste = false)
+        {
+            if (!PuedeEditar()) return Json(new { success = false, message = "No tiene permiso para quitar días." });
+            JObject r = await _serie.EscribirAsync("EventosCalendario/EliminarSerieAsync", new EventoSerieAccionViewModel { Eve_Id = id, DesdeEste = desdeEste, Usuario = GetUsuarioId() });
+            return (bool?)r["Ok"] == true
+                ? Json(new { success = true, redirect = Url.Action("Index", new { mes = (string)r["Mes"], aviso = "quitado" }) })
+                : Json(new { success = false, message = (string)r["Mensaje"] ?? "No se pudo quitar la serie." });
+        }
+
+        // ───────────────────────────── Exportar a iCal (.ics) ─────────────────────────────
+
+        /// <summary>Roles y secciones del año para "Exportar para un rol o una sección" (solo quien edita).</summary>
+        public async Task<ActionResult> OpcionesExportarAsync(int anio)
+        {
+            if (!PuedeEditar()) return Json(new { roles = new object[0], secciones = new object[0] });
+            var roles = await _service.RolesAudienciaAsync();
+            var secs = await _service.SeccionesAudienciaAsync(new DateTime(anio > 2000 ? anio : HoraHonduras.Hoy.Year, 6, 1), null);
+            return Json(new
+            {
+                roles = roles.Select(r => new { id = r.Rol_Id, texto = r.Rol_Etiqueta }),
+                secciones = secs.Select(x => new { id = x.Sea_Id, texto = x.Sea_Nombre })
+            });
+        }
+
+        private static string IcsTexto(string t) =>
+            (t ?? "").Replace("\\", "\\\\").Replace(";", "\\;").Replace(",", "\\,").Replace("\r\n", "\\n").Replace("\n", "\\n").Replace("\r", "");
+
+        /// <summary>Corta líneas de más de 75 caracteres como pide el formato.</summary>
+        private static void IcsLinea(StringBuilder sb, string linea)
+        {
+            while (linea.Length > 74) { sb.Append(linea, 0, 74).Append("\r\n "); linea = linea.Substring(74); }
+            sb.Append(linea).Append("\r\n");
+        }
+
+        /// <summary>
+        /// Archivo .ics para Google Calendar u Outlook. para = "colegio" (lo que es para todo el colegio),
+        /// "mio" (todo lo que me toca: colegio + mis secciones y mi rol), "rol:ID" o "sec:ID" (solo quien edita).
+        /// Solo días publicados. Rango por defecto: del 1 de enero del año del mes que se mira hasta 12 meses.
+        /// </summary>
+        public async Task<ActionResult> ExportarIcs(string para, string desde, string hasta)
+        {
+            DateTime ini = Dia(desde) ?? new DateTime(HoraHonduras.Hoy.Year, 1, 1);
+            DateTime fin = Dia(hasta) ?? ini.AddMonths(12).AddDays(-1);
+            if (fin < ini || (fin - ini).TotalDays > 800) return BadRequest("El rango de fechas no es válido.");
+            para = (para ?? "colegio").Trim().ToLowerInvariant();
+            bool editor = PuedeEditar();
+
+            int? emp = SesionEntero(SesionUsuario.EmpId), rol = SesionEntero(SesionUsuario.RolId);
+            List<EventoCalendarioViewModel> lista;
+            string nombre;
+            if (para == "mio")
+            {
+                lista = await _service.ListRangoAsync(ini, fin, false, false, emp, rol);
+                nombre = "mi-calendario";
+            }
+            else if (para.StartsWith("rol:") || para.StartsWith("sec:"))
+            {
+                if (!editor) return Forbid();
+                if (!int.TryParse(para.Substring(4), out int refId)) return BadRequest("Elija el rol o la sección.");
+                string tipo = para.StartsWith("rol:") ? "rol" : "seccion";
+                var todos = await _service.ListRangoAsync(ini, fin, false, true, null, null);
+                lista = new List<EventoCalendarioViewModel>();
+                foreach (var e in todos)
+                {
+                    if (e.EsParaTodos) { lista.Add(e); continue; }
+                    var aud = await _service.AudienciaAsync(e.Eve_Id);
+                    if (aud.Any(a => a.Eva_Tipo == tipo && a.Eva_RefId == refId)) lista.Add(e);
+                }
+                nombre = "calendario-" + tipo + "-" + refId;
+            }
+            else
+            {
+                var todos = await _service.ListRangoAsync(ini, fin, false, true, null, null);
+                lista = todos.Where(e => e.EsParaTodos).ToList();
+                nombre = "calendario-colegio";
+            }
+            lista = lista.Where(e => e.Eve_EsPublicado).ToList();
+
+            var sb = new StringBuilder();
+            IcsLinea(sb, "BEGIN:VCALENDAR");
+            IcsLinea(sb, "VERSION:2.0");
+            IcsLinea(sb, "PRODID:-//Gestion Colegial//Calendario escolar//ES");
+            IcsLinea(sb, "CALSCALE:GREGORIAN");
+            IcsLinea(sb, "X-WR-CALNAME:Calendario escolar");
+            string marca = DateTime.UtcNow.ToString("yyyyMMdd'T'HHmmss'Z'");
+            foreach (var e in lista)
+            {
+                IcsLinea(sb, "BEGIN:VEVENT");
+                IcsLinea(sb, "UID:evento-" + e.Eve_Id + "@gestion-colegial");
+                IcsLinea(sb, "DTSTAMP:" + marca);
+                if (e.Eve_TodoElDia)
+                {
+                    // En iCal el fin de un día completo no cuenta: es el día siguiente.
+                    IcsLinea(sb, "DTSTART;VALUE=DATE:" + e.Eve_Inicio.ToString("yyyyMMdd"));
+                    IcsLinea(sb, "DTEND;VALUE=DATE:" + e.UltimoDia.AddDays(1).ToString("yyyyMMdd"));
+                }
+                else
+                {
+                    IcsLinea(sb, "DTSTART:" + e.Eve_Inicio.ToString("yyyyMMdd'T'HHmmss"));
+                    IcsLinea(sb, "DTEND:" + e.Eve_Fin.ToString("yyyyMMdd'T'HHmmss"));
+                }
+                IcsLinea(sb, "SUMMARY:" + IcsTexto(e.Eve_Titulo));
+                string desc = (e.Eve_Descripcion ?? "") + (e.EsParaTodos ? "" : (string.IsNullOrEmpty(e.Eve_Descripcion) ? "" : "\n") + "Para: " + e.Audiencia);
+                if (!string.IsNullOrWhiteSpace(desc)) IcsLinea(sb, "DESCRIPTION:" + IcsTexto(desc));
+                if (!string.IsNullOrWhiteSpace(e.Eve_Lugar)) IcsLinea(sb, "LOCATION:" + IcsTexto(e.Eve_Lugar));
+                IcsLinea(sb, "CATEGORIES:" + IcsTexto(e.Tipo.Etiqueta));
+                IcsLinea(sb, "END:VEVENT");
+            }
+            IcsLinea(sb, "END:VCALENDAR");
+            return File(new UTF8Encoding(false).GetBytes(sb.ToString()), "text/calendar; charset=utf-8", nombre + ".ics");
         }
 
         // ───────────────────────────── Feriados de Honduras ─────────────────────────────

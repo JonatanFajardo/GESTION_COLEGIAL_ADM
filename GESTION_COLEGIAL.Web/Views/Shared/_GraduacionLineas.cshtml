@@ -51,7 +51,7 @@
                                 @if (!r.EsObligatorio) {<span class="badge outline-badge-secondary ml-1">Opcional</span>}
                                 <div class="text-muted small">
                                     @GraduacionTextos.Tipo(r.Tipo)@(string.IsNullOrEmpty(avance) ? "" : " · " + avance)@(string.IsNullOrEmpty(r.Detalle) ? "" : " · " + r.Detalle)
-                                    @if (!M.Portal && r.Estado == "exento" && !string.IsNullOrEmpty(r.Motivo)) {<span> · Motivo: @r.Motivo</span>}
+                                    @if (!M.Portal && r.Estado == "exento" && !string.IsNullOrEmpty(r.Motivo)) {<span> · Dispensado — motivo: @r.Motivo@(string.IsNullOrEmpty(r.EximidoPor) ? "" : " · por " + r.EximidoPor)@(r.EximidoFecha.HasValue ? " el " + r.EximidoFecha.Value.ToString("dd/MM/yyyy") : "")</span>}
                                 </div>
                                 @if (horas)
                                 {

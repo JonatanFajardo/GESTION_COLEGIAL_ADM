@@ -20,6 +20,15 @@ namespace GESTION_COLEGIAL.UI.Controllers
             return Json(new { success = false, message = mensaje });
         }
 
+        /// <summary>
+        /// Regla por registro además del permiso por pantalla: una tarea solo la ve y toca su docente
+        /// (o quien ve todas las tareas). Los demás tipos no tienen regla por registro.
+        /// </summary>
+        private Task<bool> RegistroPermitido(string entidad, int id) =>
+            string.Equals(entidad, "Tarea", StringComparison.OrdinalIgnoreCase)
+                ? TareasAcceso.PuedeAsync(HttpContext, id)
+                : Task.FromResult(true);
+
         /// <summary>Lista los adjuntos de un registro.</summary>
         public async Task<ActionResult> ListAsync(string entidad, int id)
         {
@@ -27,6 +36,7 @@ namespace GESTION_COLEGIAL.UI.Controllers
             if (entidad == null) return Denegado("Tipo de registro desconocido.");
             var permisos = AlmacenAdjuntos.Permisos[entidad];
             if (!AlmacenAdjuntos.Puede(HttpContext, permisos.Ver)) return Denegado();
+            if (id > 0 && !await RegistroPermitido(entidad, id)) return Denegado();
 
             var lista = id > 0 ? await _cuentas.ListarAdjuntosAsync(entidad, id) : new();
             return Json(new
@@ -55,6 +65,7 @@ namespace GESTION_COLEGIAL.UI.Controllers
             if (entidad == null) return Denegado("Tipo de registro desconocido.");
             if (!AlmacenAdjuntos.Puede(HttpContext, AlmacenAdjuntos.Permisos[entidad].Editar)) return Denegado();
             if (id <= 0) return Rechazo("Guarde primero el registro y luego adjunte los archivos.");
+            if (!await RegistroPermitido(entidad, id)) return Denegado();
             if (archivo == null || archivo.Length == 0) return Rechazo("Elija un archivo.");
             if (archivo.Length > AlmacenAdjuntos.MaxBytes) return Rechazo("El archivo pesa más de 5 MB.");
 
@@ -95,6 +106,7 @@ namespace GESTION_COLEGIAL.UI.Controllers
             // El permiso sale del tipo de registro guardado, no de lo que mande el navegador.
             var permisos = AlmacenAdjuntos.Normalizar(adj.Adj_Entidad) is string e ? AlmacenAdjuntos.Permisos[e] : default;
             if (permisos.Ver == null || !AlmacenAdjuntos.Puede(HttpContext, permisos.Ver)) return Forbid();
+            if (!await RegistroPermitido(adj.Adj_Entidad, adj.Adj_EntidadId)) return Forbid();
 
             string fisica = AlmacenAdjuntos.RutaFisica(adj.Adj_Ruta);
             if (fisica == null || !System.IO.File.Exists(fisica)) return NotFound();
@@ -110,6 +122,7 @@ namespace GESTION_COLEGIAL.UI.Controllers
             if (adj == null) return Rechazo("No se encontró el archivo.");
             var permisos = AlmacenAdjuntos.Normalizar(adj.Adj_Entidad) is string e ? AlmacenAdjuntos.Permisos[e] : default;
             if (permisos.Editar == null || !AlmacenAdjuntos.Puede(HttpContext, permisos.Editar)) return Denegado();
+            if (!await RegistroPermitido(adj.Adj_Entidad, adj.Adj_EntidadId)) return Denegado();
 
             var r = await _cuentas.QuitarAdjuntoAsync(id);
             return r != null && r.Ok ? Json(new { success = true, message = "Archivo quitado." }) : Rechazo("No se pudo quitar el archivo.");

@@ -102,6 +102,19 @@
     {
         @if (!M.EsNuevo)
         {
+            @if (M.EnSerie)
+            {
+                string d1 = (string)M.Serie["Desde"], d2 = (string)M.Serie["Hasta"];
+                <div class="alert alert-light-info mb-4" role="note">
+                    <i class="bi bi-arrow-repeat mr-1"></i> Este día es el <strong>@M.Serie["Posicion"]</strong> de una serie de <strong>@M.Serie["Total"]</strong>
+                    (del @(d1.Substring(8, 2) + "/" + d1.Substring(5, 2)) al @(d2.Substring(8, 2) + "/" + d2.Substring(5, 2))).
+                    Lo que cambie aquí solo afecta a este día; publicar o quitar puede aplicarse a toda la serie.
+                    <div class="mt-2">
+                        <button type="button" class="btn btn-sm btn-primary mr-1" id="eve-publicar-serie"><i class="bi bi-send mr-1"></i> Publicar toda la serie</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" id="eve-despublicar-serie">Toda la serie a borrador</button>
+                    </div>
+                </div>
+            }
             <div class="statbox widget box box-shadow mb-4" id="eve-estado">
                 <div class="widget-content widget-content-area d-flex flex-wrap align-items-center justify-content-between">
                     <p class="mb-0 mr-3">
@@ -182,6 +195,25 @@
                         <input class="form-control" id="eve-fin" type="@(e.Eve_TodoElDia ? "date" : "datetime-local")" required value="@e.Eve_Fin.ToString(fmt)" />
                     </div>
                 </div>
+
+                @if (M.EsNuevo)
+                {
+                    <div class="form-row">
+                        <div class="col-md-6 form-group">
+                            <label for="eve-repite">Se repite</label>
+                            <select id="eve-repite" class="custom-select">
+                                <option value="">No se repite</option>
+                                <option value="semana">Cada semana</option>
+                                <option value="mes">Cada mes</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 form-group" id="eve-repite-caja" hidden>
+                            <label for="eve-repite-hasta">Hasta el</label>
+                            <input class="form-control" id="eve-repite-hasta" type="date" />
+                            <small class="text-muted">Se crea un día por cada repetición (máximo 120), todos como borrador.</small>
+                        </div>
+                    </div>
+                }
 
                 <div class="form-group mb-0">
                     <label for="eve-descripcion">Qué es (opcional)</label>
@@ -277,6 +309,14 @@
                             <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button>
                         </div>
                         <div class="modal-body">
+                            @if (M.EnSerie)
+                            {
+                                <div class="mb-3">
+                                    <div class="custom-control custom-radio"><input type="radio" class="custom-control-input" id="eve-qa-uno" name="eve-quitar-alcance" value="uno" checked /><label class="custom-control-label" for="eve-qa-uno">Solo este día</label></div>
+                                    <div class="custom-control custom-radio"><input type="radio" class="custom-control-input" id="eve-qa-desde" name="eve-quitar-alcance" value="desde" /><label class="custom-control-label" for="eve-qa-desde">Este día y los siguientes de la serie</label></div>
+                                    <div class="custom-control custom-radio"><input type="radio" class="custom-control-input" id="eve-qa-todos" name="eve-quitar-alcance" value="todos" /><label class="custom-control-label" for="eve-qa-todos">Toda la serie (@M.Serie["Total"] días)</label></div>
+                                </div>
+                            }
                             @if (e.Eve_EsPublicado && e.Eve_CierraColegio)
                             {
                                 <p class="mb-0">Es un día en que el colegio cierra: al quitarlo, ese día vuelve a tener pase de lista.</p>
@@ -312,6 +352,8 @@
             urlGuardar: "@Url.Action("GuardarAsync")",
             urlPublicar: "@Url.Action("PublicarAsync")",
             urlQuitar: "@Url.Action("EliminarAsync")",
+            urlQuitarSerie: "@Url.Action("EliminarSerieAsync")",
+            urlPublicarSerie: "@Url.Action("PublicarSerieAsync")",
             urlSecciones: "@Url.Action("SeccionesAsync")",
             urlPersonas: "@Url.Action("BuscarPersonasAsync")"
         });
