@@ -154,10 +154,10 @@ namespace GESTION_COLEGIAL.Business.Services.ModuloFinanzas
         /// <param name="mes">El mes (1-12)</param>
         /// <param name="anio">El año</param>
         /// <returns>Resultado de la generación con totales</returns>
-        public async Task<dynamic> GenerarMensualidad(int mes, int anio)
+        public async Task<dynamic> GenerarMensualidad(int mes, int anio, DateTime? fechaVencimiento = null, string comentario = null)
         {
             string url = $"CuentasCobrar/GenerarMensualidadAsync?mes={mes}&anio={anio}";
-            return await ApiRequests.PostAsyncWithResponse<dynamic>(url, new { mes, anio });
+            return await ApiRequests.PostAsyncWithResponse<dynamic>(url, new { mes, anio, fechaVencimiento, comentario });
         }
 
         /// <summary>

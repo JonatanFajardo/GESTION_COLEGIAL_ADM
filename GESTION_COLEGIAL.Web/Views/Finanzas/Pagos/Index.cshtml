@@ -17,7 +17,7 @@
 <div class="d-flex flex-wrap align-items-center justify-content-between layout-top-spacing mb-4 widget encabezado-pagina">
     <div class="mr-3">
         <h4 class="mb-1">Movimientos de caja</h4>
-        <p class="text-muted mb-0">Los cobros de hoy o de cualquier rango de fechas, con totales por forma de pago y por cajero.</p>
+        <p class="text-muted mb-0">Los cobros de hoy o de cualquier rango de fechas: filtre por forma de pago o cajero y vea los totales de lo que está mirando.</p>
     </div>
     @if (ViewBag.PuedeCrear == true)
     {
@@ -50,6 +50,27 @@
                 <button type="button" class="btn btn-outline-primary w-100" id="btn-ver"><i class="bi bi-search mr-1"></i> Ver rango</button>
             </div>
         </div>
+        <div class="form-row align-items-end">
+            <div class="col-md-3 col-6 mb-2">
+                <label for="f-forma">Forma de pago</label>
+                <select id="f-forma" class="custom-select"><option value="">Todas</option></select>
+            </div>
+            <div class="col-md-3 col-6 mb-2">
+                <label for="f-cajero">Cajero</label>
+                <select id="f-cajero" class="custom-select"><option value="">Todos</option></select>
+            </div>
+            <div class="col-md-3 col-6 mb-2">
+                <label for="f-estado">Estado</label>
+                <select id="f-estado" class="custom-select">
+                    <option value="">Válidos y anulados</option>
+                    <option value="validos">Solo válidos</option>
+                    <option value="anulados">Solo anulados</option>
+                </select>
+            </div>
+            <div class="col-md-3 col-6 mb-2">
+                <button type="button" class="btn btn-link px-0" id="btn-limpiar-filtros"><i class="bi bi-x-circle mr-1"></i> Quitar filtros</button>
+            </div>
+        </div>
     </div>
 </div>
 
@@ -72,10 +93,16 @@
             <p class="text-muted small mb-0 mt-2" id="k-anulados">Ninguno anulado</p>
         </div></div>
     </div>
-    <div class="col-xl-6 col-12 layout-spacing">
+    <div class="col-xl-3 col-md-6 col-12 layout-spacing">
         <div class="widget widget-card-four h-100"><div class="widget-content">
             <p class="mb-2 font-weight-bold">Por forma de pago</p>
-            <div id="k-formas" class="d-flex flex-wrap"><span class="text-muted small">—</span></div>
+            <div id="k-formas"><span class="text-muted small">—</span></div>
+        </div></div>
+    </div>
+    <div class="col-xl-3 col-md-6 col-12 layout-spacing">
+        <div class="widget widget-card-four h-100"><div class="widget-content">
+            <p class="mb-2 font-weight-bold">Por cajero</p>
+            <div id="k-cajeros"><span class="text-muted small">—</span></div>
         </div></div>
     </div>
 </div>

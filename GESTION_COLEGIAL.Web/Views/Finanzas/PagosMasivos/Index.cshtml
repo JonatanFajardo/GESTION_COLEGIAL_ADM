@@ -1,0 +1,119 @@
+@{
+    ViewBag.Title = "Pagos masivos";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+<div class="breadcrumb-wrapper-content">
+    <nav class="breadcrumb-style-one" aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="/">Inicio</a></li>
+            <li class="breadcrumb-item">Caja</li>
+            <li class="breadcrumb-item active" aria-current="page">Pagos masivos</li>
+        </ol>
+    </nav>
+</div>
+
+<div class="d-flex flex-wrap align-items-center justify-content-between layout-top-spacing mb-4 widget encabezado-pagina">
+    <div class="mr-3">
+        <h4 class="mb-1">Pagos masivos</h4>
+        <p class="text-muted mb-0">Aplique el mismo pago o crédito (beca, pago de empresa, convenio) a varios alumnos. Cada uno recibe un pago normal con su recibo.</p>
+    </div>
+</div>
+@Html.AntiForgeryToken()
+
+<div class="statbox widget box box-shadow mb-4">
+    <div class="widget-header"><div class="row"><div class="col-12"><h4>1. ¿A quiénes?</h4></div></div></div>
+    <div class="widget-content widget-content-area">
+        <div class="form-row">
+            <div class="col-md-4 mb-2"><label for="a-nivel">Nivel</label><select id="a-nivel" class="custom-select"></select></div>
+            <div class="col-md-4 mb-2"><label for="a-grado">Grado</label><select id="a-grado" class="custom-select"></select></div>
+            <div class="col-md-4 mb-2"><label for="a-seccion">Sección</label><select id="a-seccion" class="custom-select"></select></div>
+        </div>
+        <small class="text-muted">Solo alumnos activos. Sin elegir nada se incluye a todo el colegio.</small>
+    </div>
+</div>
+
+<div class="statbox widget box box-shadow mb-4">
+    <div class="widget-header"><div class="row"><div class="col-12"><h4>2. ¿Qué pago?</h4></div></div></div>
+    <div class="widget-content widget-content-area">
+        <div class="form-row">
+            <div class="col-md-4 mb-2">
+                <label for="p-tipo">Tipo de pago <span class="text-danger">*</span></label>
+                <select id="p-tipo" class="custom-select">
+                    <option value="">-- Seleccione --</option>
+                    <option>Pago de empresa</option><option>Beca</option><option>Convenio</option><option>Otro</option>
+                </select>
+            </div>
+            <div class="col-md-4 mb-2">
+                <label for="p-forma">Forma de pago <span class="text-danger">*</span></label>
+                <select id="p-forma" class="custom-select"><option value="">-- Seleccione --</option></select>
+                <small class="text-muted">Una beca o un convenio no es efectivo: evite "Efectivo" para no descuadrar la caja.</small>
+            </div>
+            <div class="col-md-4 mb-2">
+                <label for="p-ref">Referencia</label>
+                <input type="text" id="p-ref" class="form-control" maxlength="60" placeholder="N.º de convenio, cheque, oficio…" />
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="col-md-4 mb-2">
+                <label class="d-block">Cuánto</label>
+                <div class="custom-control custom-radio"><input type="radio" id="m-fijo" name="p-modo" value="Fijo" class="custom-control-input" checked /><label class="custom-control-label" for="m-fijo">Un monto igual para cada alumno</label></div>
+                <div class="custom-control custom-radio"><input type="radio" id="m-total" name="p-modo" value="Total" class="custom-control-input" /><label class="custom-control-label" for="m-total">Cubrir toda la deuda de cada alumno</label></div>
+            </div>
+            <div class="col-md-3 mb-2" id="caja-monto">
+                <label for="p-monto">Monto por alumno (L) <span class="text-danger">*</span></label>
+                <input type="number" step="0.01" min="0.01" id="p-monto" class="form-control" />
+                <div class="custom-control custom-checkbox mt-2"><input type="checkbox" id="p-soloDeuda" class="custom-control-input" checked /><label class="custom-control-label" for="p-soloDeuda">Solo alumnos con deuda</label></div>
+            </div>
+            <div class="col-md-5 mb-2">
+                <label for="p-desc">Descripción</label>
+                <input type="text" id="p-desc" class="form-control" maxlength="200" placeholder="Ej.: Beca deportiva 2026, Empresa XYZ…" />
+                <small class="text-muted">Queda en el recibo de cada alumno.</small>
+            </div>
+        </div>
+        <button type="button" class="btn btn-primary" id="btn-previa"><i class="bi bi-eye mr-1"></i> Ver vista previa</button>
+    </div>
+</div>
+
+<div id="previa" class="d-none">
+    <div class="row">
+        <div class="col-md-3 col-6 layout-spacing"><div class="widget widget-card-four"><div class="widget-content"><div class="w-content"><div class="w-info"><h6 class="value" id="r-alumnos">—</h6><p>Alumnos marcados</p></div><div><div class="w-icon"><i class="bi bi-people"></i></div></div></div></div></div></div>
+        <div class="col-md-3 col-6 layout-spacing"><div class="widget widget-card-four"><div class="widget-content"><div class="w-content"><div class="w-info"><h6 class="value text-success" id="r-pago">—</h6><p>Total del pago</p></div><div><div class="w-icon"><i class="bi bi-cash-stack"></i></div></div></div></div></div></div>
+        <div class="col-md-3 col-6 layout-spacing"><div class="widget widget-card-four"><div class="widget-content"><div class="w-content"><div class="w-info"><h6 class="value" id="r-aplica">—</h6><p>Se aplica a deuda</p></div><div><div class="w-icon"><i class="bi bi-check2-circle"></i></div></div></div></div></div></div>
+        <div class="col-md-3 col-6 layout-spacing"><div class="widget widget-card-four"><div class="widget-content"><div class="w-content"><div class="w-info"><h6 class="value text-info" id="r-exc">—</h6><p>A saldo a favor</p></div><div><div class="w-icon"><i class="bi bi-piggy-bank"></i></div></div></div></div></div></div>
+    </div>
+    <div class="statbox widget box box-shadow mb-4">
+        <div class="widget-header"><div class="row"><div class="col-12"><h4>3. Revise y confirme</h4></div></div></div>
+        <div class="widget-content widget-content-area">
+            <div class="table-responsive" style="max-height:480px;overflow:auto;">
+                <table class="table table-sm table-hover mb-0">
+                    <thead><tr><th><input type="checkbox" id="m-todos" checked aria-label="Marcar todos" /></th><th>Alumno</th><th>Ubicación</th><th class="text-right">Debe</th><th class="text-right">Pago</th><th class="text-right">Se aplica</th><th class="text-right">Saldo a favor</th></tr></thead>
+                    <tbody id="previa-tbody"></tbody>
+                </table>
+            </div>
+            <div class="d-flex justify-content-end mt-3">
+                <button type="button" class="btn btn-success" id="btn-aplicar"><i class="bi bi-check-circle mr-1"></i> Aplicar el pago a <span id="n-aplicar">0</span> alumnos</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="resultado" class="d-none"></div>
+
+<div class="statbox widget box box-shadow mb-4">
+    <div class="widget-header"><div class="row"><div class="col-12"><h4>Últimos pagos masivos</h4></div></div></div>
+    <div class="widget-content widget-content-area">
+        <div class="table-responsive">
+            <table class="table table-sm mb-0">
+                <thead><tr><th>Lote</th><th>Fecha</th><th>Tipo</th><th>Descripción / referencia</th><th>Forma</th><th>A quiénes</th><th class="text-right">Alumnos</th><th class="text-right">Total</th><th>Cajero</th></tr></thead>
+                <tbody id="historial"><tr><td colspan="9" class="text-center text-muted">Cargando…</td></tr></tbody>
+            </table>
+        </div>
+        <small class="text-muted">Para deshacer el pago de un alumno, anúlelo desde su cuenta (Cuenta del alumno › Pagos).</small>
+    </div>
+</div>
+
+@section Scripts{
+    <script src="~/Content/js/pages/finanzas/caja-comun.js" asp-append-version="true"></script>
+    <script src="~/Content/js/pages/finanzas/caja-audiencia.js" asp-append-version="true"></script>
+    <script src="~/Content/js/pages/finanzas/pagosmasivos.js" asp-append-version="true"></script>
+}

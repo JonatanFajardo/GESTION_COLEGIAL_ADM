@@ -17,7 +17,7 @@
 <div class="d-flex flex-wrap align-items-center justify-content-between layout-top-spacing mb-4 widget encabezado-pagina">
     <div class="mr-3">
         <h4 class="mb-1">Generar mensualidades</h4>
-        <p class="text-muted mb-0">Genera las cuentas por cobrar de mensualidades para todos los alumnos activos.</p>
+        <p class="text-muted mb-0">Genera las mensualidades de todos los alumnos activos, o un cargo (materiales, examen, transporte…) para un grupo de alumnos.</p>
     </div>
     <div class="mt-2 mt-md-0">
         <span class="badge outline-badge-primary"><i class="bi bi-shield-check mr-1"></i> Sin cargos por mora</span>
@@ -74,6 +74,19 @@
                     <i class="bi bi-check-circle mr-1"></i> Generar mensualidad
                 </button>
 
+                <div class="text-left mt-3 border-top pt-3">
+                    <div class="form-row">
+                        <div class="form-group col-md-5 mb-2">
+                            <label for="vence-mensualidad" class="small">Vence (opcional)</label>
+                            <input type="date" class="form-control form-control-sm" id="vence-mensualidad" />
+                        </div>
+                        <div class="form-group col-md-7 mb-2">
+                            <label for="coment-mensualidad" class="small">Comentario (opcional)</label>
+                            <input type="text" class="form-control form-control-sm" id="coment-mensualidad" maxlength="150" placeholder="Se ve en el estado de cuenta" />
+                        </div>
+                    </div>
+                    <small class="text-muted d-block">Sin fecha, vence 10 días después de generarlas. Los cargos vencidos se marcan en rojo.</small>
+                </div>
                 <small class="text-muted mt-2 d-block">Se generará para todos los alumnos activos.</small>
             </div>
         </div>
@@ -146,6 +159,55 @@
     </div>
 </div>
 
+<!-- Cargo a un grupo de alumnos -->
+<div class="statbox widget box box-shadow mb-4" id="card-grupo">
+    <div class="widget-header">
+        <div class="d-flex justify-content-between align-items-center pr-3">
+            <h4><i class="bi bi-people mr-1"></i> Cargo a un grupo de alumnos</h4>
+            <span class="badge badge-secondary">Materiales, examen, transporte…</span>
+        </div>
+    </div>
+    <div class="widget-content widget-content-area">
+        @Html.AntiForgeryToken()
+        <div class="form-row">
+            <div class="col-md-4 mb-2"><label for="a-nivel">Nivel</label><select id="a-nivel" class="custom-select"></select></div>
+            <div class="col-md-4 mb-2"><label for="a-grado">Grado</label><select id="a-grado" class="custom-select"></select></div>
+            <div class="col-md-4 mb-2"><label for="a-seccion">Sección</label><select id="a-seccion" class="custom-select"></select></div>
+        </div>
+        <div class="form-row">
+            <div class="col-md-3 mb-2">
+                <label for="g-concepto">Concepto <span class="text-danger">*</span></label>
+                <select id="g-concepto" class="custom-select"><option value="">-- Seleccione --</option></select>
+            </div>
+            <div class="col-md-2 mb-2">
+                <label for="g-monto">Monto (L) <span class="text-danger">*</span></label>
+                <input type="number" step="0.01" min="0.01" id="g-monto" class="form-control" />
+            </div>
+            <div class="col-md-3 mb-2">
+                <label for="g-vence">Vence <span class="text-danger">*</span></label>
+                <input type="date" id="g-vence" class="form-control" />
+            </div>
+            <div class="col-md-4 mb-2">
+                <label for="g-coment">Comentario (opcional)</label>
+                <input type="text" id="g-coment" class="form-control" maxlength="150" placeholder="Se ve en el estado de cuenta" />
+            </div>
+        </div>
+        <button type="button" class="btn btn-primary" id="g-previa"><i class="bi bi-eye mr-1"></i> Ver vista previa</button>
+        <div id="g-previa-panel" class="d-none mt-3">
+            <div class="alert alert-light-primary" id="g-resumen"></div>
+            <div class="table-responsive" style="max-height:360px;overflow:auto;">
+                <table class="table table-sm table-hover mb-0">
+                    <thead><tr><th><input type="checkbox" id="g-todos" checked aria-label="Marcar todos" /></th><th>Alumno</th><th>Ubicación</th><th class="text-right">Debe hoy</th><th></th></tr></thead>
+                    <tbody id="g-tbody"></tbody>
+                </table>
+            </div>
+            <div class="d-flex justify-content-end mt-3">
+                <button type="button" class="btn btn-success" id="g-generar"><i class="bi bi-check-circle mr-1"></i> Generar el cargo a <span id="g-n">0</span> alumnos</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <!-- Panel de Resultados -->
 <div class="statbox widget box box-shadow mb-4 d-none" id="panel-resultados">
     <div class="widget-header">
@@ -156,6 +218,9 @@
 
 
 @section Scripts {
+    <script src="~/Content/js/pages/finanzas/caja-comun.js" asp-append-version="true"></script>
+    <script src="~/Content/js/pages/finanzas/caja-audiencia.js" asp-append-version="true"></script>
+    <script src="~/Content/js/pages/finanzas/cargosgrupo.js" asp-append-version="true"></script>
     <script>
         $(function () {
 
@@ -202,7 +267,7 @@
             $.ajax({
                 url: '@Url.Action("GenerarMensualidadAsync", "CuentasCobrar")',
                 type: 'POST',
-                data: { mes: mes, anio: anio },
+                data: { mes: mes, anio: anio, fechaVencimiento: $('#vence-mensualidad').val() || null, comentario: $('#coment-mensualidad').val() || null },
                 beforeSend: function () {
                     toastr.info('Generando mensualidades, por favor espere...');
                     $('button').prop('disabled', true);
@@ -229,6 +294,11 @@
         }
 
         function mostrarResultado(data) {
+            // La API responde en PascalCase; la pantalla lo leía en minúsculas.
+            var c = function (a, b) { return data[a] !== undefined ? data[a] : data[b]; };
+            data = { totalGenerados: c('totalGenerados', 'TotalGenerados'), montoTotal: c('montoTotal', 'MontoTotal'),
+                     nombreMes: c('nombreMes', 'NombreMes'), anio: c('anio', 'Anio'), mensaje: c('mensaje', 'Mensaje') };
+            data.montoTotal = parseFloat(data.montoTotal) || 0;
             const html = `
                 <div class="alert alert-light-success mb-0">
                     <div class="row text-center">

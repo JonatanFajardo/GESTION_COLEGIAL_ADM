@@ -460,7 +460,7 @@
                 </li>
             }
 
-            @if (tiene("Listado de pagos") || tiene("Listado de cuentas por cobrar") || tiene("Arqueo de caja") || tiene("Nomina Docentes") || (tiene("Cartera") && !esAdmin) || tiene("Gastos") || tiene("Depósitos al banco") || tiene("Presupuesto"))
+            @if (tiene("Listado de pagos") || tiene("Listado de cuentas por cobrar") || tiene("Planes y promesas de pago") || tiene("Pagos masivos") || tiene("Estados de cuenta en lote") || tiene("Arqueo de caja") || tiene("Nomina Docentes") || (tiene("Cartera") && !esAdmin) || tiene("Gastos") || tiene("Depósitos al banco") || tiene("Presupuesto"))
             {
                 <li class="menu">
                     <a href="#Financiero" data-toggle="collapse" aria-expanded="false" class="dropdown-toggle">
@@ -482,7 +482,7 @@
                             <li>@Html.ActionLink("Cartera de cobros", "Index", "Cartera")</li>
                         }
 
-                        @if (tiene("Listado de pagos") || tiene("Listado de cuentas por cobrar") || tiene("Arqueo de caja"))
+                        @if (tiene("Listado de pagos") || tiene("Listado de cuentas por cobrar") || tiene("Planes y promesas de pago") || tiene("Pagos masivos") || tiene("Estados de cuenta en lote") || tiene("Arqueo de caja"))
                         {
                             <li class="submenu-header">Caja</li>
                         }
@@ -491,6 +491,9 @@
                         @if (tiene("Crear pagos"))                { <li>@Html.ActionLink("Nuevo pago",          "NuevoPago",     "Pagos")</li> }
                         @if (tiene("Listado de cuentas por cobrar")) { <li>@Html.ActionLink("Cuenta del alumno",   "EstadoCuenta",  "CuentasCobrar")</li> }
                         @if (tiene("Crear pagos") || tiene("Crear cuentas por cobrar")) { <li>@Html.ActionLink("Cargos masivos",      "CargosMasivos", "CuentasCobrar")</li> }
+                        @if (tiene("Planes y promesas de pago")) { <li>@Html.ActionLink("Planes y promesas",   "Index",         "PlanesPago")</li> }
+                        @if (tiene("Pagos masivos"))             { <li>@Html.ActionLink("Pagos masivos",       "Index",         "PagosMasivos")</li> }
+                        @if (tiene("Estados de cuenta en lote")) { <li>@Html.ActionLink("Estados de cuenta en lote", "Index",   "EstadosCuentaLote")</li> }
                         @if (tiene("Arqueo de caja"))           { <li>@Html.ActionLink("Cierre de caja",    "Index", "ArqueosCajaAdm")</li> }
 
                         @if (tiene("Gastos") || tiene("Depósitos al banco") || tiene("Presupuesto"))
