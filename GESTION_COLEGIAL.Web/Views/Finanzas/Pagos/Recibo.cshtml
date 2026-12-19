@@ -304,7 +304,7 @@
         @if (Model.Lineas != null && Model.Lineas.Count > 0)
         {
             <div class="seccion">
-                <div class="seccion-titulo">Cargos pagados</div>
+                <div class="seccion-titulo">Reparto del pago: cargos cubiertos</div>
                 <table class="tabla-lineas">
                     <thead><tr><th>Concepto</th><th>Periodo</th><th class="num">Descuento</th><th class="num">Pagado</th></tr></thead>
                     <tbody>
@@ -327,6 +327,10 @@
             <div class="total-label">MONTO TOTAL PAGADO</div>
             <div class="total-monto">L. @Model.MontoTotal.ToString("N2")</div>
         </div>
+        @if (Model.Excedente > 0)
+        {
+            <div class="saldo-linea">Lo que sobró del pago pasó a saldo a favor del alumno: <strong>L. @Model.Excedente.ToString("N2")</strong></div>
+        }
         <div class="saldo-linea">Saldo pendiente del alumno: <strong>L. @Model.SaldoPendiente.ToString("N2")</strong></div>
 
         <!-- Información del Usuario -->

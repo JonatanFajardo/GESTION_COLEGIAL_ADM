@@ -39,6 +39,8 @@ namespace GESTION_COLEGIAL.Business.Models
         public string ColegioNombre { get; set; } = string.Empty;
         public string ColegioTelefono { get; set; } = string.Empty;
         public string ColegioDireccion { get; set; } = string.Empty;
+        /// <summary>Lo que sobró del pago y pasó a saldo a favor.</summary>
+        public decimal Excedente { get; set; }
         public System.Collections.Generic.List<ReciboLineaViewModel> Lineas { get; set; } = new System.Collections.Generic.List<ReciboLineaViewModel>();
 
         // Información de auditoría

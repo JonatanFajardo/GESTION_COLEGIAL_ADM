@@ -3,6 +3,7 @@ using GESTION_COLEGIAL.Business.Services;
 using GESTION_COLEGIAL.UI.Extensions;
 using GESTION_COLEGIAL.UI.Helpers;
 using System.Linq;
+using Newtonsoft.Json.Linq;
 using System.Threading.Tasks;
 using GESTION_COLEGIAL.Business.Services.ModuloFinanzas;
 using GESTION_COLEGIAL.UI.Filters;
@@ -13,7 +14,7 @@ namespace GESTION_COLEGIAL.UI.Controllers
     /// Controlador para la gestión de cuentas por cobrar.
     /// </summary>
     [SessionManager("Listado de cuentas por cobrar")]
-    public class CuentasCobrarController : BaseController
+    public class CuentasCobrarController : CajaBaseController
     {
         private readonly CuentasCobrarService cuentasCobrarService = new CuentasCobrarService();
         private readonly PagosService pagosService = new PagosService();
@@ -57,6 +58,8 @@ namespace GESTION_COLEGIAL.UI.Controllers
             ViewBag.AlumnoId = alumnoId ?? 0;
             ViewBag.Identidad = identidad ?? string.Empty;
             ViewBag.PuedeCorregir = PuedeCorregir();
+            ViewBag.PuedePlanes = string.Equals(Session[SesionUsuario.RoleName] as string, "admin", System.StringComparison.OrdinalIgnoreCase)
+                                  || TienePantalla("Planes y promesas de pago");
             return View();
         }
 
@@ -67,6 +70,26 @@ namespace GESTION_COLEGIAL.UI.Controllers
         public ActionResult CargosMasivos()
         {
             return View();
+        }
+
+        /// <summary>Vista previa del cargo a un grupo: quiénes lo recibirían y cuánto sería en total.</summary>
+        [HttpPost]
+        [SessionManager("Crear pagos|Crear cuentas por cobrar")]
+        public async Task<ActionResult> CargosMasivosPrevisualizarAsync([FromBody] JObject filtros)
+        {
+            if (filtros == null) return RechazoCaja("No llegaron datos.");
+            return RespuestaCaja(await caja.PostAsync("CargosMasivosPrevisualizarAsync", filtros));
+        }
+
+        /// <summary>Genera el cargo (concepto, monto, vencimiento y comentario) a los alumnos marcados.</summary>
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [SessionManager("Crear pagos|Crear cuentas por cobrar")]
+        public async Task<ActionResult> CargosMasivosGenerarAsync([FromBody] JObject datos)
+        {
+            if (datos == null) return RechazoCaja("No llegaron datos.");
+            datos["UsuarioId"] = GetUsuarioId();
+            return RespuestaCaja(await caja.PostAsync("CargosMasivosGenerarAsync", datos));
         }
 
         /// <summary>
@@ -163,11 +186,13 @@ namespace GESTION_COLEGIAL.UI.Controllers
         /// </summary>
         [HttpPost]
         [SessionManager("Crear pagos|Crear cuentas por cobrar")]
-        public async Task<ActionResult> GenerarMensualidadAsync(int mes, int anio)
+        public async Task<ActionResult> GenerarMensualidadAsync(int mes, int anio, System.DateTime? fechaVencimiento = null, string comentario = null)
         {
             try
             {
-                var result = await cuentasCobrarService.GenerarMensualidad(mes, anio);
+                var result = await cuentasCobrarService.GenerarMensualidad(mes, anio, fechaVencimiento, comentario);
+                // La API responde una lista con el resumen; la pantalla recibe el resumen solo.
+                if (result is JArray lista) result = lista.Count > 0 ? lista[0] : null;
                 return AjaxResult(result);
             }
             catch (System.Exception ex)

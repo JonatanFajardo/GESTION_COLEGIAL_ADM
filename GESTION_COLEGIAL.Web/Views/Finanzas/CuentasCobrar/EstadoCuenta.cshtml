@@ -2,6 +2,7 @@
     ViewBag.Title = "Cuenta del alumno";
     Layout = "~/Views/Shared/_Layout.cshtml";
     bool puedeCorregir = ViewBag.PuedeCorregir == true;
+    bool puedePlanes = ViewBag.PuedePlanes == true;
 }
 <div class="breadcrumb-wrapper-content d-print-none">
     <nav class="breadcrumb-style-one" aria-label="breadcrumb">
@@ -25,6 +26,10 @@
         {
             <button type="button" class="btn btn-outline-primary mr-2 mb-1" data-accion="devolver" id="btn-devolver" disabled><i class="bi bi-arrow-counterclockwise mr-1"></i> Devolver dinero</button>
             <button type="button" class="btn btn-outline-primary mr-2 mb-1" data-accion="saldo" id="btn-usar-saldo" disabled><i class="bi bi-piggy-bank mr-1"></i> Usar saldo a favor</button>
+        }
+        @if (puedePlanes)
+        {
+            <a href="#" id="btn-negociar" class="btn btn-outline-primary mr-2 mb-1"><i class="bi bi-calendar2-check mr-1"></i> Planes y promesas</a>
         }
         <a href="#" id="btn-cobrar" class="btn btn-primary mb-1"><i class="bi bi-cash-coin mr-1"></i> Cobrar</a>
     </div>
@@ -60,6 +65,8 @@
         <div id="info-alumno-impresion"></div>
         <hr />
     </div>
+
+    <div id="aviso-negociacion" class="d-none d-print-none"></div>
 
     <div class="row">
         <div class="col-xl-3 col-md-6 col-12 layout-spacing">
@@ -204,7 +211,8 @@
         CuentaAlumno.init({
             alumnoId: @((int)ViewBag.AlumnoId),
             identidad: "@Html.Raw(System.Text.Encodings.Web.JavaScriptEncoder.Default.Encode((string)ViewBag.Identidad ?? ""))",
-            puedeCorregir: @(puedeCorregir ? "true" : "false")
+            puedeCorregir: @(puedeCorregir ? "true" : "false"),
+            puedePlanes: @(puedePlanes ? "true" : "false")
         });
     </script>
 }

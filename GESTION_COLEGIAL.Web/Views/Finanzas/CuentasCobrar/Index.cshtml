@@ -25,6 +25,14 @@
         {
             <a href="@Url.Action("Index", "Cartera")" class="btn btn-outline-primary mr-2"><i class="bi bi-diagram-3 mr-1"></i> Deuda por nivel</a>
         }
+        @if (string.Equals(Session["RoleName"] as string, "admin", StringComparison.OrdinalIgnoreCase) || GESTION_COLEGIAL.UI.Filters.SessionManager.TienePantalla(Session["pantallas"] as string, "Planes y promesas de pago"))
+        {
+            <a href="@Url.Action("Index", "PlanesPago")" class="btn btn-outline-primary mr-2"><i class="bi bi-calendar2-check mr-1"></i> Planes y promesas</a>
+        }
+        @if (string.Equals(Session["RoleName"] as string, "admin", StringComparison.OrdinalIgnoreCase) || GESTION_COLEGIAL.UI.Filters.SessionManager.TienePantalla(Session["pantallas"] as string, "Estados de cuenta en lote"))
+        {
+            <a href="@Url.Action("Index", "EstadosCuentaLote")" class="btn btn-outline-primary mr-2"><i class="bi bi-files mr-1"></i> Estados en lote</a>
+        }
         <a href="@Url.Action("CargosMasivos", "CuentasCobrar")" class="btn btn-outline-primary mr-2"><i class="bi bi-collection mr-1"></i> Cargos masivos</a>
         <a href="@Url.Action("NuevoPago", "Pagos")" class="btn btn-primary"><i class="bi bi-cash-coin mr-1"></i> Nuevo pago</a>
     </div>
