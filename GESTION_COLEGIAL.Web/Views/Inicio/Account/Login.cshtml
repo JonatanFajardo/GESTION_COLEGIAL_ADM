@@ -78,6 +78,11 @@
                         {
                             @Html.AntiForgeryToken()
 
+                            if (!string.IsNullOrEmpty((string)ViewBag.Aviso))
+                            {
+                                <div class="aviso-ok" role="status" style="background:#dcfce7;border:1px solid #bbf7d0;color:#166534;padding:12px;border-radius:6px;margin-bottom:1.5rem;">@ViewBag.Aviso</div>
+                            }
+
                             if (!ViewData.ModelState.IsValid)
                             {
                                 <div class="error-message">
@@ -126,6 +131,7 @@
                                     @Html.CheckBoxFor(m => m.RememberMe, new { id = "remember" })
                                     @Html.LabelFor(m => m.RememberMe, "Recordarme", new { @for = "remember" })
                                 </div>
+                                <a href="@Url.Action("OlvideContrasena", "Account")" class="forgot-password">¿Olvidó su contraseña?</a>
                             </div>
 
                             <button type="submit" class="submit-button">

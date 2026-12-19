@@ -1,0 +1,36 @@
+@* Marco de las pantallas de cuenta sin sesión (olvidé mi contraseña, nueva contraseña, activar cuenta):
+   misma pieza visual que el inicio de sesión, en una sola columna. *@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>@ViewBag.Title - EduManager</title>
+    <link rel="stylesheet" href="~/Content/login.css" asp-append-version="true">
+    <link rel="stylesheet" href="~/css/pages/inicio/auth-cuenta.css" asp-append-version="true">
+</head>
+<body>
+    <div class="container">
+        <div class="background-shapes">
+            <div class="shape shape-1"></div>
+            <div class="shape shape-2"></div>
+        </div>
+        <div class="content-wrapper auth-solo">
+            <div class="form-section">
+                <div class="form-card">
+                    <div class="mobile-logo">
+                        <div class="mobile-logo-box">
+                            <svg class="logo-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M22 10v6M2 10l10-5 10 5-10 5z"></path>
+                                <path d="M6 12v5c3 3 9 3 12 0v-5"></path>
+                            </svg>
+                        </div>
+                        <h1 class="mobile-logo-title">EduManager</h1>
+                    </div>
+                    @RenderBody()
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

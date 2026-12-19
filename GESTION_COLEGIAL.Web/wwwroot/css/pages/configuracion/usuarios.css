@@ -1,0 +1,19 @@
+/* Usuarios: buscador de empleado y botones de cuenta. */
+.emp-buscador { position: relative; }
+.emp-resultados {
+    position: absolute;
+    z-index: 1060;
+    left: 0;
+    right: 0;
+    max-height: 240px;
+    overflow-y: auto;
+    background: #fff;
+    border: 1px solid #e0e6ed;
+    border-radius: 6px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, .12);
+}
+.emp-resultados .emp-op { padding: 8px 12px; cursor: pointer; color: #3b3f5c; }
+.emp-resultados .emp-op:hover, .emp-resultados .emp-op:focus { background: #f1f2f3; }
+.emp-resultados .emp-op small { display: block; color: #888ea8; }
+.emp-resultados .emp-vacio { padding: 8px 12px; color: #888ea8; }
+.usu-cuenta .btn { padding: .15rem .45rem; }

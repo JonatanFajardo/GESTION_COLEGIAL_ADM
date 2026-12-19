@@ -1,0 +1,29 @@
+@{
+    ViewBag.Title = "Recuperar contraseña";
+    Layout = "~/Views/Shared/_LayoutAuth.cshtml";
+}
+<div class="form-header">
+    <h2>¿Olvidó su contraseña?</h2>
+    <p>Escriba su usuario o el correo con que está registrado y le enviaremos un enlace para elegir una nueva.</p>
+</div>
+
+@if (ViewBag.Enviado == true)
+{
+    <div class="aviso-ok" role="status">
+        Si los datos coinciden con una cuenta que tiene correo, le enviamos un enlace. Revise su bandeja (y la carpeta de correo no deseado).
+        El enlace sirve una sola vez y vence en 1 hora.
+    </div>
+}
+
+@using (Html.BeginForm("OlvideContrasena", "Account", FormMethod.Post, new { @class = "login-form", id = "formOlvide" }))
+{
+    @Html.AntiForgeryToken()
+    <div class="form-group">
+        <label for="identificador">Usuario o correo</label>
+        <div class="input-wrapper">
+            <input type="text" id="identificador" name="identificador" class="form-control" placeholder="usuario o correo@ejemplo.com" maxlength="150" required autocomplete="username" />
+        </div>
+    </div>
+    <button type="submit" class="submit-button"><span>Enviarme el enlace</span></button>
+}
+<a class="volver" href="@Url.Action("Login", "Account")">Volver a iniciar sesión</a>

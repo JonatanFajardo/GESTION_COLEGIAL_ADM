@@ -1,5 +1,6 @@
 using GESTION_COLEGIAL.Business.Services;
 using GESTION_COLEGIAL.UI.Filters;
+using GESTION_COLEGIAL.UI.Compat;
 using System.Threading.Tasks;
 
 namespace GESTION_COLEGIAL.UI.Controllers
@@ -10,6 +11,58 @@ namespace GESTION_COLEGIAL.UI.Controllers
         private readonly PerfilService _service = new PerfilService();
         private readonly AccountService _cuenta = new AccountService();
         private readonly PreferenciasAvisosService _avisos = new PreferenciasAvisosService();
+        private readonly CuentasService _cuentasApi = new CuentasService();
+
+        private static string CarpetaFotos => RutasApp.MapPath("~/App_Data/fotos");
+        private const int MaxFotoBytes = 2 * 1024 * 1024;
+
+        /// <summary>
+        /// Sube o cambia la foto propia (JPG o PNG, hasta 2 MB). Se guarda en App_Data/fotos y la dirección
+        /// queda en Per_Imagen de la persona ligada a la cuenta (la misma foto se ve en los listados).
+        /// </summary>
+        [HttpPost]
+        [RequestSizeLimit(MaxFotoBytes + 256 * 1024)]
+        public async Task<ActionResult> SubirFoto(IFormFile foto)
+        {
+            if (foto == null || foto.Length == 0) return Rechazo("Elija una imagen.");
+            if (foto.Length > MaxFotoBytes) return Rechazo("La imagen pesa más de 2 MB.");
+            string ext = Path.GetExtension(foto.FileName ?? "").ToLowerInvariant();
+            if (ext == ".jpeg") ext = ".jpg";
+            if (ext != ".jpg" && ext != ".png") return Rechazo("Solo se permiten imágenes JPG o PNG.");
+
+            var inicio = new byte[4];
+            using (var l = foto.OpenReadStream()) { await l.ReadAsync(inicio, 0, 4); }
+            bool ok = ext == ".png" ? inicio[0] == 0x89 && inicio[1] == 0x50 && inicio[2] == 0x4E && inicio[3] == 0x47
+                                    : inicio[0] == 0xFF && inicio[1] == 0xD8 && inicio[2] == 0xFF;
+            if (!ok) return Rechazo("El archivo no es una imagen " + ext.TrimStart('.').ToUpperInvariant() + " válida.");
+
+            int usuId = GetUsuarioId();
+            int perId = await _cuentasApi.PerIdAsync(usuId);
+            if (perId <= 0) return Rechazo("Su cuenta no está ligada a una persona (empleado): no se puede guardar la foto.");
+
+            Directory.CreateDirectory(CarpetaFotos);
+            foreach (var vieja in Directory.GetFiles(CarpetaFotos, "perfil-" + perId + ".*")) System.IO.File.Delete(vieja);
+            using (var destino = new FileStream(Path.Combine(CarpetaFotos, "perfil-" + perId + ext), FileMode.Create))
+            {
+                await foto.CopyToAsync(destino);
+            }
+
+            string direccion = Url.Action("Foto", "Perfil", new { id = perId, v = DateTimeOffset.UtcNow.ToUnixTimeSeconds() });
+            var r = await _cuentasApi.GuardarImagenPerfilAsync(usuId, direccion);
+            if (r == null || !r.Ok) return Rechazo(r?.Mensaje ?? "No se pudo guardar la foto.");
+            return Json(new { success = true, url = direccion, message = "Foto actualizada." });
+        }
+
+        /// <summary>Muestra la foto de una persona (cualquier usuario con sesión).</summary>
+        public ActionResult Foto(int id)
+        {
+            foreach (var ext in new[] { ".jpg", ".png" })
+            {
+                string ruta = Path.Combine(CarpetaFotos, "perfil-" + id + ext);
+                if (System.IO.File.Exists(ruta)) return PhysicalFile(ruta, ext == ".png" ? "image/png" : "image/jpeg");
+            }
+            return NotFound();
+        }
 
         public async Task<ActionResult> Index()
         {

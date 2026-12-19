@@ -510,7 +510,7 @@
                 </li>
             }
 
-            @if (tiene("Listado de usuarios") || tiene("Listado de roles") || tiene("Bitácora de actividad") || tiene("Sesiones Activas") || tiene("Matriz Rol Pantallas") || tiene("Logs de Errores") || tiene("Importador / Exportador"))
+            @if (tiene("Listado de usuarios") || tiene("Listado de roles") || tiene("Bitácora de actividad") || tiene("Sesiones Activas") || tiene("Bandeja de correos") || tiene("Matriz Rol Pantallas") || tiene("Logs de Errores") || tiene("Importador / Exportador"))
             {
                 <li class="menu">
                     <a href="#Seguridad" data-toggle="collapse" aria-expanded="false" class="dropdown-toggle">
@@ -527,6 +527,7 @@
                         @if (tiene("Listado de roles"))            { <li>@Html.ActionLink("Roles",                  "Index", "Roles")</li> }
                         @if (tiene("Bitácora de actividad"))       { <li>@Html.ActionLink("Bitácora",               "Index", "Bitacora")</li> }
                         @if (tiene("Sesiones Activas"))            { <li>@Html.ActionLink("Sesiones activas",       "Index", "SesionesActivas")</li> }
+                        @if (tiene("Bandeja de correos"))          { <li>@Html.ActionLink("Bandeja de correos",     "Index", "Correos")</li> }
                         @if (tiene("Matriz Rol Pantallas"))        { <li>@Html.ActionLink("Permisos por rol", "Index", "MatrizRolPantallas")</li> }
                         @* "Configuración del sistema" se movió al Panel de configuración (grupo Sistema). *@
                         @if (tiene("Logs de Errores"))             { <li>@Html.ActionLink("Registro de errores",        "Index", "LogsErrores")</li> }

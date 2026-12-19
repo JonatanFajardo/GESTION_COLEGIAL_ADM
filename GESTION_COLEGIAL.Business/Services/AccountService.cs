@@ -10,10 +10,10 @@ namespace GESTION_COLEGIAL.Business.Services
         /// Inicio de sesión. La API responde 200 también cuando no deja entrar (Success = false y un
         /// mensaje genérico); la IP del navegador va para el límite de intentos.
         /// </summary>
-        public async Task<LoginResponseViewModel> LoginAsync(LoginViewModel model, string ipCliente)
+        public async Task<LoginResponseViewModel> LoginAsync(LoginViewModel model, string ipCliente, string userAgent = null)
         {
             string url = "Account/Login";
-            var datos = new { model.Username, model.Password, model.RememberMe, IpCliente = ipCliente };
+            var datos = new { model.Username, model.Password, model.RememberMe, IpCliente = ipCliente, UserAgent = userAgent };
             var response = await ApiRequests.PostAsyncWithResponse<LoginResponseViewModel>(url, datos);
             return response;
         }
@@ -31,9 +31,9 @@ namespace GESTION_COLEGIAL.Business.Services
         }
 
         /// <summary>Estado de la cuenta del usuario en sesión (null si la API no respondió).</summary>
-        public async Task<EstadoSesionViewModel> EstadoSesionAsync(int usuId)
+        public async Task<EstadoSesionViewModel> EstadoSesionAsync(int usuId, int sesId = 0)
         {
-            return await ApiRequests.GetSingleAsync<EstadoSesionViewModel>("Account/EstadoSesion?value=" + usuId);
+            return await ApiRequests.GetSingleAsync<EstadoSesionViewModel>("Account/EstadoSesion?value=" + usuId + (sesId > 0 ? "&sesId=" + sesId : ""));
         }
 
         public async Task<bool> LogoutAsync(int usuId)

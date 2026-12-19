@@ -15,46 +15,57 @@
 <div class="d-flex flex-wrap align-items-center justify-content-between layout-top-spacing mb-4 widget encabezado-pagina">
     <div class="mr-3">
         <h4 class="mb-1">Bitácora de Actividad</h4>
-        <p class="text-muted mb-0">Registro de acciones realizadas en el sistema</p>
+        <p class="text-muted mb-0">Qué se hizo en el sistema y quién entró (o intentó entrar)</p>
     </div>
 </div>
 <div class="fluid-container">
-    <div class="statbox widget box box-shadow mb-4">
-        <div class="widget-content widget-content-area">
-            <div class="form-row">
-                <div class="col-md-3 mb-2 mb-md-0">
-                    <input type="number" id="filter-usu" class="form-control" placeholder="ID Usuario">
+    <ul class="nav nav-tabs mb-3" role="tablist">
+        <li class="nav-item"><a class="nav-link active" id="tab-act" data-toggle="tab" href="#panel-act" role="tab" aria-controls="panel-act" aria-selected="true">Actividad</a></li>
+        <li class="nav-item"><a class="nav-link" id="tab-acc" data-toggle="tab" href="#panel-acc" role="tab" aria-controls="panel-acc" aria-selected="false">Accesos</a></li>
+    </ul>
+
+    <div class="tab-content">
+        <div class="tab-pane fade show active" id="panel-act" role="tabpanel" aria-labelledby="tab-act">
+            <div class="statbox widget box box-shadow mb-4">
+                <div class="widget-content widget-content-area">
+                    <div class="form-row">
+                        <div class="col-md-2 mb-2"><label class="small text-muted mb-1" for="act-desde">Desde</label><input type="date" id="act-desde" class="form-control" /></div>
+                        <div class="col-md-2 mb-2"><label class="small text-muted mb-1" for="act-hasta">Hasta</label><input type="date" id="act-hasta" class="form-control" /></div>
+                        <div class="col-md-3 mb-2"><label class="small text-muted mb-1" for="act-usuario">Usuario</label><select id="act-usuario" class="custom-select"><option value="">Todos</option></select></div>
+                        <div class="col-md-3 mb-2"><label class="small text-muted mb-1" for="act-accion">Acción</label><select id="act-accion" class="custom-select"><option value="">Todas</option></select></div>
+                        <div class="col-md-2 mb-2 d-flex align-items-end"><button type="button" class="btn btn-primary w-100" id="act-filtrar"><i class="bi bi-funnel mr-1"></i>Filtrar</button></div>
+                    </div>
                 </div>
-                <div class="col-md-3 mb-2 mb-md-0">
-                    <input type="text" id="filter-tabla" class="form-control" placeholder="Tabla (ej: tbAlumnos)">
-                </div>
-                <div class="col-md-2 mb-2 mb-md-0">
-                    <input type="number" id="filter-top" class="form-control" placeholder="Top N" value="200">
-                </div>
-                <div class="col-md-2">
-                    <button class="btn btn-primary w-100" id="btn-filtrar">
-                        <i class="fa-solid fa-filter mr-1"></i> Filtrar
-                    </button>
+            </div>
+            <div class="statbox widget box box-shadow">
+                <div class="widget-content widget-content-area">
+                    <div id="tabla-bitacora" class="gc-tabla" data-usuario="@(Session["Username"] as string ?? "anonimo")" data-url="@Url.Action("ListAsync")" data-url-filtros="@Url.Action("FiltrosAsync")"></div>
                 </div>
             </div>
         </div>
-    </div>
-    <div class="statbox widget box box-shadow">
-        <div class="widget-content widget-content-area">
-            <div class="table-responsive">
-                <table class="table table-hover nowrap" id="datatable-bitacora">
-                    <thead>
-                        <tr>
-                            <th>Fecha</th><th>Usuario</th><th>Tabla</th>
-                            <th>Acción</th><th>Detalle</th>
-                        </tr>
-                    </thead>
-                </table>
+
+        <div class="tab-pane fade" id="panel-acc" role="tabpanel" aria-labelledby="tab-acc">
+            <div class="statbox widget box box-shadow mb-4">
+                <div class="widget-content widget-content-area">
+                    <div class="form-row">
+                        <div class="col-md-2 mb-2"><label class="small text-muted mb-1" for="acc-desde">Desde</label><input type="date" id="acc-desde" class="form-control" /></div>
+                        <div class="col-md-2 mb-2"><label class="small text-muted mb-1" for="acc-hasta">Hasta</label><input type="date" id="acc-hasta" class="form-control" /></div>
+                        <div class="col-md-3 mb-2"><label class="small text-muted mb-1" for="acc-usuario">Usuario</label><input type="text" id="acc-usuario" class="form-control" placeholder="Parte del nombre" /></div>
+                        <div class="col-md-3 mb-2"><label class="small text-muted mb-1" for="acc-resultado">Resultado</label>
+                            <select id="acc-resultado" class="custom-select"><option value="">Todos</option><option value="Exitoso">Exitoso</option><option value="Fallido">Fallido</option><option value="Bloqueado">Bloqueado</option></select></div>
+                        <div class="col-md-2 mb-2 d-flex align-items-end"><button type="button" class="btn btn-primary w-100" id="acc-filtrar"><i class="bi bi-funnel mr-1"></i>Filtrar</button></div>
+                    </div>
+                </div>
+            </div>
+            <div class="statbox widget box box-shadow">
+                <div class="widget-content widget-content-area">
+                    <div id="tabla-accesos" class="gc-tabla" data-usuario="@(Session["Username"] as string ?? "anonimo")" data-url="@Url.Action("AccesosAsync")"></div>
+                </div>
             </div>
         </div>
     </div>
 </div>
 @section Scripts{
-    <script src="~/Content/js/pages/configuracion/bitacora.js"></script>
-    <script>Bitacora.init("@Url.Action("ListAsync")");</script>
+    <partial name="_GcTabla" />
+    <script src="~/Content/js/pages/configuracion/bitacora.js" asp-append-version="true"></script>
 }

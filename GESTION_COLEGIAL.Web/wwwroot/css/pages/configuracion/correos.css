@@ -1,0 +1,8 @@
+/* Bandeja de correos: vista previa del correo dentro del modal. */
+.cor-vista {
+    width: 100%;
+    height: 380px;
+    border: 1px solid #e0e6ed;
+    border-radius: 6px;
+    background: #fff;
+}

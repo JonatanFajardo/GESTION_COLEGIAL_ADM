@@ -56,6 +56,10 @@
                             </div>
                             <div>
                                 <h4 class="mb-1">@(perfil.NombreCompleto ?? perfil.Usu_Name)</h4>
+                                <label class="btn btn-sm btn-outline-primary mb-2 mr-2">
+                                    <i class="bi bi-camera mr-1"></i>Cambiar foto
+                                    <input type="file" id="foto-archivo" class="d-none" accept=".jpg,.jpeg,.png" data-url="@Url.Action("SubirFoto", "Perfil")" />
+                                </label>
                                 <span class="badge @(((bool?)perfil.Usu_EsActivo == true) ? "badge-success" : "badge-danger")">
                                     @(((bool?)perfil.Usu_EsActivo == true) ? "Activo" : "Inactivo")
                                 </span>
@@ -168,4 +172,5 @@
 
 @section Scripts{
     <script src="~/Content/js/pages/inicio/perfil-contrasena.js" asp-append-version="true"></script>
+    <script src="~/Content/js/pages/inicio/perfil-foto.js" asp-append-version="true"></script>
 }

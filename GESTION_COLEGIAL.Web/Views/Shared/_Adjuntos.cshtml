@@ -1,0 +1,24 @@
+@* Archivos adjuntos de cualquier registro (pieza compartida; ver docs/correo-y-adjuntos.md).
+   Uso dentro de un modal o ficha:
+     <partial name="_Adjuntos" model='new GESTION_COLEGIAL.UI.Models.AdjuntosModel { Entidad = "Gasto", EntidadId = Model.Gas_Id }' />
+   y al final de la página (una vez):  <script src="~/Content/js/adjuntos.js" asp-append-version="true"></script>
+   Si el Id cambia (modal que abre varios registros):  Adjuntos.establecer("#adjuntos-gasto", id);
+   Quién puede ver / subir / quitar lo decide el servidor según la entidad (AlmacenAdjuntos.Permisos). *@
+@model GESTION_COLEGIAL.UI.Models.AdjuntosModel
+@{
+    string idHtml = string.IsNullOrWhiteSpace(Model.IdHtml) ? "adjuntos-" + Model.Entidad.ToLowerInvariant() : Model.IdHtml;
+}
+<div class="gc-adjuntos border rounded p-3 mb-3" id="@idHtml"
+     data-entidad="@Model.Entidad" data-id="@Model.EntidadId"
+     data-url-lista="@Url.Action("ListAsync", "Adjuntos")" data-url-subir="@Url.Action("SubirAsync", "Adjuntos")"
+     data-url-quitar="@Url.Action("QuitarAsync", "Adjuntos")">
+    <div class="d-flex align-items-center justify-content-between mb-2">
+        <h6 class="font-weight-bold mb-0"><i class="bi bi-paperclip mr-1"></i>@Model.Titulo</h6>
+        <label class="btn btn-sm btn-outline-primary mb-0 gc-adj-boton d-none">
+            <i class="bi bi-upload mr-1"></i>Adjuntar
+            <input type="file" class="d-none gc-adj-archivo" accept=".pdf,.jpg,.jpeg,.png,.docx,.xlsx" />
+        </label>
+    </div>
+    <ul class="list-unstyled mb-0 gc-adj-lista"></ul>
+    <small class="text-muted d-block mt-2 gc-adj-ayuda">PDF, JPG, PNG, DOCX o XLSX. Máximo 5 MB.</small>
+</div>

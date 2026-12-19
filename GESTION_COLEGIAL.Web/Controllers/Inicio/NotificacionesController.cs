@@ -18,6 +18,14 @@ namespace GESTION_COLEGIAL.UI.Controllers
             return AjaxResult(result);
         }
 
+        /// <summary>Marca como leídas todas las notificaciones del usuario en sesión.</summary>
+        [HttpPost]
+        public async Task<ActionResult> MarcarTodasAsync()
+        {
+            bool error = await new CuentasService().MarcarTodasLeidasAsync(GetUsuarioId()); // true = error (boolean invertido)
+            return Json(new { success = !error });
+        }
+
         [HttpPost]
         public async Task<ActionResult> MarcarLeidaAsync(int notId)
         {
