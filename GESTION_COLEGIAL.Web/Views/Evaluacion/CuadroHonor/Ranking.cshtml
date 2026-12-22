@@ -1,0 +1,261 @@
+@model GESTION_COLEGIAL.UI.Models.RankingIndexViewModel
+@using GESTION_COLEGIAL.UI.Models
+@{
+    ViewBag.Title = "Ranking de promedios";
+    var M = Model;
+    var seccionesJson = Newtonsoft.Json.JsonConvert.SerializeObject(M.Secciones.Select(f => new { s = f.Sea_Id, sn = f.Seccion, n = f.Niv_Id, nn = f.Nivel, c = f.Cun_Id, cn = f.Grado }));
+    var niveles = M.Secciones.Where(f => f.Niv_Id.HasValue).GroupBy(f => f.Niv_Id.Value).Select(g => new { Id = g.Key, Texto = g.First().Nivel }).OrderBy(n => n.Id).ToList();
+    var grados = M.NivId.HasValue ? M.Secciones.Where(f => f.Niv_Id == M.NivId && f.Cun_Id.HasValue).GroupBy(f => f.Cun_Id.Value).Select(g => new { Id = g.Key, Texto = g.First().Grado }).OrderBy(g => g.Id).ToList() : null;
+    var secs = M.CunId.HasValue ? M.Secciones.Where(f => f.Cun_Id == M.CunId).OrderBy(f => f.Seccion).ToList() : null;
+    bool hay = M.Filas.Count > 0;
+    var ci = System.Globalization.CultureInfo.GetCultureInfo("es-HN");
+    Func<decimal, string> prom = v => v.ToString("0.00", ci);
+    int totalAlu = M.Filas.Count;
+    int aprueban = M.Desglose.Where(d => d.Aprueba).Sum(d => d.Alumnos);
+    decimal? promGeneral = hay ? Math.Round(M.Filas.Average(f => f.Promedio), 2) : (decimal?)null;
+    string archivo = ("ranking-" + (M.Anio?.Ani_Anio.ToString() ?? "") + "-" + M.PeriodoTexto).Replace(" · ", "-").Replace(" ", "-").ToLowerInvariant() + ".csv";
+    int maxAlu = Math.Max(1, M.Desglose.Count == 0 ? 1 : M.Desglose.Max(d => d.Alumnos));
+}
+
+@section Styles{
+    <link href="~/css/pages/evaluacion/ranking-promedios.css" rel="stylesheet" asp-append-version="true" />
+}
+
+<div class="breadcrumb-wrapper-content">
+    <nav class="breadcrumb-style-one" aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="/">Inicio</a></li>
+            <li class="breadcrumb-item"><a href="@Url.Action("Index")">Cuadro de honor</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Ranking de promedios</li>
+        </ol>
+    </nav>
+</div>
+
+<div class="d-flex flex-wrap align-items-center justify-content-between layout-top-spacing mb-4 widget encabezado-pagina no-print">
+    <div class="mr-3">
+        <h4 class="mb-1">Ranking de promedios</h4>
+        <p class="text-muted mb-0">El puesto de cada alumno en su sección y en su grado, según el promedio de sus notas. Los que empatan comparten puesto.</p>
+    </div>
+    @if (hay)
+    {
+        <div class="mt-2 mt-md-0">
+            <button type="button" class="btn btn-outline-primary" data-exportar-csv="#rk-contenido" data-archivo="@archivo">
+                <i class="bi bi-file-earmark-spreadsheet mr-1" aria-hidden="true"></i> Exportar a Excel
+            </button>
+            <button type="button" class="btn btn-primary" id="rk-imprimir"><i class="bi bi-printer mr-1" aria-hidden="true"></i> Imprimir</button>
+        </div>
+    }
+</div>
+
+<partial name="_Pestanas" model="@("ranking")" />
+
+@if (M.Anio == null)
+{
+    <section class="statbox widget box box-shadow mb-4">
+        <div class="widget-content widget-content-area text-center text-muted py-5">
+            <i class="bi bi-calendar-x fa-3x mb-3 d-block" aria-hidden="true"></i>
+            <h5>No hay años lectivos abiertos</h5>
+            <p class="mb-0">El ranking se arma con las secciones y las notas de un año lectivo.</p>
+        </div>
+    </section>
+}
+else
+{
+    <section class="statbox widget box box-shadow mb-4 no-print" aria-labelledby="rk-filtros-titulo">
+        <div class="widget-header"><div class="row"><div class="col-12"><h4 id="rk-filtros-titulo">Qué ranking quiere ver</h4></div></div></div>
+        <div class="widget-content widget-content-area">
+            <form method="get" action="@Url.Action("Ranking")" class="form-row align-items-end" data-cascada-secciones="@seccionesJson">
+                <div class="col-md-4 col-xl-2 form-group">
+                    <label for="rk-anio">Año</label>
+                    <select id="rk-anio" name="anio" class="custom-select">
+                        @foreach (var a in M.Anios)
+                        {
+                            <option value="@a.Ani_Anio" selected="@(a.Ani_Id == M.Anio.Ani_Id)">@a.Ani_Anio@(a.Ani_EsActual ? " (actual)" : "")</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-4 col-xl-2 form-group">
+                    <label for="rk-sem">Semestre</label>
+                    <select id="rk-sem" name="semId" class="custom-select">
+                        <option value="">Todo el año</option>
+                        <option value="1" selected="@(M.SemId == 1)">Primer semestre</option>
+                        <option value="2" selected="@(M.SemId == 2)">Segundo semestre</option>
+                    </select>
+                </div>
+                <div class="col-md-4 col-xl-2 form-group">
+                    <label for="rk-pac">Parcial</label>
+                    <select id="rk-pac" name="pacId" class="custom-select">
+                        <option value="">Todos los parciales</option>
+                        <option value="1" selected="@(M.PacId == 1)">Primer parcial</option>
+                        <option value="2" selected="@(M.PacId == 2)">Segundo parcial</option>
+                    </select>
+                </div>
+                <div class="col-md-4 col-xl-2 form-group">
+                    <label for="rk-nivel">Nivel</label>
+                    <select id="rk-nivel" name="nivId" class="custom-select" data-cascada="nivel">
+                        <option value="">Todos los niveles</option>
+                        @foreach (var n in niveles) { <option value="@n.Id" selected="@(n.Id == M.NivId)">@n.Texto</option> }
+                    </select>
+                </div>
+                <div class="col-md-4 col-xl-2 form-group">
+                    <label for="rk-grado">Grado</label>
+                    <select id="rk-grado" name="cunId" class="custom-select" data-cascada="grado" disabled="@(!M.NivId.HasValue)">
+                        <option value="">@(M.NivId.HasValue ? "Todos los grados" : "Elija un nivel primero")</option>
+                        @if (grados != null) { foreach (var g in grados) { <option value="@g.Id" selected="@(g.Id == M.CunId)">@g.Texto</option> } }
+                    </select>
+                </div>
+                <div class="col-md-4 col-xl-2 form-group">
+                    <label for="rk-seccion">Sección</label>
+                    <select id="rk-seccion" name="seaId" class="custom-select" data-cascada="seccion" disabled="@(!M.CunId.HasValue)">
+                        <option value="">@(M.CunId.HasValue ? "Todas las secciones" : "Elija un grado primero")</option>
+                        @if (secs != null) { foreach (var s in secs) { <option value="@s.Sea_Id" selected="@(s.Sea_Id == M.SeaId)">@s.Seccion</option> } }
+                    </select>
+                </div>
+                <div class="col-md-6 col-xl-3 form-group">
+                    <label for="rk-vista">Agrupar por</label>
+                    <select id="rk-vista" name="vista" class="custom-select">
+                        <option value="seccion" selected="@(M.Vista == "seccion")">Sección (puesto dentro de la sección)</option>
+                        <option value="grado" selected="@(M.Vista == "grado")">Grado (puesto entre todas las secciones)</option>
+                    </select>
+                </div>
+                <div class="col-md-6 col-xl-3 form-group">
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-search mr-1" aria-hidden="true"></i> Ver ranking</button>
+                </div>
+            </form>
+        </div>
+    </section>
+
+    @if (!hay)
+    {
+        <section class="statbox widget box box-shadow mb-4">
+            <div class="widget-content widget-content-area text-center text-muted py-5">
+                <i class="bi bi-list-ol fa-3x mb-3 d-block" aria-hidden="true"></i>
+                <h5>No hay notas para armar el ranking</h5>
+                <p class="mb-0">Pruebe con otro año, semestre o parcial, o quite los filtros de nivel, grado y sección.</p>
+            </div>
+        </section>
+    }
+    else
+    {
+        <div id="rk-contenido">
+            <div class="rk-membrete d-none">
+                <h3 class="mb-0">@M.Institucion</h3>
+                <p class="mb-0">Ranking de promedios · año @M.Anio.Ani_Anio · @M.PeriodoTexto</p>
+            </div>
+
+            <div class="row no-print">
+                <div class="col-xl-4 col-md-6 col-12 layout-spacing">
+                    <div class="widget widget-card-four"><div class="widget-content"><div class="w-content">
+                        <div class="w-info"><h6 class="value">@totalAlu.ToString("N0", ci)</h6><p>Alumnos con promedio</p></div>
+                        <div><div class="w-icon"><i class="bi bi-people" aria-hidden="true"></i></div></div></div></div></div>
+                </div>
+                <div class="col-xl-4 col-md-6 col-12 layout-spacing">
+                    <div class="widget widget-card-four"><div class="widget-content"><div class="w-content">
+                        <div class="w-info"><h6 class="value">@(promGeneral.HasValue ? prom(promGeneral.Value) : "—")</h6><p>Promedio general</p></div>
+                        <div><div class="w-icon"><i class="bi bi-graph-up" aria-hidden="true"></i></div></div></div></div></div>
+                </div>
+                <div class="col-xl-4 col-md-6 col-12 layout-spacing">
+                    <div class="widget widget-card-four"><div class="widget-content"><div class="w-content">
+                        <div class="w-info"><h6 class="value">@(totalAlu > 0 ? (100.0 * aprueban / totalAlu).ToString("0.0", ci) + " %" : "—")</h6><p>Con promedio aprobado</p></div>
+                        <div><div class="w-icon"><i class="bi bi-check2-circle" aria-hidden="true"></i></div></div></div>
+                        <p class="text-muted small mb-0 mt-2">Según los rangos de la Escala de notas</p></div></div>
+                </div>
+            </div>
+
+            <section class="statbox widget box box-shadow mb-4" aria-labelledby="rk-desglose-titulo" data-csv-titulo="Desglose por rango de la escala">
+                <div class="widget-header"><div class="row"><div class="col-12"><h4 id="rk-desglose-titulo">Cuántos alumnos hay en cada rango</h4></div></div></div>
+                <div class="widget-content widget-content-area">
+                    <div class="table-responsive">
+                        <table class="table table-sm mb-0 rk-desglose">
+                            <thead><tr><th>Rango de la escala</th><th>Notas del</th><th class="text-right">Alumnos (por promedio)</th><th class="rk-col-barra" data-csv-omitir></th><th class="text-right">% de alumnos</th><th class="text-right">Notas en el rango</th></tr></thead>
+                            <tbody>
+                                @foreach (var d in M.Desglose)
+                                {
+                                    <tr>
+                                        <td><strong>@d.Concepto</strong> <span class="text-muted">(@d.Abreviatura)</span>@if (!d.Aprueba) { <span class="badge outline-badge-danger ml-1">No aprueba</span> }</td>
+                                        <td>@d.Desde.ToString("0.##", ci) a @d.Hasta.ToString("0.##", ci)</td>
+                                        <td class="text-right">@d.Alumnos.ToString("N0", ci)</td>
+                                        <td class="rk-col-barra" data-csv-omitir><div class="progress rk-barra"><div class="progress-bar @(d.Aprueba ? "bg-primary" : "bg-warning")" style="width:@((100.0 * d.Alumnos / maxAlu).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture))%"></div></div></td>
+                                        <td class="text-right">@(totalAlu > 0 ? (100.0 * d.Alumnos / totalAlu).ToString("0.0", ci) + " %" : "—")</td>
+                                        <td class="text-right">@d.Notas.ToString("N0", ci)</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            @if (M.Vista == "seccion")
+            {
+                foreach (var g in M.Filas.GroupBy(f => f.Sea_Id).OrderBy(g => g.First().Niv_Id).ThenBy(g => g.First().GradoOrden).ThenBy(g => g.First().Cun_Id).ThenBy(g => g.First().Seccion))
+                {
+                    var primero = g.First();
+                    <section class="statbox widget box box-shadow mb-4 rk-bloque" data-csv-titulo="@primero.Nivel · @primero.Seccion">
+                        <div class="widget-header">
+                            <div class="row"><div class="col-12"><h4>@primero.Seccion <small class="text-muted">· @primero.Nivel · @primero.TotalSeccion alumno@(primero.TotalSeccion == 1 ? "" : "s")</small></h4></div></div>
+                        </div>
+                        <div class="widget-content widget-content-area">
+                            <div class="table-responsive">
+                                <table class="table table-hover table-sm mb-0 rk-tabla">
+                                    <thead><tr><th class="rk-col-puesto">Puesto</th><th>Alumno</th><th>Identidad</th><th class="text-right">Promedio</th><th>Concepto</th><th class="text-right">Puesto en el grado</th></tr></thead>
+                                    <tbody>
+                                        @foreach (var f in g.OrderBy(f => f.PuestoSeccion).ThenBy(f => f.Alumno))
+                                        {
+                                            <tr>
+                                                <td class="rk-col-puesto"><span class="badge @(f.PuestoSeccion <= 3 ? "badge-primary" : "outline-badge-secondary")">@f.PuestoSeccion</span></td>
+                                                <td><strong>@f.Alumno</strong></td>
+                                                <td class="text-muted">@f.Identidad</td>
+                                                <td class="text-right">@prom(f.Promedio)</td>
+                                                <td>@f.Concepto</td>
+                                                <td class="text-right">@f.PuestoGrado de @f.TotalGrado</td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </section>
+                }
+            }
+            else
+            {
+                foreach (var g in M.Filas.GroupBy(f => f.Cun_Id).OrderBy(g => g.First().Niv_Id).ThenBy(g => g.First().GradoOrden).ThenBy(g => g.Key))
+                {
+                    var primero = g.First();
+                    <section class="statbox widget box box-shadow mb-4 rk-bloque" data-csv-titulo="@primero.Nivel · @primero.Grado">
+                        <div class="widget-header">
+                            <div class="row"><div class="col-12"><h4>@primero.Grado <small class="text-muted">· @primero.Nivel · @primero.TotalGrado alumno@(primero.TotalGrado == 1 ? "" : "s")</small></h4></div></div>
+                        </div>
+                        <div class="widget-content widget-content-area">
+                            <div class="table-responsive">
+                                <table class="table table-hover table-sm mb-0 rk-tabla">
+                                    <thead><tr><th class="rk-col-puesto">Puesto</th><th>Alumno</th><th>Sección</th><th class="text-right">Promedio</th><th>Concepto</th><th class="text-right">Puesto en su sección</th></tr></thead>
+                                    <tbody>
+                                        @foreach (var f in g.OrderBy(f => f.PuestoGrado).ThenBy(f => f.Alumno))
+                                        {
+                                            <tr>
+                                                <td class="rk-col-puesto"><span class="badge @(f.PuestoGrado <= 3 ? "badge-primary" : "outline-badge-secondary")">@f.PuestoGrado</span></td>
+                                                <td><strong>@f.Alumno</strong></td>
+                                                <td>@f.Seccion</td>
+                                                <td class="text-right">@prom(f.Promedio)</td>
+                                                <td>@f.Concepto</td>
+                                                <td class="text-right">@f.PuestoSeccion de @f.TotalSeccion</td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </section>
+                }
+            }
+        </div>
+    }
+}
+
+@section Scripts{
+    <script src="~/Content/js/components/cascada-secciones.js" asp-append-version="true"></script>
+    <script src="~/Content/js/components/exportar-csv.js" asp-append-version="true"></script>
+    <script>$("#rk-imprimir").on("click", function () { window.print(); });</script>
+}

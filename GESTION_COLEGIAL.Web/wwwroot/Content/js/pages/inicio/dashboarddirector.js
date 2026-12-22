@@ -11,7 +11,8 @@ var DashboardDirector = (function () {
     var DESTINO = {
         financiero: { area: 'Finanzas',   href: '/CuentasCobrar',   texto: 'Cuentas por cobrar' },
         academico:  { area: 'Académico',  href: '/KPIsAcademicos',  texto: 'Analítica académica' },
-        asistencia: { area: 'Asistencia', href: '/AsistenciaAdm',   texto: 'Docencia diaria' }
+        asistencia: { area: 'Asistencia', href: '/AsistenciaAdm',   texto: 'Docencia diaria' },
+        sinLista:   { area: 'Asistencia', href: '/reporteasistencia/docentes', texto: 'Docentes sin lista' }
     };
 
     // ── Utilidades ──────────────────────────────────────────────────────────
@@ -171,7 +172,7 @@ var DashboardDirector = (function () {
                 urg: 'media', area: 'Asistencia',
                 texto: asis.sinLista.length + (asis.sinLista.length === 1 ? ' curso sin pasar lista hoy' : ' cursos sin pasar lista hoy'),
                 detalle: asis.sinLista.join(' · '),
-                href: DESTINO.asistencia.href, destino: DESTINO.asistencia.texto
+                href: DESTINO.sinLista.href, destino: DESTINO.sinLista.texto
             });
         }
 
@@ -239,7 +240,7 @@ var DashboardDirector = (function () {
             +   '<span><b class="c-rojo">' + fmtNum(a.ausentes) + '</b> ausentes</span>'
             +   '<span><b class="c-ambar">' + fmtNum(a.tardanzas) + '</b> tardanzas</span>'
             + '</div>'
-            + (a.sinLista.length ? '<p class="small text-muted mb-0 mt-2">Faltan ' + a.sinLista.length + (a.sinLista.length === 1 ? ' curso' : ' cursos') + ' por pasar lista.</p>' : '')
+            + (a.sinLista.length ? '<p class="small text-muted mb-0 mt-2">Faltan ' + a.sinLista.length + (a.sinLista.length === 1 ? ' curso' : ' cursos') + ' por pasar lista. <a href="/reporteasistencia/docentes">Ver qué docentes faltan</a></p>' : '')
             + '</div>';
     }
 

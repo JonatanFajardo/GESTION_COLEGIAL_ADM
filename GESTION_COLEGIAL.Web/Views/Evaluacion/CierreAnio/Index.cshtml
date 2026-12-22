@@ -62,6 +62,7 @@ else
 {
     <div id="ca-raiz"
          data-id="@R.Ani_Id"
+         data-url-acta="@Url.Action("Acta")"
          data-anio="@R.Ani_Anio"
          data-paso="@paso"
          data-estado="@estado"
@@ -311,6 +312,7 @@ else
                         y los que se gradúan aparecen listos en <a href="@Url.Action("Index", "GraduacionAlumnos")">Graduación</a>.
                     </div>
                     <partial name="_FiltrosCierre" />
+                    <p class="mb-3"><a class="btn btn-outline-primary btn-sm" target="_blank" rel="noopener" href="@Url.Action("Acta", new { id = R.Ani_Id })"><i class="bi bi-printer mr-1" aria-hidden="true"></i> Acta de promoción de todas las secciones</a></p>
                     <div class="table-responsive">
                         <table class="table table-hover mb-0 ca-tabla">
                             <thead><tr><th>Sección</th><th class="text-right">Alumnos</th><th class="text-right">Promovidos</th><th class="text-right">Repiten</th><th class="text-right">Se gradúan</th><th class="text-right">Pendientes</th><th>Estado</th><th></th></tr></thead>

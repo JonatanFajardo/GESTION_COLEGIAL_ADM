@@ -1,0 +1,86 @@
+@model GESTION_COLEGIAL.UI.Models.ActaGraduacionViewModel
+@{
+    ViewBag.Title = (Model.Diplomas ? "Diplomas " : "Acta de graduación ") + Model.Anio;
+    var ci = System.Globalization.CultureInfo.GetCultureInfo("es-HN");
+    string fechaLarga = Model.Fecha.ToString("d 'de' MMMM 'de' yyyy", ci);
+    string ciudad = (Model.Direccion ?? "").Split(',')[0].Trim();
+}
+
+@section Styles{
+    <link href="~/css/pages/evaluacion/actas.css" rel="stylesheet" asp-append-version="true" />
+}
+
+<div class="breadcrumb-wrapper-content no-print">
+    <nav class="breadcrumb-style-one" aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="/">Inicio</a></li>
+            <li class="breadcrumb-item"><a href="@Url.Action("Index")">Graduación</a></li>
+            <li class="breadcrumb-item active" aria-current="page">@(Model.Diplomas ? "Diplomas" : "Acta de graduación")</li>
+        </ol>
+    </nav>
+</div>
+
+<div class="d-flex flex-wrap align-items-center justify-content-between layout-top-spacing mb-4 widget encabezado-pagina no-print">
+    <div class="mr-3">
+        <h4 class="mb-1">@(Model.Diplomas ? "Diplomas" : "Acta de graduación") · promoción @Model.Anio</h4>
+        <p class="text-muted mb-0">@Model.Graduados.Count graduado@(Model.Graduados.Count == 1 ? "" : "s")@(Model.Nivel != null ? " de " + Model.Nivel : ""). @(Model.Diplomas ? "Un diploma por página (hoja horizontal)." : "")</p>
+    </div>
+    <div class="mt-2 mt-md-0">
+        <a class="btn btn-outline-secondary" href="@Url.Action("Index")"><i class="bi bi-arrow-left mr-1" aria-hidden="true"></i> Volver</a>
+        <button type="button" class="btn btn-primary" id="act-imprimir"><i class="bi bi-printer mr-1" aria-hidden="true"></i> Imprimir</button>
+    </div>
+</div>
+
+@if (Model.Diplomas)
+{
+    <style>@@media print { @@page { size: landscape; margin: 1cm; } }</style>
+    foreach (var g in Model.Graduados)
+    {
+        <section class="dip-hoja">
+            <div class="dip-colegio">@Model.Institucion</div>
+            <div class="text-muted">@Model.Direccion</div>
+            <h1>Diploma</h1>
+            <p class="dip-texto mb-0">Se otorga el presente diploma a</p>
+            <div><span class="dip-nombre">@g.AluGrad_NombreCompleto</span></div>
+            <p class="dip-texto">
+                con identidad número <strong>@(string.IsNullOrWhiteSpace(g.AluGrad_Identidad) ? "—" : g.AluGrad_Identidad)</strong>,
+                por haber cursado y aprobado satisfactoriamente los estudios de <strong>@g.AluGrad_NivelEducativo</strong>@(string.IsNullOrWhiteSpace(g.AluGrad_TituloObtenido) ? "" : ", obteniendo el título de ")<strong>@g.AluGrad_TituloObtenido</strong>,
+                en la promoción <strong>@g.AluGrad_AnioGraduacion</strong>.
+            </p>
+            <p class="dip-texto">Dado en @(ciudad == "" ? "la ciudad" : ciudad), a los @fechaLarga.</p>
+            <div class="dip-firmas"><div>Director(a)</div><div>Secretario(a)</div></div>
+        </section>
+    }
+}
+else
+{
+    foreach (var grupo in Model.Graduados.GroupBy(g => g.AluGrad_NivelEducativo ?? "").OrderBy(g => g.Key))
+    {
+        int n = 0;
+        <section class="act-hoja">
+            <div class="act-membrete"><h2>@Model.Institucion</h2><p>@Model.Direccion</p></div>
+            <p class="act-titulo">Acta de graduación · promoción @Model.Anio</p>
+            <p class="act-resumen"><strong>Nivel:</strong> @(string.IsNullOrWhiteSpace(grupo.Key) ? "—" : grupo.Key) · <strong>Graduados:</strong> @grupo.Count()</p>
+            <p class="act-resumen">En @(ciudad == "" ? "la ciudad" : ciudad), a los @fechaLarga, se hace constar que los alumnos siguientes cumplieron con los requisitos y se graduaron en la promoción @Model.Anio:</p>
+            <table class="act-tabla">
+                <thead><tr><th>N.º</th><th>Alumno</th><th>Identidad</th><th>Título obtenido</th></tr></thead>
+                <tbody>
+                    @foreach (var g in grupo)
+                    {
+                        n++;
+                        <tr><td>@n</td><td>@g.AluGrad_NombreCompleto</td><td>@g.AluGrad_Identidad</td><td>@g.AluGrad_TituloObtenido</td></tr>
+                    }
+                </tbody>
+            </table>
+            <div class="act-firmas">
+                <div class="act-firma">Director(a)</div>
+                <div class="act-firma">Secretario(a)</div>
+                <div class="act-firma">Representante del Ministerio / supervisor(a)</div>
+            </div>
+        </section>
+    }
+}
+
+@section Scripts{
+    <script>$("#act-imprimir").on("click", function () { window.print(); });</script>
+}

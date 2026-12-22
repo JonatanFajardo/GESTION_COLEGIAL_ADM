@@ -1,0 +1,188 @@
+@model GESTION_COLEGIAL.UI.Models.DocentesListaViewModel
+@using GESTION_COLEGIAL.UI.Models
+@{
+    ViewBag.Title = "Docentes sin pasar lista";
+    var M = Model;
+    var seccionesJson = Newtonsoft.Json.JsonConvert.SerializeObject(M.Secciones.Select(f => new { s = f.Sea_Id, sn = f.Seccion, n = f.Niv_Id, nn = f.Nivel, c = f.Cun_Id, cn = f.Grado }));
+    var niveles = M.Secciones.Where(f => f.Niv_Id.HasValue).GroupBy(f => f.Niv_Id.Value).Select(g => new { Id = g.Key, Texto = g.First().Nivel }).OrderBy(n => n.Id).ToList();
+    var grados = M.NivId.HasValue ? M.Secciones.Where(f => f.Niv_Id == M.NivId && f.Cun_Id.HasValue).GroupBy(f => f.Cun_Id.Value).Select(g => new { Id = g.Key, Texto = g.First().Grado }).OrderBy(g => g.Id).ToList() : null;
+    var secciones = M.CunId.HasValue ? M.Secciones.Where(f => f.Cun_Id == M.CunId).OrderBy(f => f.Seccion).ToList() : null;
+    string desdeIso = FormatoAsistencia.Iso(M.Desde), hastaIso = FormatoAsistencia.Iso(M.Hasta), hoyIso = FormatoAsistencia.Iso(M.Hoy);
+}
+
+@section Styles{
+    <link href="~/css/pages/estudiantes/docentes-sin-lista.css" rel="stylesheet" asp-append-version="true" />
+}
+
+<div class="breadcrumb-wrapper-content">
+    <nav class="breadcrumb-style-one" aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="/">Inicio</a></li>
+            <li class="breadcrumb-item">Académico</li>
+            <li class="breadcrumb-item"><a href="@Url.Action("Index")">Asistencia de alumnos</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Docentes sin lista</li>
+        </ol>
+    </nav>
+</div>
+
+<div class="d-flex flex-wrap align-items-center justify-content-between layout-top-spacing mb-4 widget encabezado-pagina">
+    <div class="mr-3">
+        <h4 class="mb-1">Docentes sin pasar lista</h4>
+        <p class="text-muted mb-0">Qué clases ya tienen su pase de lista y cuáles no, por día o por rango. Solo cuentan los días con clase: sin fines de semana, feriados ni cierres del calendario escolar.</p>
+    </div>
+    <div class="mt-2 mt-md-0">
+        <button type="button" class="btn btn-outline-primary" id="dsl-imprimir"><i class="bi bi-printer mr-1" aria-hidden="true"></i> Imprimir</button>
+    </div>
+</div>
+
+<div class="fluid-container" id="dsl-raiz" data-url-datos="@Url.Action("DocentesDatosAsync")" data-url-resumen="@Url.Action("DocentesResumenAsync")" data-secciones="@seccionesJson">
+    <partial name="_Pestanas" model="@("docentes")" />
+
+    @if (M.Anio == null)
+    {
+        <section class="statbox widget box box-shadow mb-4">
+            <div class="widget-content widget-content-area text-center text-muted py-5">
+                <i class="bi bi-calendar-x fa-3x mb-3 d-block" aria-hidden="true"></i>
+                <h5>No hay un año lectivo para hoy</h5>
+                <p class="mb-0">Cuando el año esté abierto y tenga horarios, aquí aparecerá el cumplimiento del pase de lista.</p>
+            </div>
+        </section>
+    }
+    else
+    {
+        <section class="statbox widget box box-shadow mb-4 no-print" aria-labelledby="dsl-filtros-titulo">
+            <div class="widget-header"><div class="row"><div class="col-12"><h4 id="dsl-filtros-titulo">Año lectivo @M.Anio.Ani_Nombre</h4></div></div></div>
+            <div class="widget-content widget-content-area">
+                <div class="mb-3" role="group" aria-label="Atajos de fechas">
+                    @foreach (var a in M.Atajos)
+                    {
+                        <a class="btn btn-sm btn-rounded @(a.Activo ? "btn-primary" : "btn-outline-primary") mr-1 mb-1"
+                           href="@Url.Action("Docentes", new { desde = FormatoAsistencia.Iso(a.Desde), hasta = FormatoAsistencia.Iso(a.Hasta), nivId = M.NivId, cunId = M.CunId, seaId = M.SeaId, empId = M.EmpId })"
+                           aria-current="@(a.Activo ? "true" : null)">@a.Nombre</a>
+                    }
+                </div>
+                <form method="get" action="@Url.Action("Docentes")" id="dsl-form" class="form-row align-items-end" novalidate>
+                    <div class="col-md-6 col-xl-2 form-group">
+                        <label for="dsl-desde">Desde</label>
+                        <input type="date" id="dsl-desde" name="desde" class="form-control" value="@desdeIso" max="@hoyIso" required />
+                    </div>
+                    <div class="col-md-6 col-xl-2 form-group">
+                        <label for="dsl-hasta">Hasta</label>
+                        <input type="date" id="dsl-hasta" name="hasta" class="form-control" value="@hastaIso" max="@hoyIso" required />
+                    </div>
+                    <div class="col-md-4 col-xl-2 form-group">
+                        <label for="dsl-nivel">Nivel</label>
+                        <select id="dsl-nivel" name="nivId" class="custom-select">
+                            <option value="">Todos los niveles</option>
+                            @foreach (var n in niveles)
+                            {
+                                <option value="@n.Id" selected="@(n.Id == M.NivId)">@n.Texto</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-4 col-xl-2 form-group">
+                        <label for="dsl-grado">Grado</label>
+                        <select id="dsl-grado" name="cunId" class="custom-select" disabled="@(!M.NivId.HasValue)">
+                            <option value="">@(M.NivId.HasValue ? "Todos los grados" : "Elija un nivel primero")</option>
+                            @if (grados != null) { foreach (var g in grados) { <option value="@g.Id" selected="@(g.Id == M.CunId)">@g.Texto</option> } }
+                        </select>
+                    </div>
+                    <div class="col-md-4 col-xl-2 form-group">
+                        <label for="dsl-seccion">Sección</label>
+                        <select id="dsl-seccion" name="seaId" class="custom-select" disabled="@(!M.CunId.HasValue)">
+                            <option value="">@(M.CunId.HasValue ? "Todas las secciones" : "Elija un grado primero")</option>
+                            @if (secciones != null) { foreach (var s in secciones) { <option value="@s.Sea_Id" selected="@(s.Sea_Id == M.SeaId)">@s.Seccion</option> } }
+                        </select>
+                    </div>
+                    <div class="col-md-6 col-xl-3 form-group">
+                        <label for="dsl-docente">Docente</label>
+                        <select id="dsl-docente" name="empId" class="custom-select">
+                            <option value="">Todos los docentes</option>
+                            @foreach (var d in M.Docentes)
+                            {
+                                <option value="@d.Emp_Id" selected="@(d.Emp_Id == M.EmpId)">@d.Nombre</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-6 col-xl-3 form-group">
+                        <div class="custom-control custom-checkbox mb-2">
+                            <input type="checkbox" class="custom-control-input" id="dsl-solo-faltas" />
+                            <label class="custom-control-label" for="dsl-solo-faltas">Mostrar solo las clases sin lista</label>
+                            <small class="form-text text-muted">En rangos de más de 7 días siempre se muestran solo las que faltan.</small>
+                        </div>
+                    </div>
+                    <div class="col-xl-3 form-group">
+                        <button type="submit" class="btn btn-primary"><i class="bi bi-search mr-1" aria-hidden="true"></i> Ver reporte</button>
+                    </div>
+                </form>
+                <p class="text-danger small mb-0" id="dsl-error" role="alert">@M.Error</p>
+            </div>
+        </section>
+
+        <div id="dsl-contenido">
+            <div class="row" aria-label="Resumen">
+                <div class="col-xl-3 col-md-6 col-12 layout-spacing">
+                    <div class="widget widget-card-four dsl-kpi dsl-kpi-indigo">
+                        <div class="widget-content">
+                            <div class="w-content"><div class="w-info"><h6 class="value" id="dsl-k-clases">—</h6><p>Clases con pase de lista esperado</p></div>
+                                <div><div class="w-icon"><i class="bi bi-journal-text" aria-hidden="true"></i></div></div></div>
+                            <p class="text-muted small mb-0 mt-2" id="dsl-k-clases-t">&nbsp;</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-xl-3 col-md-6 col-12 layout-spacing">
+                    <div class="widget widget-card-four dsl-kpi dsl-kpi-esmeralda">
+                        <div class="widget-content">
+                            <div class="w-content"><div class="w-info"><h6 class="value" id="dsl-k-paso">—</h6><p>Ya pasaron lista</p></div>
+                                <div><div class="w-icon"><i class="bi bi-check2-circle" aria-hidden="true"></i></div></div></div>
+                            <p class="text-muted small mb-0 mt-2" id="dsl-k-paso-t">&nbsp;</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-xl-3 col-md-6 col-12 layout-spacing">
+                    <div class="widget widget-card-four dsl-kpi dsl-kpi-ambar">
+                        <div class="widget-content">
+                            <div class="w-content"><div class="w-info"><h6 class="value" id="dsl-k-faltan">—</h6><p>No han pasado lista</p></div>
+                                <div><div class="w-icon"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i></div></div></div>
+                            <p class="text-muted small mb-0 mt-2" id="dsl-k-faltan-t">&nbsp;</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-xl-3 col-md-6 col-12 layout-spacing">
+                    <div class="widget widget-card-four dsl-kpi dsl-kpi-cian">
+                        <div class="widget-content">
+                            <div class="w-content"><div class="w-info"><h6 class="value" id="dsl-k-docentes">—</h6><p>Docentes con clases sin lista</p></div>
+                                <div><div class="w-icon"><i class="bi bi-person-x" aria-hidden="true"></i></div></div></div>
+                            <p class="text-muted small mb-0 mt-2" id="dsl-k-docentes-t">&nbsp;</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <section class="statbox widget box box-shadow mb-4" aria-labelledby="dsl-resumen-titulo">
+                <div class="widget-header"><div class="row"><div class="col-12"><h4 id="dsl-resumen-titulo">Cumplimiento por docente</h4></div></div></div>
+                <div class="widget-content widget-content-area">
+                    <p class="text-muted small">Toque un docente para ver solo sus clases.</p>
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0 dsl-resumen">
+                            <thead><tr><th>Docente</th><th class="text-right">Clases</th><th class="text-right">Pasó lista</th><th class="text-right">No pasó</th><th style="min-width:160px">Cumplimiento</th></tr></thead>
+                            <tbody id="dsl-resumen"><tr><td colspan="5" class="text-center text-muted">Cargando…</td></tr></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <section class="statbox widget box box-shadow mb-4" aria-labelledby="dsl-detalle-titulo">
+                <div class="widget-header"><div class="row"><div class="col-12"><h4 id="dsl-detalle-titulo">Clase por clase</h4></div></div></div>
+                <div class="widget-content widget-content-area">
+                    <div id="dsl-tabla" class="gc-tabla" data-usuario="@(Session["Username"] as string ?? "anonimo")"></div>
+                </div>
+            </section>
+        </div>
+    }
+</div>
+
+@section Scripts{
+    <partial name="_GcTabla" />
+    <script src="~/Content/js/pages/estudiantes/docentes-sin-lista.js" asp-append-version="true"></script>
+}

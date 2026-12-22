@@ -11,6 +11,7 @@
     var URL = {
         estado: $raiz.data("url-estado"),
         faltantes: $raiz.data("url-faltantes"),
+        raras: $raiz.data("url-raras"),
         historial: $raiz.data("url-historial"),
         cerrar: $raiz.data("url-cerrar"),
         publicar: $raiz.data("url-publicar"),
@@ -159,6 +160,7 @@
 
         var acciones = '';
         if (p.Faltantes > 0) acciones += boton("faltantes", p, "btn-outline-primary", "bi bi-list-check", "Ver faltantes");
+        if (p.Cargadas > 0) acciones += boton("raras", p, "btn-outline-secondary", "bi bi-search", "Notas raras");
         if (PUEDE) {
             if (p.Estado !== "cerrado") {
                 acciones += boton("cerrar", p, "btn-primary", "bi bi-lock", "Cerrar parcial");
@@ -252,6 +254,54 @@
     }
 
     $("#cp-faltantes-cerrar").on("click", function () { $("#cp-faltantes").attr("hidden", true); });
+
+    // ───────────────────────────── Notas raras ─────────────────────────────
+
+    var tablaRaras = null, opcionesRaras = null;
+    var TIPOS_RARA = {
+        fuera_rango: { texto: "Fuera de rango", clase: "badge-danger" },
+        cero: { texto: "Nota 0", clase: "badge-warning" },
+        salto: { texto: "Cambio brusco", clase: "badge-info" },
+        sin_variacion: { texto: "Todas iguales", clase: "badge-secondary" }
+    };
+
+    function verRaras(p) {
+        var url = URL.raras + "?anio=" + ANIO + "&semId=" + p.Sem_Id + "&pacId=" + p.Pac_Id;
+        var titulo = "Notas raras · " + nombre(p);
+        $("#cp-raras-titulo").text(titulo);
+        $("#cp-raras").removeAttr("hidden");
+        var archivo = "notas-raras-" + ANIO + "-s" + p.Sem_Id + "-p" + p.Pac_Id;
+        if (!tablaRaras) {
+            opcionesRaras = {
+                elemento: "#tabla-raras", nombre: "cierre-raras", url: url,
+                archivo: archivo, tituloPdf: titulo,
+                vacio: "No hay notas raras en este parcial: ninguna fuera de rango, en cero, con cambio brusco ni repetida en toda una sección.",
+                buscarEn: ["Alumno", "Grado", "Seccion", "Materia", "Docentes", "Detalle"],
+                agrupar: [{ campos: ["Docentes"], texto: "Docente" }, { campos: ["Tipo"], texto: "Tipo de aviso" }, { campos: ["Grado", "Seccion"], texto: "Grado → Sección" }],
+                columnas: [
+                    { title: "Aviso", field: "Tipo", width: 130,
+                      formatter: function (c) { var t = TIPOS_RARA[c.getValue()] || { texto: c.getValue(), clase: "badge-secondary" }; return '<span class="badge ' + t.clase + '">' + esc(t.texto) + '</span>'; },
+                      accessorDownload: function (v) { return (TIPOS_RARA[v] || { texto: v }).texto; } },
+                    { title: "Alumno", field: "Alumno", width: 190, formatter: "textarea" },
+                    { title: "Grado", field: "Grado", width: 105 },
+                    { title: "Sección", field: "Seccion", width: 80 },
+                    { title: "Materia", field: "Materia", width: 150, formatter: "textarea" },
+                    { title: "Nota", field: "Nota", hozAlign: "right", width: 70 },
+                    { title: "Qué pasa", field: "Detalle", width: 250, formatter: "textarea" },
+                    { title: "Docente", field: "Docentes", width: 200, formatter: "textarea" }
+                ]
+            };
+            tablaRaras = GcTabla.crear(opcionesRaras);
+        } else {
+            opcionesRaras.archivo = archivo;
+            opcionesRaras.tituloPdf = titulo;
+            tablaRaras.tabla.setData(url);
+        }
+        var el = document.getElementById("cp-raras");
+        if (el && el.scrollIntoView) el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    $("#cp-raras-cerrar").on("click", function () { $("#cp-raras").attr("hidden", true); });
 
     // ───────────────────────────── Historial ─────────────────────────────
 
@@ -424,6 +474,7 @@
         if (!p) return;
         var accion = $(this).data("accion");
         if (accion === "faltantes") verFaltantes(p);
+        else if (accion === "raras") verRaras(p);
         else if (PUEDE) abrir(accion, p);
     });
 

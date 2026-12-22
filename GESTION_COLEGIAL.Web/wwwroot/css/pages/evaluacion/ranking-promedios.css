@@ -1,0 +1,13 @@
+/* Ranking de promedios: solo lo que CORK no trae (anchos, barra del desglose, impresión). */
+.rk-col-puesto { width: 4.5rem; }
+.rk-col-barra { width: 30%; min-width: 120px; }
+.rk-barra { height: 0.6rem; }
+
+@media print {
+    .no-print, .nav-tabs, .breadcrumb-wrapper-content { display: none !important; }
+    .rk-membrete { display: block !important; text-align: center; margin-bottom: 1rem; }
+    .statbox { box-shadow: none !important; border: 0 !important; }
+    .rk-bloque { break-inside: avoid; page-break-inside: avoid; }
+    .rk-bloque + .rk-bloque { break-before: auto; }
+    .rk-tabla .badge { border: 1px solid #555; color: #000 !important; background: transparent !important; }
+}

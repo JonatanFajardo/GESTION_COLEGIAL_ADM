@@ -108,6 +108,72 @@ namespace GESTION_COLEGIAL.UI.Controllers
             return View(modelo);
         }
 
+        // ───────────────────────────── Docentes sin pasar lista ─────────────────────────────
+
+        /// <summary>Tope de días de la pestaña «Docentes sin lista» (la lista trae una fila por clase).</summary>
+        private const int MaxDiasDocentes = 62;
+        private const string PantallaCumplimiento = "Cumplimiento del pase de lista";
+
+        /// <summary>/reporteasistencia/docentes?desde=2026-11-09&amp;hasta=2026-11-13&amp;nivId=2&amp;empId=93 (sin fechas: hoy).</summary>
+        [SessionManager(PantallaCumplimiento)]
+        public async Task<ActionResult> Docentes(DateTime? desde, DateTime? hasta, int? nivId, int? cunId, int? seaId, int? empId)
+        {
+            DateTime hoy = HoraHonduras.Hoy;
+            DateTime h = (hasta ?? hoy).Date;
+            if (h > hoy) h = hoy;
+            DateTime d = (desde ?? h).Date;
+            string error = null;
+            if (d > h) { error = "La fecha «Desde» tiene que ser anterior o igual a la fecha «Hasta»."; d = h; }
+            else if ((h - d).TotalDays + 1 > MaxDiasDocentes) { error = $"Elija un rango de {MaxDiasDocentes} días como máximo."; d = h.AddDays(-(MaxDiasDocentes - 1)); }
+
+            var modelo = new DocentesListaViewModel
+            {
+                Hoy = hoy, Desde = d, Hasta = h, Error = error, NivId = nivId, CunId = cunId, SeaId = seaId, EmpId = empId,
+                Anio = await _service.AnioAsync(hoy)
+            };
+            if (modelo.Anio == null || modelo.Anio.Ani_Id == 0) { modelo.Anio = null; return View(modelo); }
+
+            var rep = new ReportesAcademicosService();
+            modelo.Secciones = await rep.SeccionesAsync(modelo.Anio.Ani_Id);
+            modelo.Docentes = await rep.DocentesAsync(AnioNumero(modelo.Anio, hoy));
+
+            DateTime lunes = hoy.AddDays(-(((int)hoy.DayOfWeek + 6) % 7));
+            modelo.Atajos = new List<AtajoAsistencia>
+            {
+                new AtajoAsistencia { Nombre = "Hoy", Desde = hoy, Hasta = hoy },
+                new AtajoAsistencia { Nombre = "Ayer", Desde = hoy.AddDays(-1), Hasta = hoy.AddDays(-1) },
+                new AtajoAsistencia { Nombre = "Esta semana", Desde = lunes, Hasta = hoy },
+                new AtajoAsistencia { Nombre = "Semana pasada", Desde = lunes.AddDays(-7), Hasta = lunes.AddDays(-3) },
+                new AtajoAsistencia { Nombre = "Este mes", Desde = new DateTime(hoy.Year, hoy.Month, 1), Hasta = hoy }
+            };
+            foreach (var a in modelo.Atajos) a.Activo = a.Desde == d && a.Hasta == h;
+            return View(modelo);
+        }
+
+        private static int AnioNumero(AsistenciaAnioViewModel anio, DateTime hoy) =>
+            anio.Ani_FechaInicio.Year > 2000 ? anio.Ani_FechaInicio.Year : hoy.Year;
+
+        /// <summary>Clases del rango con el estado del pase de lista; la pantalla las agrupa y resume.</summary>
+        [HttpGet]
+        [SessionManager(PantallaCumplimiento)]
+        public async Task<ActionResult> DocentesDatosAsync(DateTime desde, DateTime hasta, int? nivId, int? cunId, int? seaId, int? empId, string estado)
+        {
+            if (desde.Date > hasta.Date) return AjaxResult(new object[0]);
+            if ((hasta.Date - desde.Date).TotalDays + 1 > MaxDiasDocentes) desde = hasta.Date.AddDays(-(MaxDiasDocentes - 1));
+            if (estado != "no_paso" && estado != "paso" && estado != "ausente") estado = null;
+            return AjaxResult(await new ReportesAcademicosService().DocentesPaseListaAsync(desde, hasta, nivId, cunId, seaId, empId, estado));
+        }
+
+        /// <summary>Una fila por docente (clases, cuántas pasaron lista y cuántas no) del rango.</summary>
+        [HttpGet]
+        [SessionManager(PantallaCumplimiento)]
+        public async Task<ActionResult> DocentesResumenAsync(DateTime desde, DateTime hasta, int? nivId, int? cunId, int? seaId, int? empId)
+        {
+            if (desde.Date > hasta.Date) return AjaxResult(new object[0]);
+            if ((hasta.Date - desde.Date).TotalDays + 1 > MaxDiasDocentes) desde = hasta.Date.AddDays(-(MaxDiasDocentes - 1));
+            return AjaxResult(await new ReportesAcademicosService().DocentesResumenAsync(desde, hasta, nivId, cunId, seaId, empId));
+        }
+
         // ───────────────────────────── Una sección ─────────────────────────────
 
         /// <summary>/reporteasistencia/seccion/15?desde=…&amp;hasta=…</summary>
