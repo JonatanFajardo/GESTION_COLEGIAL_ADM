@@ -738,21 +738,21 @@
             elemento: "#tabla-rep-docentes", nombre: "sus-rep-docentes", url: null, archivo: "horas-por-docente", tituloPdf: "Sustituciones: horas por docente",
             vacio: "Sin sustituciones en el rango.", buscarEn: ["Docente"],
             columnas: [
-                { title: "Docente", field: "Docente", minWidth: 170 },
-                { title: "Clases cubiertas", field: "ClasesCubiertas", hozAlign: "right", width: 130 },
-                { title: "Horas cubiertas", field: "HorasCubiertas", hozAlign: "right", width: 130 },
-                { title: "Clases cedidas", field: "ClasesCedidas", hozAlign: "right", width: 130 },
-                { title: "Horas cedidas", field: "HorasCedidas", hozAlign: "right", width: 130 }
+                { title: "Docente", field: "Docente", minWidth: 210 },
+                { title: "Cubiertas", headerTooltip: "Clases que cubrió como suplente", field: "ClasesCubiertas", hozAlign: "right", width: 150 },
+                { title: "Hrs. cubiertas", field: "HorasCubiertas", hozAlign: "right", width: 165 },
+                { title: "Cedidas", headerTooltip: "Clases que le cubrieron a este docente", field: "ClasesCedidas", hozAlign: "right", width: 150 },
+                { title: "Hrs. cedidas", field: "HorasCedidas", hozAlign: "right", width: 165 }
             ]
         });
         tablaPares = GcTabla.crear({
             elemento: "#tabla-rep-pares", nombre: "sus-rep-pares", url: null, archivo: "quien-cubrio-a-quien", tituloPdf: "Sustituciones: quién cubrió a quién",
             vacio: "Sin sustituciones en el rango.", buscarEn: ["Suplente", "Ausente"],
             columnas: [
-                { title: "Suplente", field: "Suplente", minWidth: 150 },
-                { title: "Cubrió a", field: "Ausente", minWidth: 150 },
-                { title: "Clases", field: "Clases", hozAlign: "right", width: 90 },
-                { title: "Horas", field: "Horas", hozAlign: "right", width: 90 }
+                { title: "Suplente", field: "Suplente", minWidth: 240 },
+                { title: "Cubrió a", field: "Ausente", minWidth: 240 },
+                { title: "Clases", field: "Clases", hozAlign: "right", width: 110 },
+                { title: "Horas", field: "Horas", hozAlign: "right", width: 110 }
             ]
         });
     }

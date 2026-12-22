@@ -4,7 +4,7 @@ var TopDeudores = (function () {
 
     obj.init = function (url) {
         table = $("#datatable-topdeudores").DataTable({
-            ajax: { url: url, dataSrc: "" },
+            ajax: { url: url, dataSrc: "data" },
             columns: [
             { data: "Alu_NombreCompleto", title: "Alumno" },
             { data: "TotalDeuda", title: "Deuda Total" },

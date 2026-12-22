@@ -220,7 +220,7 @@ var Importador = (function () {
         $('#imp-columnas').html(extra);
 
         if (errores.length) {
-            $('#imp-errores').html(errores.map(function (e) { return '<tr><td>' + e.Fila + '</td><td><code>' + esc(e.Campo) + '</code></td><td>' + esc(e.Mensaje) + '</td></tr>'; }).join(''));
+            $('#imp-errores').html(errores.map(function (e) { return '<tr><td>' + e.Fila + '</td><td><code>' + esc(e.Campo) + '</code></td><td style="white-space:normal">' + esc(e.Mensaje) + '</td></tr>'; }).join(''));
             $('#imp-errores-caja').show();
         } else { $('#imp-errores-caja').hide(); }
 

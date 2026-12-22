@@ -82,6 +82,7 @@ namespace GESTION_COLEGIAL.UI.Controllers
             var recibo = await _pagos.GetReciboAsync(model.PagoId);
             if (recibo == null || recibo.PagoId <= 0) return Rechazo("No se encontró el pago.");
             if (recibo.EsAnulado) return Rechazo("El pago está anulado: no se envía su recibo.");
+            PagosController.AplicarDatosColegio(recibo);
 
             var (datos, para, error) = await Resolver(0, model.PagoId, model.Encargados);
             if (error != null) return Rechazo(error);

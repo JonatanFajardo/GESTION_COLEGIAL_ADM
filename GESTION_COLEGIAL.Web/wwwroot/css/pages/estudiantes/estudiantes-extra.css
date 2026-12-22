@@ -16,10 +16,10 @@ html.gc-dark .est-barra { background: #374151; }
 
 /* Hilo de mensajes: burbujas del colegio y de la familia. */
 .est-hilo { display: flex; flex-direction: column; gap: .75rem; }
-.est-msg { max-width: 85%; padding: .75rem 1rem; border-radius: .6rem; border: 1px solid #e0e6ed; background: #fff; }
+.est-msg { max-width: 85%; min-width: min(22rem, 100%); padding: .75rem 1rem; border-radius: .6rem; border: 1px solid #e0e6ed; background: #fff; }
 .est-msg.est-msg-colegio { align-self: flex-start; background: #eef2ff; border-color: #c7d2fe; }
 .est-msg.est-msg-familia { align-self: flex-end; background: #ecfdf5; border-color: #a7f3d0; }
-.est-msg .est-msg-autor { font-weight: 600; font-size: .85rem; }
+.est-msg .est-msg-autor { font-weight: 600; font-size: .85rem; margin-right: 1rem; }
 .est-msg .est-msg-fecha { color: #6b7280; font-size: .78rem; }
 .est-msg .est-msg-texto { white-space: pre-wrap; overflow-wrap: anywhere; margin: .35rem 0 0; }
 html.gc-dark .est-msg { background: #1b2e4b; border-color: #3b3f5c; color: #e0e6ed; }

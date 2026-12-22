@@ -1,5 +1,5 @@
 /* Actas imprimibles (promoción, graduación) y diplomas: hoja blanca, una por sección o por alumno. */
-.act-hoja { background: #fff; color: #1e293b; padding: 2rem; margin-bottom: 1.5rem; border: 1px solid #e2e8f0; }
+.act-hoja { background: #fff; color: #1e293b; padding: 2rem; margin-bottom: 1.5rem; border: 1px solid #e2e8f0; overflow-x: auto; }
 .act-membrete { text-align: center; margin-bottom: 1.25rem; }
 .act-membrete h2 { font-size: 1.35rem; margin: 0; text-transform: uppercase; letter-spacing: 0.04em; }
 .act-membrete p { margin: 0; color: #475569; }
@@ -27,7 +27,7 @@
     #load_screen, .cmdk-welcome, .cmdk-backdrop, .no-print, .breadcrumb-wrapper-content { display: none !important; }
     html, body { background: #fff !important; }
     #container, #content, .main-content, .layout-px-spacing, .layout-top-spacing { margin: 0 !important; padding: 0 !important; width: auto !important; max-width: none !important; background: #fff !important; }
-    .act-hoja { border: 0; padding: 0; margin: 0; break-after: page; page-break-after: always; }
+    .act-hoja { border: 0; padding: 0; margin: 0; overflow: visible; break-after: page; page-break-after: always; }
     .act-hoja:last-child { break-after: auto; page-break-after: auto; }
     .dip-hoja { margin: 0; max-width: none; min-height: 17cm; break-after: page; page-break-after: always; }
     .dip-hoja:last-child { break-after: auto; page-break-after: auto; }

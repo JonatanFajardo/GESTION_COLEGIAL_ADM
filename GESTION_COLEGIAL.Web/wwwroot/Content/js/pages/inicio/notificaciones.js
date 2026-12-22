@@ -80,8 +80,8 @@ var Notificaciones = (function () {
             html += '<td><span class="badge ' + tipoInfo.clase + '">' + _escapeHtml(tipoInfo.label) + '</span></td>';
             var silenciada = item.Silenciada ? ' <span class="badge badge-secondary">Silenciada</span>' : '';
             var categoria = item.CategoriaNombre ? ' <span class="badge outline-badge-primary">' + _escapeHtml(item.CategoriaNombre) + '</span>' : '';
-            html += '<td>' + _escapeHtml(item.Not_Titulo) + categoria + silenciada + '</td>';
-            html += '<td>' + _escapeHtml(item.Not_Mensaje || "—") + '</td>';
+            html += '<td style="white-space:normal;min-width:180px">' + _escapeHtml(item.Not_Titulo) + categoria + silenciada + '</td>';
+            html += '<td style="white-space:normal;min-width:220px">' + _escapeHtml(item.Not_Mensaje || "—") + '</td>';
             html += '<td>' + fecha + '</td>';
             html += '<td>' + estadoBadge + '</td>';
             html += '<td>' + btnMarcar + '</td>';

@@ -9,7 +9,7 @@
     function fecha(v) {
         if (!v) return "—";
         var d = new Date(v);
-        return d.toLocaleDateString("es-HN") + " " + d.toLocaleTimeString("es-HN", { hour: "2-digit", minute: "2-digit" });
+        return d.toLocaleDateString("es-HN") + " " + d.toLocaleTimeString("es-HN", { hour: "2-digit", minute: "2-digit", hour12: false });
     }
     function insignia(estado) {
         var clase = estado === "Enviado" ? "badge-success" : estado === "Error" ? "badge-danger" : "badge-warning";
@@ -24,13 +24,12 @@
         vacio: "No hay correos con este filtro.",
         columnas: [
             { title: "Fecha", field: "Cor_Fecha", width: 150, formatter: function (c) { return fecha(c.getValue()); },
-              mutator: function (v) { return fecha(v); } },
-            { title: "Para", field: "Cor_Para", minWidth: 190 },
-            { title: "Asunto", field: "Cor_Asunto", minWidth: 220 },
-            { title: "Origen", field: "Cor_Origen", minWidth: 150, formatter: function (c) { return esc(c.getValue() || "—"); } },
-            { title: "Pedido por", field: "Usu_Origen", width: 120, formatter: function (c) { return esc(c.getValue() || "—"); } },
-            { title: "Estado", field: "Cor_Estado", width: 110, formatter: function (c) { return insignia(c.getValue()); } },
-            { title: "Acciones", field: "Acciones", width: 90, headerSort: false, download: false,
+              accessorDownload: function (v) { return fecha(v); } },
+            { title: "Para", field: "Cor_Para", minWidth: 140 },
+            { title: "Asunto", field: "Cor_Asunto", minWidth: 170 },
+            { title: "Origen", field: "Cor_Origen", minWidth: 110, formatter: function (c) { return esc(c.getValue() || "—"); } },
+            { title: "Estado", field: "Cor_Estado", width: 100, formatter: function (c) { return insignia(c.getValue()); } },
+            { title: "Acciones", field: "Acciones", width: 80, headerSort: false, download: false,
               formatter: function (c) {
                   return '<button type="button" class="btn btn-sm btn-outline-primary cor-ver" data-id="' + c.getData().Cor_Id + '" title="Ver el correo"><i class="bi bi-eye"></i></button>';
               } }

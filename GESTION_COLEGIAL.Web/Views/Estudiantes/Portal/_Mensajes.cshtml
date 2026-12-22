@@ -1,4 +1,4 @@
-@model GESTION_COLEGIAL.UI.Models.PortalPaginaViewModel
+﻿@model GESTION_COLEGIAL.UI.Models.PortalPaginaViewModel
 @{
     var hilos = ViewData["Hilos"] as Newtonsoft.Json.Linq.JArray ?? new Newtonsoft.Json.Linq.JArray();
     var hilo = ViewData["Hilo"] as Newtonsoft.Json.Linq.JArray;
@@ -32,13 +32,17 @@
                     </div>
                 }
             </div>
-            <form method="post" action="@Url.Action("ResponderMensaje")" class="border-top pt-3">
+            <form method="post" action="@Url.Action("ResponderMensaje")" class="border-top pt-3" enctype="multipart/form-data">
                 @Html.AntiForgeryToken()
                 <input type="hidden" name="msgId" value="@raiz" />
                 <input type="hidden" name="alumno" value="@aluId" />
                 <div class="form-group">
                     <label for="resp-contenido">Responder al colegio</label>
                     <textarea id="resp-contenido" name="contenido" class="form-control" rows="4" maxlength="2000" required></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="resp-archivos">Adjuntos <span class="text-muted small">(opcional · hasta 5 archivos PDF, JPG, PNG, DOCX o XLSX · máximo 5 MB cada uno)</span></label>
+                    <input type="file" id="resp-archivos" name="archivos" class="form-control-file" multiple accept=".pdf,.jpg,.jpeg,.png,.docx,.xlsx" />
                 </div>
                 <button type="submit" class="btn btn-primary"><i class="bi bi-send mr-1" aria-hidden="true"></i> Enviar respuesta</button>
             </form>
@@ -57,7 +61,7 @@ else
             <div class="widget-content widget-content-area">
                 <div class="d-flex justify-content-between flex-wrap">
                     <h6 class="mb-1">@h["Msg_Asunto"] @if ((int)h["SinLeer"] > 0) { <span class="badge badge-warning ml-1">Nuevo</span> }</h6>
-                    <span class="text-muted small">@(((DateTime)h["UltimaFecha"]).ToString("dd/MM/yyyy HH:mm")) · @h["Respuestas"] respuesta(s)</span>
+                    <span class="text-muted small">@(((DateTime)h["UltimaFecha"]).ToString("dd/MM/yyyy HH:mm")) · @(((int)h["Respuestas"]) switch { 0 => "Sin respuestas", 1 => "1 respuesta", var n => n + " respuestas" })</span>
                 </div>
                 <p class="text-muted mb-0 small">@h["Resumen"]</p>
             </div>

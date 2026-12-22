@@ -4,6 +4,9 @@
     bool puedeCorregir = ViewBag.PuedeCorregir == true;
     bool puedePlanes = ViewBag.PuedePlanes == true;
 }
+@section Styles{
+    <link href="~/css/pages/finanzas/finanzas-kpi.css" rel="stylesheet" asp-append-version="true" />
+}
 <div class="breadcrumb-wrapper-content d-print-none">
     <nav class="breadcrumb-style-one" aria-label="breadcrumb">
         <ol class="breadcrumb">
@@ -119,7 +122,7 @@
                 <div class="tab-pane fade show active" id="tab-cargos" role="tabpanel">
                     <h5 class="d-none d-print-block">Cargos pendientes</h5>
                     <div class="table-responsive">
-                        <table class="table table-hover mb-0">
+                        <table class="table table-hover mb-0 tabla-compacta">
                             <thead><tr><th>Concepto</th><th>Vence</th><th class="text-right">Original</th><th class="text-right">Descuento</th><th class="text-right">Mora</th><th class="text-right">Total</th><th class="text-right">Pendiente</th><th>Estado</th>@if (puedeCorregir) {<th class="text-center d-print-none">Acciones</th>}</tr></thead>
                             <tbody id="tb-cargos"></tbody>
                         </table>
@@ -128,7 +131,7 @@
                 <div class="tab-pane fade" id="tab-pagos" role="tabpanel">
                     <h5 class="d-none d-print-block mt-3">Pagos</h5>
                     <div class="table-responsive">
-                        <table class="table table-hover mb-0">
+                        <table class="table table-hover mb-0 tabla-compacta">
                             <thead><tr><th>Fecha</th><th>Recibo</th><th>Forma de pago / cajero</th><th>Nota</th><th class="text-right">Monto</th><th>Estado</th><th class="text-center d-print-none">Acciones</th></tr></thead>
                             <tbody id="tb-pagos"></tbody>
                         </table>

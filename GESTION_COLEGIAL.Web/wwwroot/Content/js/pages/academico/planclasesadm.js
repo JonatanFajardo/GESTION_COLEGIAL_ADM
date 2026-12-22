@@ -121,7 +121,7 @@
             destinos = Array.isArray(r) ? r : [];
             if (!destinos.length) { $("#cp-destinos").html('<div class="p-3 text-muted small">No hay otros grupos de esta materia' + (VER_TODOS ? "" : " entre sus clases") + '. Cuando el horario del año siguiente exista, podrá copiar el plan aquí.</div>'); return; }
             $("#cp-destinos").html(destinos.map(function (d) {
-                return '<div class="custom-control custom-checkbox px-4 py-2 border-bottom"><input type="checkbox" class="custom-control-input cp-dest" id="cd-' + d.Hor_Id + '" value="' + d.Hor_Id + '">' +
+                return '<div class="custom-control custom-checkbox pl-5 pr-4 py-2 border-bottom"><input type="checkbox" class="custom-control-input cp-dest" id="cd-' + d.Hor_Id + '" value="' + d.Hor_Id + '">' +
                     '<label class="custom-control-label w-100" for="cd-' + d.Hor_Id + '">' + esc(d.Grado + " " + d.Seccion) + " · " + d.Anio +
                     (d.AnioSiguiente ? ' <span class="badge badge-info">Año siguiente</span>' : "") + (d.MismoGrado ? ' <span class="badge outline-badge-primary">Mismo grado</span>' : "") +
                     (d.PlanesActuales > 0 ? ' <span class="badge badge-warning">ya tiene ' + d.PlanesActuales + " semanas</span>" : "") +

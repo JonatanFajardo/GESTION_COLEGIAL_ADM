@@ -99,7 +99,7 @@ $(function () {
               formatter: function (c) { return Caja.fecha(c.getValue()); },
               accessorDownload: function (v) { return Caja.fecha(v); } },
             // Estado + antigüedad en una sola columna (el filtro y el "Agrupar por" de antigüedad siguen disponibles).
-            { title: "Estado", field: "_estado", width: 140, sorter: function (a, b, ra, rb) { return ra.getData()._dias - rb.getData()._dias; },
+            { title: "Estado", field: "_estado", width: 115, sorter: function (a, b, ra, rb) { return ra.getData()._dias - rb.getData()._dias; },
               formatter: function (c) {
                   var d = c.getData(), e = ETIQUETA[c.getValue()] || ["—", "secondary"];
                   var html = '<div><span class="badge badge-' + e[1] + '">' + e[0] + '</span>';
@@ -108,7 +108,7 @@ $(function () {
                   return html + '</div>';
               },
               accessorDownload: function (v, d) { return (ETIQUETA[v] || [""])[0] + (d._estado !== "pagada" && d._dias > 0 ? " (" + d._antig + ")" : ""); } },
-            { title: "Acciones", field: "Acciones", headerSort: false, hozAlign: "center", width: 165, download: false,
+            { title: "Acciones", field: "Acciones", headerSort: false, hozAlign: "center", width: 150, download: false,
               formatter: function (c) {
                   var d = c.getData();
                   if (!d.AlumnoId) return '<span class="small text-muted">Sin alumno</span>';

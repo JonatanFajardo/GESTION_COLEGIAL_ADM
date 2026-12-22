@@ -42,7 +42,7 @@
                 <a class="dropdown-item" href="@Url.Action("ExportarIcs", new { para = "mio", desde = M.Mes.Year + "-01-01", hasta = M.Mes.Year + "-12-31" })">Lo que me toca a mí</a>
                 @if (M.PuedeEditar)
                 {
-                    <button type="button" class="dropdown-item" id="cal-btn-exportar-para" data-anio="@M.Mes.Year">Para un rol o una sección…</button>
+                    <a href="#" class="dropdown-item" id="cal-btn-exportar-para" data-anio="@M.Mes.Year">Para un rol o una sección…</a>
                 }
             </div>
         </div>

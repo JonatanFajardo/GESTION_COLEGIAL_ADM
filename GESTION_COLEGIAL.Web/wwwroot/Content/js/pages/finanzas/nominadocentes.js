@@ -75,7 +75,7 @@
             data: { anio: anio, semestre: sem },
             dataType: "json"
         }).done(function (resp) {
-            var data = (resp && resp.data) ? resp.data : resp;
+            var data = (resp && resp.data) ? resp.data : (resp && resp.item) ? resp.item : resp;
             if (!Array.isArray(data)) data = [];
             state.all = data;
             aplicarFiltros();
@@ -215,7 +215,7 @@
             data: { empId: empId, anio: anio, semestre: sem },
             dataType: "json"
         }).done(function (resp) {
-            var data = (resp && resp.data) ? resp.data : resp;
+            var data = (resp && resp.data) ? resp.data : (resp && resp.item) ? resp.item : resp;
             renderDetalle(data);
         }).fail(function () {
             $("#ndModalBody").html('<div class="alert alert-danger">No se pudo cargar el detalle.</div>');
@@ -262,13 +262,13 @@
 
               '<div class="col-lg-8 mb-3 mb-lg-0">' +
                 '<h6 class="font-weight-bold mb-2"><i class="bi bi-list-ul mr-1"></i> Materias asignadas</h6>' +
-                '<div class="table-responsive"><table class="table table-sm table-hover">' +
+                '<div class="table-responsive"><table class="table table-sm table-hover tabla-compacta">' +
                   '<thead><tr><th>Área</th><th>Materia</th><th>Modalidad</th><th class="text-right">Sem</th><th class="text-right">Mes</th><th class="text-right">Tarifa</th><th class="text-right">Subtotal</th></tr></thead>' +
                   '<tbody>' + rowsLineas + '</tbody>' +
                 '</table></div>' +
 
                 '<h6 class="font-weight-bold mt-4 mb-2"><i class="bi bi-calendar3 mr-1"></i> Carga por día (semanal)</h6>' +
-                '<div class="table-responsive"><table class="table table-sm table-hover">' +
+                '<div class="table-responsive"><table class="table table-sm table-hover tabla-compacta">' +
                   '<thead><tr><th>Día</th><th class="text-right">Períodos</th><th>Estado</th></tr></thead>' +
                   '<tbody>' + rowsDias + '</tbody>' +
                 '</table></div>' +

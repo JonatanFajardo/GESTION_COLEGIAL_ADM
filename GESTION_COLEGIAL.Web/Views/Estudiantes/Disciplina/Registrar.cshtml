@@ -121,7 +121,7 @@
     @* Una fila de persona: se clona por cada "Agregar una persona" (la lista de alumnos va una sola vez). *@
     <template id="dis-plantilla-fila">
         <li class="form-row align-items-center mb-2">
-            <div class="col-md-5 mb-1 mb-md-0">
+            <div class="col-md-4 mb-1 mb-md-0">
                 <label class="sr-only" data-for="alumno">Alumno</label>
                 <select class="custom-select" data-campo="alumno">
                     <option value="">Elija un alumno</option>
@@ -131,7 +131,7 @@
                     }
                 </select>
             </div>
-            <div class="col-md-3 mb-1 mb-md-0">
+            <div class="col-md-4 mb-1 mb-md-0">
                 <label class="sr-only" data-for="papel">Por qué aparece</label>
                 <select class="custom-select" data-campo="papel">
                     @foreach (var p in CatalogoCasos.Papeles)

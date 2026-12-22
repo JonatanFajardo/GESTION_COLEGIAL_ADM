@@ -43,7 +43,8 @@ html.gc-dark .egr-caja dd.egr-negativo { color: #fca5a5; }
 /* ── Ejecución del presupuesto ── */
 .egr-ejecucion td, .egr-ejecucion th { vertical-align: middle; }
 .egr-ejecucion .egr-num { text-align: right; white-space: nowrap; }
-.egr-ejecucion .egr-barra { min-width: 140px; }
+.egr-ejecucion .egr-barra { min-width: 100px; }
+.table.egr-ejecucion thead th, .table.egr-ejecucion tbody td { padding-left: .4rem; padding-right: .4rem; }
 .egr-ejecucion .progress { height: 8px; margin-bottom: 4px; }
 
 /* ── Meses del año (cierre de meses) ── */

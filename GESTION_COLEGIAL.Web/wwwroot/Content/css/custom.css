@@ -223,9 +223,12 @@
 .gc-tabla.gc-densidad-normal .tabulator-row .tabulator-cell { padding-top: 8px; padding-bottom: 8px; }
 .gc-tabla.gc-densidad-compacta .tabulator-row .tabulator-cell { padding-top: 2px; padding-bottom: 2px; }
 .gc-tabla.gc-densidad-compacta .avatar-sm { width: 1.75rem; height: 1.75rem; font-size: .7rem; }
-.gc-tabla .gc-tabla-pin { line-height: 1; opacity: .55; }
-.gc-tabla .tabulator-col:hover .gc-tabla-pin,
-.gc-tabla .gc-tabla-pin.text-primary { opacity: 1; }
+.gc-tabla .gc-tabla-pin { line-height: 1; opacity: 0; max-width: 0; overflow: hidden; margin-left: 0 !important; transition: opacity .15s; }
+/* Encabezados más compactos: así las columnas no exigen tanto ancho y no aparece desplazamiento horizontal a 1366 px. */
+.gc-tabla .tabulator-col-title { font-size: 13px; letter-spacing: .2px; }
+.gc-tabla .tabulator-col:hover .gc-tabla-pin { opacity: 1; max-width: 20px; margin-left: .5rem !important; }
+/* El botón de fijar solo ocupa lugar al pasar el mouse o si la columna ya está fija: así los títulos caben sin cortarse. */
+.gc-tabla .gc-tabla-pin.text-primary { opacity: 1; max-width: 20px; margin-left: .5rem !important; }
 .gc-tabla .tabulator-frozen.tabulator-frozen-left { border-right: 2px solid #e0e6ed; }
 .gc-tabla .tabulator-row.tabulator-selected { background-color: #fff3d6; }
 .gc-tabla .tabulator-row.tabulator-selected:hover { background-color: #ffe8b2; }
@@ -430,3 +433,7 @@ html.gc-dark .statbox .widget-header h4 { color: #e2e8f0; }
 .breadcrumb-wrapper-content .breadcrumb-item + .breadcrumb-item::before { content: "›"; padding-right: .35rem; color: #bfc9d4; }
 .breadcrumb-wrapper-content + .encabezado-pagina,
 .breadcrumb-wrapper-content + * > .encabezado-pagina:first-child { margin-top: 8px; }
+
+/* toastr: la clase .toast de Bootstrap lo volvia una fila (titulo y mensaje pegados) */
+#toast-container > .toast { display: block !important; }
+#toast-container > .toast .toast-title { display: block; margin-bottom: 2px; }

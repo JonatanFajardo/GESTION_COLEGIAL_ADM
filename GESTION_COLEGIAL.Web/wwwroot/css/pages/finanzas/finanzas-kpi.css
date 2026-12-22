@@ -1,0 +1,8 @@
+/* Tarjetas KPI de Finanzas: el monto no se parte en dos líneas ("L." / "1,205,265.88") */
+.widget-card-four .w-content .w-info h6.value { white-space: nowrap; font-size: 1.15rem; overflow: visible; }
+.widget-card-four .w-content .w-info { min-width: 0; }
+/* Encabezado estándar: el texto cede espacio para que los botones queden a la derecha */
+.encabezado-pagina > div:first-child { flex: 1 1 0; min-width: 280px; }
+/* Tablas anchas dentro de tarjetas: menos aire lateral para que quepan sin barra de desplazamiento */
+.table.tabla-compacta thead th, .table.tabla-compacta tbody td { padding-left: .45rem; padding-right: .45rem; }
+.widget-card-four .w-content .w-info h6.value.kpi-texto { white-space: normal; }

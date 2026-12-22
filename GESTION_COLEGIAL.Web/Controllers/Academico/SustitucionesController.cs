@@ -271,7 +271,12 @@ namespace GESTION_COLEGIAL.UI.Controllers
             int? alcance = Alcance();
             var r = await new DocenteCalendarioService().LeerObjetoAsync(
                 $"Sustituciones/ReporteDocentesAsync?desde={d.Value:yyyy-MM-dd}&hasta={h.Value:yyyy-MM-dd}" + (alcance.HasValue ? "&empId=" + alcance.Value : ""));
-            if (r == null || r["Docentes"] == null) return Json(Error((string)r?["Mensaje"] ?? "No se pudo armar el reporte."));
+            // Un rango sin sustituciones llega vacío desde la API: se muestra en ceros, no como error.
+            if (r?["Docentes"] == null)
+            {
+                if (!string.IsNullOrEmpty((string)r?["Mensaje"])) return Json(Error((string)r["Mensaje"]));
+                return Json(new { success = true, total = new { Clases = 0, Minutos = 0, Horas = 0.0 }, docentes = new object[0], pares = new object[0] });
+            }
             return Content(Newtonsoft.Json.JsonConvert.SerializeObject(new { success = true, total = r["Total"], docentes = r["Docentes"], pares = r["Pares"] }), "application/json");
         }
 

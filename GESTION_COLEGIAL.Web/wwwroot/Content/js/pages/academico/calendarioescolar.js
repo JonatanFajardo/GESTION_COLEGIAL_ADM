@@ -132,7 +132,8 @@ var CalendarioEscolar = (function () {
             $("#cal-exp-bajar").attr("href", ref ? cfg.urlIcs + "?para=" + $("#cal-exp-tipo").val() + ":" + ref + "&desde=" + anio + "-01-01&hasta=" + anio + "-12-31" : "#")
                 .toggleClass("disabled", !ref);
         }
-        $("#cal-btn-exportar-para").on("click", function () {
+        $("#cal-btn-exportar-para").on("click", function (e) {
+            e.preventDefault();
             $("#cal-modal-exportar").modal("show");
             $.getJSON(cfg.urlOpcionesExportar, { anio: $(this).data("anio") }).done(function (r) { opcionesExp = r; llenarExp(); });
         });

@@ -146,7 +146,7 @@
                       if (!v) return '<span class="text-muted">—</span>';
                       return v === "Desconocido" ? '<span class="text-muted small">Desconocido</span>' : '<strong>' + esc(v) + '</strong>';
                   } },
-                { title: "Alerta", field: "AlertaTexto", minWidth: 150, widthGrow: 1.6,
+                { title: "Alerta", field: "AlertaTexto", minWidth: 190, widthGrow: 2,
                   mutator: function (v, d) { return d.TieneAlerta ? (d.Alerta || "") : ""; },
                   formatter: function (c) {
                       var v = c.getValue();

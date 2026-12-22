@@ -30,11 +30,11 @@ namespace GESTION_COLEGIAL.UI.Controllers
             if (q.Length < 2) return Json(new { data = new object[0] });
             var todos = await _empleados.ListAsync() ?? new List<EmpleadoViewModel>();
             var hallados = todos.Where(e =>
-                    ((e.Per_PrimerNombre + " " + e.Per_ApellidoPaterno).IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0)
+                    (e.Emp_Nombre ?? "").IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0
                     || (e.Emp_Codigo ?? "").IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0
                     || (e.Per_CorreoElectronico ?? "").IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0)
                 .Take(15)
-                .Select(e => new { e.Emp_Id, Nombre = (e.Per_PrimerNombre + " " + e.Per_ApellidoPaterno).Trim(), Codigo = e.Emp_Codigo, Correo = e.Per_CorreoElectronico });
+                .Select(e => new { e.Emp_Id, Nombre = (e.Emp_Nombre ?? "").Trim(), Codigo = e.Emp_Codigo, Correo = e.Per_CorreoElectronico });
             return Json(new { data = hallados });
         }
 
@@ -44,7 +44,7 @@ namespace GESTION_COLEGIAL.UI.Controllers
             if (id <= 0) return Json(new { data = (object)null });
             var todos = await _empleados.ListAsync() ?? new List<EmpleadoViewModel>();
             var e = todos.FirstOrDefault(x => x.Emp_Id == id);
-            return Json(new { data = e == null ? null : new { e.Emp_Id, Nombre = (e.Per_PrimerNombre + " " + e.Per_ApellidoPaterno).Trim(), Codigo = e.Emp_Codigo } });
+            return Json(new { data = e == null ? null : new { e.Emp_Id, Nombre = (e.Emp_Nombre ?? "").Trim(), Codigo = e.Emp_Codigo } });
         }
 
         /// <summary>Bloquea o desbloquea una cuenta. Bloquear cierra sus sesiones y le impide entrar.</summary>

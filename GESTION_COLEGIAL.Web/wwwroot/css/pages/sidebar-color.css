@@ -19,14 +19,14 @@
     background: var(--sb-bg) !important;
     border-right: 1px solid var(--sb-line) !important;
     box-shadow: 2px 0 12px rgba(0,0,0,.05) !important;
-    border-radius: 0 0 12px 0 !important;
+    border-radius: 0 !important;
     padding: 0 !important;
     display: flex !important;
     flex-direction: column !important;
-    /* Pegado a la barra naranja: alto de .navbar (min 50px) + borde inferior de 1px */
-    top: 51px !important;
+    /* De arriba a abajo de la pantalla; la barra naranja arranca a su derecha (ver media de escritorio) */
+    top: 0 !important;
     left: 0 !important;
-    max-height: calc(100vh - 51px) !important;
+    max-height: 100vh !important;
 }
 
 /* ── Brand header ─────────────────────────────────────────── */
@@ -418,7 +418,13 @@ html:not(.gc-logo-g) .gc-logo-g {
 
 /* ── Escritorio (>= 992px): menú lateral oculto con "Sidebar compacto" o con la hamburguesa ── */
 @media (min-width: 992px) {
-    .sidebar-wrapper { transition: left .25s ease, visibility .25s; }
+    .sidebar-wrapper { transition: left .25s ease, visibility .25s; z-index: 1031; }
+
+    /* Con el menú abierto, la barra naranja empieza a la derecha del menú
+       y su texto "GESTION COLEGIAL" se oculta (el menú ya muestra la marca). */
+    .header-container { transition: padding-left .25s ease; }
+    body:has(.main-container:not(.sidebar-closed)) .header-container { padding-left: 256px; }
+    body:has(.main-container:not(.sidebar-closed)) .header-container .theme-logo { display: none; }
     .main-container.sidebar-closed > .sidebar-wrapper {
         left: -280px !important;
         visibility: hidden;

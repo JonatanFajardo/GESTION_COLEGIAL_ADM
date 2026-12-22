@@ -39,24 +39,24 @@ var PlanesPago = (function () {
     function tablas() {
         tPlanes = GcTabla.crear({
             elemento: "#tabla-planes", nombre: "planes-pago", url: "/PlanesPago/PlanesAsync", archivo: "planes-de-pago", tituloPdf: "Planes de pago",
-            vacio: "No hay planes con este filtro.", buscarEn: ["Alumno", "Identidad", "Nivel", "Grado", "Notas"],
+            vacio: "No hay planes con este filtro.", ocultas: ["MontoTotal"], buscarEn: ["Alumno", "Identidad", "Nivel", "Grado", "Notas"],
             filtroExtra: function (p) {
                 var e = $("#f-estado-plan").val();
                 return !e || (e === "vigentes" ? (p.Estado === "Al día" || p.Estado === "Atrasado") : p.Estado === e);
             },
             alCargar: function (f) { planes = f; $("#n-planes").text(f.length); kpis(); tPlanes && tPlanes.filtrar(); },
             columnas: [
-                { title: "Alumno", field: "Alumno", minWidth: 190, formatter: celdaAlumno },
-                { title: "Plan", field: "PlanId", width: 150, formatter: function (c) {
+                { title: "Alumno", field: "Alumno", minWidth: 140, formatter: celdaAlumno },
+                { title: "Plan", field: "PlanId", width: 100, formatter: function (c) {
                     var d = c.getData(); return '<div>#' + d.PlanId + '<div class="small text-muted">' + d.CuotasPagadas + ' de ' + d.NumCuotas + ' cuotas pagadas</div></div>'; },
                   accessorDownload: function (v, d) { return "#" + v + " (" + d.CuotasPagadas + "/" + d.NumCuotas + ")"; } },
-                { title: "Total", field: "MontoTotal", gcDinero: true, width: 120, hozAlign: "right", sorter: "number", formatter: function (c) { return Caja.dinero(c.getValue()); } },
-                { title: "Pagado", field: "Pagado", gcDinero: true, width: 120, hozAlign: "right", sorter: "number", formatter: function (c) { return '<span class="text-success">' + Caja.dinero(c.getValue()) + '</span>'; } },
-                { title: "Falta", field: "Falta", gcDinero: true, width: 120, hozAlign: "right", sorter: "number", formatter: function (c) { return '<strong>' + Caja.dinero(c.getValue()) + '</strong>'; } },
-                { title: "Vencido", field: "MontoVencido", gcDinero: true, width: 120, hozAlign: "right", sorter: "number", formatter: function (c) { var v = parseFloat(c.getValue()) || 0; return v > 0 ? '<span class="text-danger">' + Caja.dinero(v) + '</span>' : '<span class="text-muted">—</span>'; } },
+                { title: "Total", field: "MontoTotal", gcDinero: true, width: 105, hozAlign: "right", sorter: "number", formatter: function (c) { return Caja.dinero(c.getValue()); } },
+                { title: "Pagado", field: "Pagado", gcDinero: true, width: 105, hozAlign: "right", sorter: "number", formatter: function (c) { return '<span class="text-success">' + Caja.dinero(c.getValue()) + '</span>'; } },
+                { title: "Falta", field: "Falta", gcDinero: true, width: 105, hozAlign: "right", sorter: "number", formatter: function (c) { return '<strong>' + Caja.dinero(c.getValue()) + '</strong>'; } },
+                { title: "Vencido", field: "MontoVencido", gcDinero: true, width: 110, hozAlign: "right", sorter: "number", formatter: function (c) { var v = parseFloat(c.getValue()) || 0; return v > 0 ? '<span class="text-danger">' + Caja.dinero(v) + '</span>' : '<span class="text-muted">—</span>'; } },
                 { title: "Próxima cuota", field: "ProximaFecha", width: 130, formatter: function (c) { return c.getValue() ? Caja.fecha(c.getValue()) : '<span class="text-muted">—</span>'; }, accessorDownload: function (v) { return v ? Caja.fecha(v) : ""; } },
-                { title: "Estado", field: "Estado", width: 120, formatter: function (c) { return badge(c.getValue()); } },
-                { title: "Acciones", field: "Acciones", headerSort: false, download: false, hozAlign: "center", width: 150, formatter: function (c) {
+                { title: "Estado", field: "Estado", width: 105, formatter: function (c) { return badge(c.getValue()); } },
+                { title: "Acciones", field: "Acciones", headerSort: false, download: false, hozAlign: "center", width: 105, formatter: function (c) {
                     var d = c.getData(), vig = d.Estado === "Al día" || d.Estado === "Atrasado";
                     return '<button type="button" class="btn btn-sm btn-outline-primary mr-1 ver-plan" title="Ver cuotas" aria-label="Ver cuotas" data-id="' + d.PlanId + '"><i class="bi bi-list-ol"></i></button>' +
                         (vig ? '<a class="btn btn-sm btn-primary mr-1" title="Cobrar" aria-label="Cobrar" href="/Pagos/NuevoPago?alumnoId=' + d.AlumnoId + '"><i class="bi bi-cash-coin"></i></a>' : '') +
@@ -73,16 +73,16 @@ var PlanesPago = (function () {
             },
             alCargar: function (f) { promesas = f; $("#n-promesas").text(f.length); kpis(); tProm && tProm.filtrar(); },
             columnas: [
-                { title: "Alumno", field: "Alumno", minWidth: 190, formatter: celdaAlumno },
-                { title: "Fecha prometida", field: "FechaPrometida", width: 150, formatter: function (c) {
+                { title: "Alumno", field: "Alumno", minWidth: 130, formatter: celdaAlumno },
+                { title: "Prometida", field: "FechaPrometida", width: 124, formatter: function (c) {
                     var d = c.getData(), t = Caja.fecha(c.getValue());
                     if (d.Estado === "Pendiente") t += '<div class="small ' + (d.DiasParaVencer <= 7 ? 'text-warning' : 'text-muted') + '">' + (d.DiasParaVencer === 0 ? 'es hoy' : 'en ' + d.DiasParaVencer + (d.DiasParaVencer === 1 ? ' día' : ' días')) + '</div>';
                     return '<div>' + t + '</div>'; }, accessorDownload: function (v) { return Caja.fecha(v); } },
-                { title: "Monto", field: "Monto", gcDinero: true, width: 120, hozAlign: "right", sorter: "number", formatter: function (c) { return Caja.dinero(c.getValue()); } },
-                { title: "Pagado", field: "Pagado", gcDinero: true, width: 120, hozAlign: "right", sorter: "number", formatter: function (c) { return '<span class="text-success">' + Caja.dinero(c.getValue()) + '</span>'; } },
-                { title: "Estado", field: "Estado", width: 120, formatter: function (c) { return badge(c.getValue()); } },
-                { title: "Nota", field: "Nota", minWidth: 160, formatter: function (c) { var d = c.getData(); return Caja.esc(d.Estado === "Cancelada" && d.MotivoCancelacion ? "Cancelada: " + d.MotivoCancelacion : (c.getValue() || "")); } },
-                { title: "Registró", field: "Usuario", width: 110 },
+                { title: "Monto", field: "Monto", gcDinero: true, width: 105, hozAlign: "right", sorter: "number", formatter: function (c) { return Caja.dinero(c.getValue()); } },
+                { title: "Pagado", field: "Pagado", gcDinero: true, width: 105, hozAlign: "right", sorter: "number", formatter: function (c) { return '<span class="text-success">' + Caja.dinero(c.getValue()) + '</span>'; } },
+                { title: "Estado", field: "Estado", width: 110, formatter: function (c) { return badge(c.getValue()); } },
+                { title: "Nota", field: "Nota", minWidth: 100, formatter: function (c) { var d = c.getData(); return Caja.esc(d.Estado === "Cancelada" && d.MotivoCancelacion ? "Cancelada: " + d.MotivoCancelacion : (c.getValue() || "")); } },
+                { title: "Registró", field: "Usuario", width: 117 },
                 { title: "Acciones", field: "Acciones", headerSort: false, download: false, hozAlign: "center", width: 130, formatter: function (c) {
                     var d = c.getData(), abierta = d.Estado === "Pendiente";
                     return (abierta || d.Estado === "Incumplida" ? '<a class="btn btn-sm btn-primary mr-1" title="Cobrar" aria-label="Cobrar" href="/Pagos/NuevoPago?alumnoId=' + d.AlumnoId + '"><i class="bi bi-cash-coin"></i></a>' : '') +

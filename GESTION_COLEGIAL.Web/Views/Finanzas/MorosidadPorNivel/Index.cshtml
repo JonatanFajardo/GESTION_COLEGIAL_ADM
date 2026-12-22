@@ -3,6 +3,9 @@
     Layout = "~/Views/Shared/_Layout.cshtml";
 }
 
+@section Styles{
+    <link href="~/css/pages/finanzas/finanzas-kpi.css" rel="stylesheet" asp-append-version="true" />
+}
 <div class="breadcrumb-wrapper-content">
     <nav class="breadcrumb-style-one" aria-label="breadcrumb">
         <ol class="breadcrumb">
@@ -26,7 +29,7 @@
     <div class="widget-content widget-content-area">
         <div class="table-responsive">
             <table class="table table-hover nowrap" id="datatable-morosidadpornivel">
-                <thead><tr><th>Nivel</th><th>Alumnos</th><th>Pendiente</th></tr></thead>
+                <thead><tr><th>Curso</th><th>Alumnos</th><th>Morosos</th><th>% moroso</th><th>Monto moroso</th></tr></thead>
             </table>
         </div>
     </div>

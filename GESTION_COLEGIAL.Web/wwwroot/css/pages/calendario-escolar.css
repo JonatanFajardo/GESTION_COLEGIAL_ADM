@@ -556,5 +556,9 @@ html.gc-dark .cal-proximos {
     .cal-page .statbox { box-shadow: none !important; border: 0 !important; break-inside: avoid; }
     .cal-grilla { break-inside: avoid; }
     .cal-chip { border: 1px solid #6b7280 !important; color: #111827 !important; background: #ffffff !important; }
+    .btn-group[aria-label="Cambiar de mes"] { display: none !important; }
+    .cal-dia { min-height: 70px; }
+    .layout-top-spacing { margin-top: 0 !important; }
+    body, #content, .main-container { background: #ffffff !important; }
     @page { size: letter landscape; margin: 1cm; }
 }

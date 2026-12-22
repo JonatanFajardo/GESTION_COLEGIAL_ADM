@@ -2,6 +2,9 @@
     ViewBag.Title = "Pagos masivos";
     Layout = "~/Views/Shared/_Layout.cshtml";
 }
+@section Styles{
+    <link href="~/css/pages/finanzas/finanzas-kpi.css" rel="stylesheet" asp-append-version="true" />
+}
 <div class="breadcrumb-wrapper-content">
     <nav class="breadcrumb-style-one" aria-label="breadcrumb">
         <ol class="breadcrumb">
@@ -85,7 +88,7 @@
         <div class="widget-header"><div class="row"><div class="col-12"><h4>3. Revise y confirme</h4></div></div></div>
         <div class="widget-content widget-content-area">
             <div class="table-responsive" style="max-height:480px;overflow:auto;">
-                <table class="table table-sm table-hover mb-0">
+                <table class="table table-sm table-hover mb-0 tabla-compacta">
                     <thead><tr><th><input type="checkbox" id="m-todos" checked aria-label="Marcar todos" /></th><th>Alumno</th><th>Ubicación</th><th class="text-right">Debe</th><th class="text-right">Pago</th><th class="text-right">Se aplica</th><th class="text-right">Saldo a favor</th></tr></thead>
                     <tbody id="previa-tbody"></tbody>
                 </table>
@@ -103,7 +106,7 @@
     <div class="widget-header"><div class="row"><div class="col-12"><h4>Últimos pagos masivos</h4></div></div></div>
     <div class="widget-content widget-content-area">
         <div class="table-responsive">
-            <table class="table table-sm mb-0">
+            <table class="table table-sm mb-0 tabla-compacta">
                 <thead><tr><th>Lote</th><th>Fecha</th><th>Tipo</th><th>Descripción / referencia</th><th>Forma</th><th>A quiénes</th><th class="text-right">Alumnos</th><th class="text-right">Total</th><th>Cajero</th></tr></thead>
                 <tbody id="historial"><tr><td colspan="9" class="text-center text-muted">Cargando…</td></tr></tbody>
             </table>

@@ -42,7 +42,7 @@ var SesionesActivas = (function () {
                 },
                 { data: "Ses_IP", title: "IP" },
                 {
-                    data: "MinutosInactivo", title: "Estado",
+                    data: "MinutosInactivo", title: "Estado", responsivePriority: 2,
                     className: "text-center",
                     render: function (data) {
                         var min = parseInt(data) || 0;
@@ -54,11 +54,11 @@ var SesionesActivas = (function () {
                     }
                 },
                 {
-                    data: "Ses_Id", title: "Acciones", className: "text-center", orderable: false,
+                    data: "Ses_Id", title: "Acciones", className: "text-center", orderable: false, responsivePriority: 1,
                     render: function (id) {
                         if (id === opciones.miSesion) return '<span class="badge badge-primary">Su sesión</span>';
                         if (!opciones.puedeCerrar) return "—";
-                        return '<button type="button" class="btn btn-sm btn-outline-danger btn-cerrar-sesion" data-id="' + id + '" title="Cerrar esta sesión"><i class="bi bi-box-arrow-right mr-1"></i>Cerrar</button>';
+                        return '<button type="button" class="btn btn-sm btn-outline-danger btn-cerrar-sesion" style="white-space:nowrap" data-id="' + id + '" title="Cerrar esta sesión"><i class="bi bi-box-arrow-right mr-1"></i>Cerrar</button>';
                     }
                 }
             ],
