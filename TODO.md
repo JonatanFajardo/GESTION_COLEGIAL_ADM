@@ -4,6 +4,22 @@ Este archivo agrupa tareas que surgen al revisar una pantalla pero pertenecen a 
 
 ---
 
+## Profundidad de las pantallas contra la app guía (2026-12-21, rama `feature/paridad-guia`, scripts 110-131 de la API)
+
+Se comparó cada pantalla con su equivalente en Skuul y RosarioSIS y se completó lo que faltaba:
+- ✅ **Correo y cuentas:** servicio de correo (sin `GC_SMTP_*` queda en *Bandeja de correos*, modo prueba), adjuntos para cualquier pantalla (`_Adjuntos`, ver `docs/correo-y-adjuntos.md`), recuperar contraseña, invitar por correo, restablecer/bloquear usuarios, último acceso, cerrar sesiones ajenas, filtros de Bitácora + pestaña Accesos, foto en Mi perfil, marcar todas como leídas.
+- ✅ **Académico:** docentes sin pasar lista, notas raras, ranking de promedios y desglose, boletines de una sección, informe de progreso, acta de promoción, acta de graduación y diplomas, tareas en varias secciones con entregas y adjuntos (y pase al cuaderno), copiar/imprimir plan de clases, eventos repetidos + exportar .ics + imprimir calendario, dispensas visibles en el avance de graduación, reporte de horas sustituidas.
+- ✅ **Estudiantes:** foto del alumno, retiro/reingreso + *Altas y bajas*, vacunas/enfermería/medicación, resumen de disciplina + aviso al encargado, mensajes en hilo con adjuntos (también en el portal), adjuntos en anuncios, invitación al portal por correo, pre-inscripción pública (`/preinscripcion`). Los retirados ya no reciben avisos de su grado (script 131).
+- ✅ **Finanzas:** filtros por forma de pago y cajero con totales, abono que se reparte solo, pagos masivos, vencimiento y comentario por cargo, planes de pago y promesas, estados de cuenta en lote, exportar Cartera/Aging/Mayores deudores/Morosidad/Presupuesto, adjuntos en pago/gasto/depósito, otros ingresos (entran a los reportes), planilla de nómina con pagos y saldo, enviar recibo y estado de cuenta por correo.
+- ✅ **RRHH:** datos laborales del empleado (salario solo admin/RRHH), justificante + aviso por correo + calendario de ausencias, resumen de % de asistencia con alertas, importar empleados y encargados con plantilla y errores por fila.
+
+Pendientes:
+- [ ] Revisar en pantalla las vistas nuevas (solo se probaron por HTTP): impresiones (boletines, actas, diplomas, estados de cuenta), modales de entregas, planes y promesas, otros ingresos, calendario de ausencias, pre-inscripción en celular.
+- [ ] Configurar `GC_SMTP_*` (servidor de correo real) antes del go-live; hoy todo queda en la Bandeja.
+- [ ] El salario de la ficha del empleado no alimenta la nómina (se calcula por horas y tarifas fijas en el código): decidir si se unifica.
+- [ ] Las horas sustituidas en Nómina solo se ven con el permiso "Ver todas las sustituciones" (RRHH sí, contador no).
+- [ ] Importador de alumnos: solo vista previa, no guarda.
+
 ## Limpieza del menú contra la app guía (2026-12-14)
 
 Comparación con Skuul (~55 entradas en 7 grupos) y prueba de utilidad §7 a cada pantalla activa. El menú del admin pasó de ~90 a 76 enlaces.
