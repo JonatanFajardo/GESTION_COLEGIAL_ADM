@@ -1,0 +1,118 @@
+@model GESTION_COLEGIAL.UI.Models.BoletinLoteViewModel
+@using GESTION_COLEGIAL.UI.Models
+@{
+    ViewBag.Title = "Boletines de una sección";
+    var M = Model;
+    var seccionesJson = Newtonsoft.Json.JsonConvert.SerializeObject(M.Secciones.Select(f => new { s = f.Sea_Id, sn = f.Seccion + " (" + f.Alumnos + " alumnos)", n = f.Niv_Id, nn = f.Nivel, c = f.Cun_Id, cn = f.Grado, a = f.Alumnos }));
+    var niveles = M.Secciones.Where(f => f.Niv_Id.HasValue).GroupBy(f => f.Niv_Id.Value).Select(g => new { Id = g.Key, Texto = g.First().Nivel }).OrderBy(n => n.Id).ToList();
+}
+
+@section Styles{
+    <link href="~/css/pages/constancias.css" rel="stylesheet" asp-append-version="true" />
+}
+
+<div class="breadcrumb-wrapper-content">
+    <nav class="breadcrumb-style-one" aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="/">Inicio</a></li>
+            <li class="breadcrumb-item"><a href="@Url.Action("Index")">Constancias y expediente</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Boletines de una sección</li>
+        </ol>
+    </nav>
+</div>
+
+<div class="d-flex flex-wrap align-items-center justify-content-between layout-top-spacing mb-4 widget encabezado-pagina">
+    <div class="mr-3">
+        <h4 class="mb-1">Boletines de una sección</h4>
+        <p class="text-muted mb-0">Emita e imprima de una vez el boletín de todos los alumnos de una sección, una página por alumno. Cada uno queda registrado como documento emitido.</p>
+    </div>
+</div>
+
+<div class="cst-page">
+    @Html.AntiForgeryToken()
+    @if (M.AniId == null)
+    {
+        <div class="alert alert-light-info" role="status">No hay un año lectivo con secciones.</div>
+    }
+    else
+    {
+        <section class="statbox widget box box-shadow mb-4 p-4">
+            <form method="get" action="@Url.Action("Lote")" id="lot-form" class="form-row align-items-end" data-cascada-secciones="@seccionesJson">
+                <div class="col-md-4 col-xl-2 form-group">
+                    <label for="lot-anio">Año lectivo</label>
+                    <select id="lot-anio" name="aniId" class="custom-select" onchange="this.form.submit()">
+                        @foreach (var a in M.Anios) { <option value="@a.Ani_Id" selected="@(a.Ani_Id == M.AniId)">@a.Ani_Anio@(a.Ani_EsActual ? " (actual)" : "")</option> }
+                    </select>
+                </div>
+                <div class="col-md-4 col-xl-2 form-group">
+                    <label for="lot-parcial">Parcial</label>
+                    <select id="lot-parcial" class="custom-select">
+                        <option value="">Todos los parciales</option>
+                        @foreach (var p in M.Parciales) { <option value="@p.Pac_Id">@p.Pac_Descripcion</option> }
+                    </select>
+                </div>
+                <div class="col-md-4 col-xl-2 form-group">
+                    <label for="lot-nivel">Nivel</label>
+                    <select id="lot-nivel" class="custom-select" data-cascada="nivel">
+                        <option value="">Elija un nivel</option>
+                        @foreach (var n in niveles) { <option value="@n.Id">@n.Texto</option> }
+                    </select>
+                </div>
+                <div class="col-md-6 col-xl-3 form-group">
+                    <label for="lot-grado">Grado</label>
+                    <select id="lot-grado" class="custom-select" data-cascada="grado" disabled><option value="">Elija un nivel primero</option></select>
+                </div>
+                <div class="col-md-6 col-xl-3 form-group">
+                    <label for="lot-seccion">Sección</label>
+                    <select id="lot-seccion" class="custom-select" data-cascada="seccion" disabled><option value="">Elija un grado primero</option></select>
+                </div>
+            </form>
+
+            <div class="custom-control custom-checkbox mb-2">
+                <input type="checkbox" class="custom-control-input" id="lot-reemitir" />
+                <label class="custom-control-label" for="lot-reemitir">Emitir una revisión nueva aunque el alumno ya tenga su boletín</label>
+            </div>
+            <div class="form-group" id="lot-motivo-grupo" hidden>
+                <label for="lot-motivo">Motivo de la revisión</label>
+                <input type="text" id="lot-motivo" class="form-control" maxlength="500" />
+            </div>
+            <p class="text-muted small">Sin esa casilla, a quien ya tiene su boletín del mismo año y parcial se le imprime el que ya existe.</p>
+            <button type="button" class="btn btn-primary" id="lot-emitir" disabled><i class="bi bi-printer mr-1" aria-hidden="true"></i> Emitir e imprimir los boletines</button>
+            <div class="alert alert-light-danger mt-3 mb-0" id="lot-error" role="alert" hidden></div>
+            <ul class="small text-muted mt-2 mb-0" id="lot-detalle"></ul>
+        </section>
+    }
+</div>
+
+@section Scripts{
+    <script src="~/Content/js/components/cascada-secciones.js" asp-append-version="true"></script>
+    <script>
+    (function ($) {
+        var aniId = @(M.AniId ?? 0);
+        var $sec = $("#lot-seccion"), $btn = $("#lot-emitir"), $err = $("#lot-error");
+        function mostrarError(m) { if (m) $err.text(m).removeAttr("hidden"); else $err.attr("hidden", true).text(""); }
+        $sec.on("change", function () {
+            var n = $("#lot-seccion option:selected").text().match(/\((\d+) alumnos\)/);
+            $btn.prop("disabled", !$sec.val());
+            $btn.html('<i class="bi bi-printer mr-1" aria-hidden="true"></i> Emitir e imprimir' + (n ? " los " + n[1] + " boletines" : " los boletines"));
+        });
+        $("#lot-reemitir").on("change", function () { $("#lot-motivo-grupo").prop("hidden", !this.checked); });
+        $btn.on("click", function () {
+            mostrarError(""); $("#lot-detalle").empty();
+            var reemitir = $("#lot-reemitir").is(":checked");
+            if (reemitir && !$("#lot-motivo").val().trim()) { mostrarError("Escriba el motivo de la revisión nueva."); return; }
+            $btn.prop("disabled", true).text("Emitiendo… no cierre esta página");
+            $.ajax({
+                url: "@Url.Action("LoteAsync")", type: "POST", contentType: "application/json; charset=utf-8", dataType: "json",
+                headers: { RequestVerificationToken: $('input[name="__RequestVerificationToken"]').first().val() },
+                data: JSON.stringify({ AniId: aniId, PacId: parseInt($("#lot-parcial").val(), 10) || null, SeaId: parseInt($sec.val(), 10),
+                                       Reemitir: reemitir, Motivo: $("#lot-motivo").val() })
+            }).done(function (r) {
+                if (!r.success) { mostrarError(r.message); $btn.prop("disabled", false).text("Emitir e imprimir los boletines"); return; }
+                (r.errores || []).forEach(function (e) { $("#lot-detalle").append($("<li>").text(e)); });
+                window.location = r.imprimir;
+            }).fail(function () { mostrarError("No se pudo emitir. Intente de nuevo."); $btn.prop("disabled", false).text("Emitir e imprimir los boletines"); });
+        });
+    }(jQuery));
+    </script>
+}

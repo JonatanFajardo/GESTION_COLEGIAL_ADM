@@ -19,6 +19,7 @@ namespace GESTION_COLEGIAL.UI.Controllers
         private readonly PreferenciasAvisosService _avisos = new PreferenciasAvisosService();
         private readonly DocumentosEmitidosService _documentos = new DocumentosEmitidosService();
         private readonly EncuestasService _encuestas = new EncuestasService();
+        private readonly EstudiantesApiService _api = new EstudiantesApiService();
 
         private int UsuId() => int.TryParse(Session[SesionUsuario.UserId]?.ToString(), out int v) && v > 0 ? v : 0;
 
@@ -219,7 +220,85 @@ namespace GESTION_COLEGIAL.UI.Controllers
             modelo.AvisosOcultos = lista.Count(a => a.Silenciado);
             modelo.VerTodos = todos;
             modelo.Anuncios = todos ? lista : lista.Where(a => !a.Silenciado).ToList();
+            ViewData["AnunciosAdjuntos"] = await _api.ListaAsync($"PortalFamilia/AnunciosAdjuntosAsync?usuId={UsuId()}");
             return View("Index", modelo);
+        }
+
+        /// <summary>Mensajes del colegio sobre el hijo, en hilos; con ?hilo=ID se abre la conversación para leer y responder.</summary>
+        public async Task<IActionResult> Mensajes(int? alumno, int? hilo)
+        {
+            var modelo = await Pagina("mensajes", alumno);
+            if (modelo.Hijo != null)
+            {
+                ViewData["Hilos"] = await _api.ListaAsync($"PortalFamilia/MensajesAsync?usuId={UsuId()}&aluId={modelo.Hijo.Alu_Id}");
+                if (hilo.HasValue)
+                {
+                    var msgs = await _api.ListaAsync($"PortalFamilia/MensajeHiloAsync?usuId={UsuId()}&msgId={hilo.Value}");
+                    // Solo conversaciones del hijo elegido.
+                    if (msgs.Count > 0 && EstudiantesApiService.Entero(msgs[0], "Alu_Id") == modelo.Hijo.Alu_Id)
+                    {
+                        ViewData["Hilo"] = msgs;
+                        ViewData["HiloAdjuntos"] = await _api.ListaAsync($"PortalFamilia/MensajeAdjuntosAsync?usuId={UsuId()}&msgId={hilo.Value}");
+                    }
+                    else modelo.Error = "No encontramos esa conversación entre las de su hijo.";
+                }
+            }
+            return View("Index", modelo);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [RequestSizeLimit(GESTION_COLEGIAL.UI.Services.AlmacenAdjuntos.MaxBytes * 5 + 1024 * 1024)]
+        public async Task<IActionResult> ResponderMensaje(int msgId, int? alumno, string contenido, List<IFormFile> archivos)
+        {
+            var r = await _api.PostAsync("PortalFamilia/MensajeResponderAsync", new { Msg_Id = msgId, Contenido = contenido, Usuario = UsuId() });
+            if (r.Error)
+            {
+                TempData["PortalError"] = string.IsNullOrWhiteSpace(r.Mensaje) ? "No se pudo enviar su respuesta." : r.Mensaje;
+                return RedirectToAction("Mensajes", new { alumno, hilo = msgId });
+            }
+            // La API ya comprobó que el hilo es de esta familia; los archivos se cuelgan de la respuesta nueva.
+            var fallos = new List<string>();
+            if (int.TryParse(r.Mensaje, out int nuevoId) && nuevoId > 0)
+                foreach (var f in (archivos ?? new List<IFormFile>()).Where(a => a != null && a.Length > 0).Take(5))
+                {
+                    var error = await GuardarAdjuntoAsync(nuevoId, f);
+                    if (error != null) fallos.Add(Path.GetFileName(f.FileName) + ": " + error);
+                }
+            TempData["PortalAviso"] = "Su respuesta fue enviada al colegio." + (fallos.Count > 0 ? " Algunos archivos no se pudieron adjuntar (" + string.Join("; ", fallos) + ")." : "");
+            return RedirectToAction("Mensajes", new { alumno, hilo = msgId });
+        }
+
+        /// <summary>Guarda un archivo de la familia como adjunto de su respuesta (mismas reglas que el lado del colegio). Devuelve el error o null.</summary>
+        private async Task<string> GuardarAdjuntoAsync(int msgId, IFormFile archivo)
+        {
+            if (archivo.Length > GESTION_COLEGIAL.UI.Services.AlmacenAdjuntos.MaxBytes) return "pesa más de 5 MB";
+            string ext = Path.GetExtension(archivo.FileName ?? "").ToLowerInvariant();
+            if (!GESTION_COLEGIAL.UI.Services.AlmacenAdjuntos.Tipos.TryGetValue(ext, out string mime)) return "solo PDF, JPG, PNG, DOCX o XLSX";
+            byte[] inicio = new byte[8];
+            using (var lectura = archivo.OpenReadStream())
+            {
+                int leidos = await lectura.ReadAsync(inicio, 0, inicio.Length);
+                if (leidos < 4 || !GESTION_COLEGIAL.UI.Services.AlmacenAdjuntos.ContenidoCorresponde(ext, inicio)) return "el contenido no coincide con su tipo";
+            }
+            string relativa = "mensaje/" + Guid.NewGuid().ToString("N") + ext;
+            string fisica = GESTION_COLEGIAL.UI.Services.AlmacenAdjuntos.RutaFisica(relativa);
+            Directory.CreateDirectory(Path.GetDirectoryName(fisica));
+            using (var destino = new FileStream(fisica, FileMode.CreateNew)) { await archivo.CopyToAsync(destino); }
+            var ok = await new CuentasService().RegistrarAdjuntoAsync("Mensaje", msgId, GESTION_COLEGIAL.UI.Services.AlmacenAdjuntos.NombreSeguro(archivo.FileName), relativa, mime, (int)archivo.Length);
+            if (ok == null || !ok.Ok) { System.IO.File.Delete(fisica); return "no se pudo guardar"; }
+            return null;
+        }
+
+        /// <summary>Descarga un adjunto de un anuncio o mensaje; la API solo lo entrega si esta familia puede verlo.</summary>
+        public async Task<IActionResult> Adjunto(int id)
+        {
+            var fila = await _api.UnoAsync($"PortalFamilia/AdjuntoAsync?usuId={UsuId()}&adjId={id}");
+            if (fila == null) return NotFound();
+            string fisica = GESTION_COLEGIAL.UI.Services.AlmacenAdjuntos.RutaFisica(EstudiantesApiService.Texto(fila, "Adj_Ruta"));
+            if (fisica == null || !System.IO.File.Exists(fisica)) return NotFound();
+            Response.Headers["X-Content-Type-Options"] = "nosniff";
+            return PhysicalFile(fisica, EstudiantesApiService.Texto(fila, "Adj_Tipo") ?? "application/octet-stream", EstudiantesApiService.Texto(fila, "Adj_Nombre"));
         }
 
         /// <summary>Mis avisos: qué tipos de aviso quiere ver esta familia (el resto se oculta; lo urgente llega siempre).</summary>

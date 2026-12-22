@@ -191,6 +191,45 @@ namespace GESTION_COLEGIAL.UI.Controllers
             });
         }
 
+        /// <summary>
+        /// La semana (lunes a domingo) de una fecha para la tira de días: por día, docentes ausentes, clases
+        /// sin cubrir y cubiertas. Fines de semana, vacaciones y cierres salen como "sin clases" sin consultar.
+        /// </summary>
+        [HttpGet]
+        public async Task<ActionResult> SemanaAsync(string fecha)
+        {
+            DateTime? dia = LeerFecha(fecha);
+            if (!dia.HasValue) return Json(Error("La fecha no es válida."));
+            int? alcance = Alcance();
+            DateTime lunes = dia.Value.AddDays(-(((int)dia.Value.DayOfWeek + 6) % 7));
+            var ciclos = await CiclosAsync();
+
+            async Task<object> UnDia(DateTime d)
+            {
+                bool finDeSemana = d.DayOfWeek == DayOfWeek.Saturday || d.DayOfWeek == DayOfWeek.Sunday;
+                if (finDeSemana || !EnCiclo(d, ciclos))
+                    return new { fecha = d.ToString("yyyy-MM-dd"), sinClases = true, ausentes = 0, sinCubrir = 0, cubiertas = 0 };
+                var cierreTask = _calendario.CierreEnFechaAsync(d, null, null);
+                var filasTask = _service.DiaAsync(d, alcance);
+                await Task.WhenAll(cierreTask, filasTask);
+                if (cierreTask.Result != null && cierreTask.Result.Cerrado)
+                    return new { fecha = d.ToString("yyyy-MM-dd"), sinClases = true, ausentes = 0, sinCubrir = 0, cubiertas = 0 };
+                var filas = filasTask.Result ?? new List<SustitucionDiaViewModel>();
+                var clases = filas.Where(f => f.Hor_Id.HasValue).ToList();
+                return new
+                {
+                    fecha = d.ToString("yyyy-MM-dd"),
+                    sinClases = false,
+                    ausentes = filas.Select(f => f.Emp_IdAusente).Distinct().Count(),
+                    sinCubrir = clases.Count(c => !c.Sus_Id.HasValue && string.IsNullOrEmpty(c.Cierre)),
+                    cubiertas = clases.Count(c => c.Sus_Id.HasValue)
+                };
+            }
+
+            object[] dias = await Task.WhenAll(Enumerable.Range(0, 7).Select(i => UnDia(lunes.AddDays(i))));
+            return Json(new { success = true, lunes = lunes.ToString("yyyy-MM-dd"), dias });
+        }
+
         /// <summary>Suplentes posibles para una clase en una fecha (solo quien asigna).</summary>
         [HttpGet]
         public async Task<ActionResult> SugerenciasAsync(int horId, string fecha)
@@ -217,6 +256,28 @@ namespace GESTION_COLEGIAL.UI.Controllers
             if (!d.HasValue || !h.HasValue || h.Value < d.Value || (h.Value - d.Value).TotalDays > 400)
                 return AjaxResult(new object[0]);
             return AjaxResult(await _service.HistorialAsync(d.Value, h.Value, Alcance()));
+        }
+
+        /// <summary>
+        /// Reporte por docente en un rango (hasta 400 días): horas que cubrió y que le cubrieron, y quién cubrió a quién.
+        /// Con el alcance de la sesión. Devuelve { success, total, docentes[], pares[] }.
+        /// </summary>
+        [HttpGet]
+        public async Task<ActionResult> ReporteAsync(string desde, string hasta)
+        {
+            DateTime? d = LeerFecha(desde), h = LeerFecha(hasta);
+            if (!d.HasValue || !h.HasValue || h.Value < d.Value || (h.Value - d.Value).TotalDays > 400)
+                return Json(Error("Elija un rango de fechas válido (hasta 400 días)."));
+            int? alcance = Alcance();
+            var r = await new DocenteCalendarioService().LeerObjetoAsync(
+                $"Sustituciones/ReporteDocentesAsync?desde={d.Value:yyyy-MM-dd}&hasta={h.Value:yyyy-MM-dd}" + (alcance.HasValue ? "&empId=" + alcance.Value : ""));
+            // Un rango sin sustituciones llega vacío desde la API: se muestra en ceros, no como error.
+            if (r?["Docentes"] == null)
+            {
+                if (!string.IsNullOrEmpty((string)r?["Mensaje"])) return Json(Error((string)r["Mensaje"]));
+                return Json(new { success = true, total = new { Clases = 0, Minutos = 0, Horas = 0.0 }, docentes = new object[0], pares = new object[0] });
+            }
+            return Content(Newtonsoft.Json.JsonConvert.SerializeObject(new { success = true, total = r["Total"], docentes = r["Docentes"], pares = r["Pares"] }), "application/json");
         }
 
         // ───────────────────────────── Escrituras ─────────────────────────────

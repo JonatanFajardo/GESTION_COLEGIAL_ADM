@@ -1,0 +1,70 @@
+﻿@model GESTION_COLEGIAL.UI.Models.PortalPaginaViewModel
+@{
+    var hilos = ViewData["Hilos"] as Newtonsoft.Json.Linq.JArray ?? new Newtonsoft.Json.Linq.JArray();
+    var hilo = ViewData["Hilo"] as Newtonsoft.Json.Linq.JArray;
+    var adjuntos = ViewData["HiloAdjuntos"] as Newtonsoft.Json.Linq.JArray ?? new Newtonsoft.Json.Linq.JArray();
+    int? aluId = Model.Hijo?.Alu_Id;
+}
+<link href="~/css/pages/estudiantes/estudiantes-extra.css" rel="stylesheet" asp-append-version="true" />
+@if (hilo != null)
+{
+    int raiz = (int)hilo[0]["Raiz"];
+    <div class="statbox widget box box-shadow mb-3">
+        <div class="widget-content widget-content-area">
+            <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+                <h5 class="mb-0">@hilo[0]["Msg_Asunto"]</h5>
+                <a class="btn btn-sm btn-outline-secondary" href="@Url.Action("Mensajes", new { alumno = aluId })"><i class="bi bi-arrow-left mr-1" aria-hidden="true"></i>Todos los mensajes</a>
+            </div>
+            <div class="est-hilo mb-4">
+                @foreach (var m in hilo)
+                {
+                    bool mio = m["Msg_Origen"]?.ToString() == "familia";
+                    <div class="est-msg @(mio ? "est-msg-familia" : "est-msg-colegio")">
+                        <div class="d-flex justify-content-between flex-wrap">
+                            <span class="est-msg-autor">@(mio ? ((bool)m["EsMio"] ? "Usted" : "Familia · " + m["Autor"]) : "Colegio")</span>
+                            <span class="est-msg-fecha">@(((DateTime)m["Msg_FechaEnvio"]).ToString("dd/MM/yyyy HH:mm"))</span>
+                        </div>
+                        <p class="est-msg-texto">@m["Msg_Contenido"]</p>
+                        @foreach (var d in adjuntos.Where(x => (int)x["Msg_Id"] == (int)m["Msg_Id"]))
+                        {
+                            <div class="small"><i class="bi bi-paperclip mr-1" aria-hidden="true"></i><a href="@Url.Action("Adjunto", "Portal", new { id = (int)d["Adj_Id"] })">@d["Adj_Nombre"]</a></div>
+                        }
+                    </div>
+                }
+            </div>
+            <form method="post" action="@Url.Action("ResponderMensaje")" class="border-top pt-3" enctype="multipart/form-data">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="msgId" value="@raiz" />
+                <input type="hidden" name="alumno" value="@aluId" />
+                <div class="form-group">
+                    <label for="resp-contenido">Responder al colegio</label>
+                    <textarea id="resp-contenido" name="contenido" class="form-control" rows="4" maxlength="2000" required></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="resp-archivos">Adjuntos <span class="text-muted small">(opcional · hasta 5 archivos PDF, JPG, PNG, DOCX o XLSX · máximo 5 MB cada uno)</span></label>
+                    <input type="file" id="resp-archivos" name="archivos" class="form-control-file" multiple accept=".pdf,.jpg,.jpeg,.png,.docx,.xlsx" />
+                </div>
+                <button type="submit" class="btn btn-primary"><i class="bi bi-send mr-1" aria-hidden="true"></i> Enviar respuesta</button>
+            </form>
+        </div>
+    </div>
+}
+else if (hilos.Count == 0)
+{
+    <div class="alert alert-light-info mb-4">El colegio todavía no le ha escrito sobre @(Model.Hijo?.Alu_PrimerNombre ?? "su hijo").</div>
+}
+else
+{
+    foreach (var h in hilos)
+    {
+        <a class="d-block statbox widget box box-shadow mb-2 text-decoration-none" href="@Url.Action("Mensajes", new { alumno = aluId, hilo = (int)h["Msg_Id"] })">
+            <div class="widget-content widget-content-area">
+                <div class="d-flex justify-content-between flex-wrap">
+                    <h6 class="mb-1">@h["Msg_Asunto"] @if ((int)h["SinLeer"] > 0) { <span class="badge badge-warning ml-1">Nuevo</span> }</h6>
+                    <span class="text-muted small">@(((DateTime)h["UltimaFecha"]).ToString("dd/MM/yyyy HH:mm")) · @(((int)h["Respuestas"]) switch { 0 => "Sin respuestas", 1 => "1 respuesta", var n => n + " respuestas" })</span>
+                </div>
+                <p class="text-muted mb-0 small">@h["Resumen"]</p>
+            </div>
+        </a>
+    }
+}

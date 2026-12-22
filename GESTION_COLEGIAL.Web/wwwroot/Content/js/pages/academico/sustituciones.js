@@ -1,4 +1,4 @@
-/* Sustituciones de docentes — día a día (selector de fecha, indicadores, una tarjeta por docente
+/* Sustituciones de docentes — día a día (selector de fecha, tira de la semana, indicadores que filtran, una tarjeta por docente
    ausente con sus clases y quién las cubre, asignar suplente con sugerencias, cancelar, marcar y
    quitar ausencias) e historial (rango, horas por suplente, tabla GcTabla, Excel).
    Quien solo ve lo suyo (docente) recibe del servidor solo sus filas y no tiene acciones.
@@ -10,7 +10,7 @@
     if (!$app.length) return;
 
     var URL = {
-        dia: $app.data("url-dia"), sugerencias: $app.data("url-sugerencias"), docentes: $app.data("url-docentes"),
+        dia: $app.data("url-dia"), semana: $app.data("url-semana"), sugerencias: $app.data("url-sugerencias"), docentes: $app.data("url-docentes"),
         historial: $app.data("url-historial"), asignar: $app.data("url-asignar"), cancelar: $app.data("url-cancelar"),
         marcar: $app.data("url-marcar"), quitar: $app.data("url-quitar")
     };
@@ -41,6 +41,15 @@
         var d = new Date(+m[1], +m[2] - 1, +m[3]);
         return DIAS[d.getDay()] + " " + (+m[3]) + " " + MESES[+m[2] - 1] + " " + m[1];
     }
+    var DIAS_LARGO = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+    var MESES_LARGO = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+    function fechaDe(v) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(v || ""); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; }
+    function esFinde(v) { var d = fechaDe(v); return !!d && (d.getDay() === 0 || d.getDay() === 6); }
+    function diaLargo(v) { var d = fechaDe(v); return d ? DIAS_LARGO[d.getDay()] + " " + d.getDate() + " de " + MESES_LARGO[d.getMonth()] : ""; }
+    function diasEntre(a, b) { return Math.round((fechaDe(b) - fechaDe(a)) / 86400000); }
+    /* Día lectivo anterior/siguiente: salta sábado y domingo. */
+    function lectivo(v, paso) { var f = sumarDias(v, paso); while (esFinde(f)) f = sumarDias(f, paso); return f; }
+    function lunesDe(v) { var d = fechaDe(v); return sumarDias(v, -((d.getDay() + 6) % 7)); }
     function sumarDias(v, n) {
         var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(v);
         var d = new Date(+m[1], +m[2] - 1, +m[3] + n);
@@ -103,12 +112,13 @@
 
     /* ───────────────────────────── día a día ───────────────────────────── */
 
-    var estado = { fecha: String($app.data("fecha")), datos: null, clases: {} };
+    var estado = { fecha: String($app.data("fecha")), datos: null, clases: {}, filtro: "todos", semana: null };
     var $fecha = $("#sus-fecha");
 
-    function cargarDia() {
+    function cargarDia(forzarSemana) {
         var f = estado.fecha;
         $fecha.val(f);
+        cargarSemana(f, forzarSemana);
         $("#sus-ausentes").html('<div class="col-12">' + vacio("bi-hourglass-split", "Cargando…") + "</div>");
         $.getJSON(URL.dia, { fecha: f }).done(function (r) {
             if (!r || !r.success) { avisar("error", (r && r.message) || "No se pudo cargar el día."); return; }
@@ -121,8 +131,46 @@
         }).fail(function () { avisar("error", "No se pudo cargar el día. Revise la conexión."); });
     }
 
-    function irA(f) { if (/^\d{4}-\d{2}-\d{2}$/.test(f || "")) { estado.fecha = f; cargarDia(); } }
-    $("#sus-aviso").on("click", "#sus-ir-ultimo", function () { irA(String($(this).data("fecha"))); });
+    function irA(f, forzarSemana) { if (/^\d{4}-\d{2}-\d{2}$/.test(f || "")) { estado.fecha = f; cargarDia(forzarSemana); } }
+    $("#sus-ausentes").on("click", "[data-ir]", function () { irA(String($(this).data("ir"))); });
+
+    /* ── Tira de la semana: un botón por día con los ausentes; color = pendiente / cubierto / nada ── */
+    function cargarSemana(f, forzar) {
+        var lunes = lunesDe(f);
+        if (!forzar && estado.semana && estado.semana.lunes === lunes) { pintarSemana(); return; }
+        if (!estado.semana || estado.semana.lunes !== lunes) {
+            estado.semana = { lunes: lunes, dias: null };
+            pintarSemana();
+        }
+        $.getJSON(URL.semana, { fecha: f }).done(function (r) {
+            if (!r || !r.success || r.lunes !== lunesDe(estado.fecha)) return;
+            estado.semana = { lunes: r.lunes, dias: r.dias || [] };
+            pintarSemana();
+        });
+    }
+
+    function pintarSemana() {
+        var sem = estado.semana, html = "";
+        for (var i = 0; i < 7; i++) {
+            var f = sumarDias(sem.lunes, i), d = fechaDe(f);
+            var info = sem.dias ? sem.dias[i] : null;
+            var sinClases = esFinde(f) || (info && info.sinClases);
+            var tono = !info || sinClases ? "nada" : info.sinCubrir > 0 ? "pendiente" : info.ausentes > 0 ? "cubierto" : "nada";
+            var cuenta = !info ? "…" : sinClases ? "–" : String(info.ausentes);
+            var aria = DIAS_LARGO[d.getDay()] + " " + d.getDate() + " de " + MESES_LARGO[d.getMonth()]
+                + (!info ? "" : sinClases ? ", sin clases" : ", " + info.ausentes + (info.ausentes === 1 ? " docente ausente" : " docentes ausentes")
+                   + (info.sinCubrir ? ", " + info.sinCubrir + " clases sin cubrir" : ""));
+            html += '<button type="button" class="sus-dia' + (f === estado.fecha ? " activo" : "") + (sinClases ? " sin-clases" : "") + (f === HOY ? " hoy" : "")
+                + '" data-fecha="' + f + '" aria-label="' + esc(aria) + '"' + (f === estado.fecha ? ' aria-current="date"' : "") + ">"
+                + '<span class="sus-dia-nombre">' + DIAS[d.getDay()].toUpperCase() + "</span>"
+                + '<span class="sus-dia-numero">' + d.getDate() + "</span>"
+                + '<span class="sus-dia-cuenta sus-dia-' + tono + '">' + cuenta + "</span></button>";
+        }
+        $("#sus-semana").html(html);
+    }
+    $("#sus-semana").on("click", ".sus-dia", function () { irA(String($(this).data("fecha"))); });
+    $("#sus-semana-anterior").on("click", function () { irA(sumarDias(estado.fecha, -7)); });
+    $("#sus-semana-siguiente").on("click", function () { irA(sumarDias(estado.fecha, 7)); });
 
     function agrupar(filas) {
         var orden = [], por = {};
@@ -159,104 +207,143 @@
         $("#kpi-4-texto").text((mes.ClasesMes || 0) + (mes.ClasesMes === 1 ? " clase" : " clases")
             + (TODAS ? " · " + (mes.SuplentesMes || 0) + " suplentes distintos" : " cubiertas este mes"));
 
+        // Chips junto al título: Hoy / Hace N días / En N días + Sin clases / Fin de semana.
+        var dif = diasEntre(HOY, estado.fecha), chips = [];
+        chips.push(dif === 0 ? '<span class="badge outline-badge-primary mr-1">Hoy</span>'
+            : '<span class="badge outline-badge-secondary mr-1">' + (dif < 0 ? "Hace " + (-dif) + (dif === -1 ? " día" : " días") : "En " + dif + (dif === 1 ? " día" : " días")) + "</span>");
+        if (r.sinClases) chips.push('<span class="badge outline-badge-info mr-1">Sin clases</span>');
+        else if (r.esFinDeSemana) chips.push('<span class="badge outline-badge-info mr-1">Fin de semana</span>');
+        $("#sus-chips").html(chips.join(""));
+
+        var fueraDeRango = ASIGNA && estado.fecha < sumarDias(HOY, -7);
+        estado.fueraDeRango = fueraDeRango;
         var avisos = [];
-        if (avisoInicio) { avisos.push(avisoInicio); avisoInicio = ""; }
-        if (r.sinClases) {
-            avisos.push(r.sinClases);
-        } else {
-            if (r.esFinDeSemana && !clases.length) avisos.push("Es fin de semana: no hay clases en el horario.");
+        if (avisoInicio) { avisos.push({ texto: avisoInicio }); avisoInicio = ""; }
+        if (!r.sinClases) {
             var cierres = {};
             clases.forEach(function (x) { if (x.Cierre) cierres[x.Cierre] = 1; });
-            Object.keys(cierres).forEach(function (c) { avisos.push("El colegio cierra este día por " + c + ": esas clases no necesitan suplente."); });
-            if (r.esPasado && ASIGNA) avisos.push("Día pasado: se registran sustituciones de hasta 7 días atrás, y una sustitución de una clase que ya pasó no se cancela (queda para el pago de horas).");
+            Object.keys(cierres).forEach(function (c) { avisos.push({ texto: "El colegio cierra este día por " + c + ": esas clases no necesitan suplente." }); });
+            if (fueraDeRango) avisos.push({ fuerte: "Fecha fuera del rango.", texto: "Solo se registran sustituciones de hasta 7 días atrás. Una sustitución de una clase que ya pasó no se cancela (queda para el pago de horas)." });
+            else if (r.esPasado && ASIGNA) avisos.push({ fuerte: "Día pasado.", texto: "Una sustitución de una clase que ya pasó no se cancela (queda para el pago de horas)." });
         }
         var $av = $("#sus-aviso");
-        var htmlAvisos = avisos.map(function (a) { return "<div>" + esc(a) + "</div>"; }).join("");
-        if (r.sinClases && r.ultimoDiaClases) {
-            htmlAvisos += '<button type="button" class="btn btn-sm btn-outline-primary mt-2" id="sus-ir-ultimo" data-fecha="' + esc(r.ultimoDiaClases) + '">'
-                + '<i class="bi bi-calendar-check mr-1" aria-hidden="true"></i> Ir al último día de clases (' + esc(r.ultimoDiaTexto) + ")</button>";
-        }
-        $av.toggleClass("alert-light-warning", !!r.sinClases).toggleClass("alert-light-info", !r.sinClases);
-        if (avisos.length) $av.html(htmlAvisos).removeAttr("hidden");
-        else $av.attr("hidden", true).empty();
+        if (avisos.length) {
+            $av.html('<i class="bi bi-info-circle mr-2" aria-hidden="true"></i><div>' + avisos.map(function (a) {
+                return "<div>" + (a.fuerte ? "<strong>" + esc(a.fuerte) + "</strong> " : "") + esc(a.texto) + "</div>";
+            }).join("") + "</div>").removeAttr("hidden");
+        } else $av.attr("hidden", true).empty();
 
-        // Sin clases ese día no hay a quién marcar ausente (la API del controlador también lo rechaza).
-        $("#sus-marcar").prop("disabled", !!r.sinClases)
-            .attr("title", r.sinClases ? "No hay clases este día" : null);
+        // Sin clases o fuera de los 7 días no se marca ausente (el servidor también lo rechaza).
+        var nota = r.sinClases ? "No hay clases este día" : fueraDeRango ? "Disponible solo hasta 7 días atrás" : "";
+        $("#sus-marcar").prop("disabled", !!nota);
+        $("#sus-marcar-nota").text(nota).prop("hidden", !nota);
+
+        var apagado = !!r.sinClases || (r.esFinDeSemana && !clases.length);
+        $("#sus-kpis").toggleClass("sus-kpis-apagados", apagado);
 
         if (!TODAS) pintarPropias(r);
         estado.docentes = docentes;
         pintarTarjetas();
     }
 
+    var FILTROS = {
+        todos: function () { return true; },
+        pendientes: function (d) { return d.pendientes > 0; },
+        cubiertas: function (d) { return d.cubiertas > 0; }
+    };
+
+    function bloqueVacio(icono, titulo, texto, botones) {
+        return '<div class="col-12"><section class="statbox widget box box-shadow"><div class="widget-content widget-content-area sus-vacio">'
+            + '<span class="sus-vacio-circulo" aria-hidden="true"><i class="bi ' + icono + '"></i></span>'
+            + '<h5 class="mt-3 mb-1">' + esc(titulo) + "</h5>"
+            + (texto ? '<p class="text-muted mb-0">' + esc(texto) + "</p>" : "")
+            + (botones ? '<div class="d-flex flex-wrap justify-content-center mt-3">' + botones + "</div>" : "")
+            + "</div></section></div>";
+    }
+    function botonIr(f, texto, principal) {
+        return '<button type="button" class="btn ' + (principal ? "btn-primary" : "btn-light-primary") + ' m-1" data-ir="' + esc(f) + '">' + esc(texto)
+            + (principal ? '<i class="bi bi-chevron-right ml-1" aria-hidden="true"></i>' : "") + "</button>";
+    }
+
     function pintarTarjetas() {
-        var docentes = estado.docentes || [];
+        var r = estado.datos || {}, docentes = estado.docentes || [];
         var q = normalizar($("#sus-buscar").val());
-        var solo = $("#sus-solo-pendientes").is(":checked");
-        var lista = docentes.filter(function (d) {
-            return (!q || d.texto.indexOf(q) >= 0) && (!solo || d.pendientes > 0);
-        });
+        var pasa = FILTROS[estado.filtro] || FILTROS.todos;
+        var lista = docentes.filter(function (d) { return (!q || d.texto.indexOf(q) >= 0) && pasa(d); })
+            .sort(function (a, b) { return (b.pendientes > 0) - (a.pendientes > 0) || b.pendientes - a.pendientes || String(a.nombre).localeCompare(b.nombre); });
         $("#sus-total").text(docentes.length);
         var $c = $("#sus-ausentes");
+        var irHoy = estado.fecha !== HOY ? botonIr(HOY, "Ir a hoy: " + diaLargo(HOY).replace(/ de [a-z]+$/, ""), false) : "";
+
+        if (!docentes.length && r.sinClases) {
+            $c.html(bloqueVacio("bi-calendar-x", "No hay clases este día", r.sinClases,
+                (r.ultimoDiaClases ? botonIr(r.ultimoDiaClases, "Ir al último día de clases (" + r.ultimoDiaTexto + ")", true) : "") + irHoy));
+            return;
+        }
+        if (!docentes.length && r.esFinDeSemana) {
+            var nombre = diaLargo(estado.fecha).split(" ")[0];
+            var lunes = lectivo(estado.fecha, 1);
+            $c.html(bloqueVacio("bi-calendar-x", nombre.charAt(0).toUpperCase() + nombre.slice(1) + ": no hay clases",
+                "El horario no tiene clases en fin de semana, así que nadie necesita suplente este día.",
+                botonIr(lunes, "Ir al " + diaLargo(lunes), true) + irHoy));
+            return;
+        }
         if (!docentes.length) {
-            $c.html('<div class="col-12"><div class="statbox widget box box-shadow"><div class="widget-content widget-content-area">'
-                + vacio("bi-emoji-smile", TODAS ? "Nadie falta este día." : "No tiene ausencias registradas este día.") + "</div></div></div>");
+            $c.html(bloqueVacio("bi-emoji-smile", TODAS ? "Nadie falta este día" : "No tiene ausencias registradas este día", "", ""));
             return;
         }
         if (!lista.length) {
-            $c.html('<div class="col-12"><div class="statbox widget box box-shadow"><div class="widget-content widget-content-area">'
-                + vacio("bi-search", "Ningún docente coincide con el filtro.") + "</div></div></div>");
+            $c.html(bloqueVacio("bi-search", estado.filtro !== "todos" && !q ? "Ningún docente con ese filtro" : "Ningún docente coincide", "",
+                '<button type="button" class="btn btn-light-primary m-1" data-limpiar-filtro="1">Mostrar todos</button>'));
             return;
         }
         $c.html(lista.map(tarjeta).join(""));
     }
 
     function tarjeta(d) {
-        var resumen = d.clases.length
-            ? d.clases.length + (d.clases.length === 1 ? " clase" : " clases") + " · " + d.cubiertas + " cubierta" + (d.cubiertas === 1 ? "" : "s")
-              + (d.pendientes ? " · " + d.pendientes + " sin cubrir" : "")
-            : "No tiene clases este día";
+        var resumen = !d.clases.length ? "No tiene clases este día"
+            : d.clases.length + (d.clases.length === 1 ? " clase" : " clases") + " · "
+              + (d.pendientes ? d.pendientes + " sin cubrir" : d.cubiertas === d.clases.length ? "todas cubiertas" : d.cubiertas + " cubierta" + (d.cubiertas === 1 ? "" : "s"));
+        var tonoResumen = d.pendientes ? "outline-badge-warning" : d.clases.length ? "outline-badge-success" : "outline-badge-secondary";
+        var materias = [];
+        d.clases.forEach(function (c) { if (c.Materia && materias.indexOf(c.Materia) < 0) materias.push(c.Materia); });
+        var sub = (materias.length ? materias.slice(0, 2).join(", ") + (materias.length > 2 ? "…" : "") + " · " : "") + origenTexto(d.origen);
+        var asignaHoy = ASIGNA && !estado.fueraDeRango;
+
         var filas = d.clases.map(function (c) {
             var estadoHtml, accion = "";
             if (c.Sus_Id) {
-                estadoHtml = '<span class="badge badge-success">Cubierta</span><span class="sus-sub">por ' + esc(c.Suplente) + "</span>";
+                estadoHtml = '<span class="badge outline-badge-success sus-chip"><i class="bi bi-check2 mr-1" aria-hidden="true"></i>Cubre ' + esc(c.Suplente) + "</span>";
                 if (ASIGNA && c.PuedeCancelar)
-                    accion = '<button type="button" class="btn btn-sm btn-outline-danger" data-accion="cancelar" data-hor="' + c.Hor_Id + '">Cancelar</button>';
+                    accion = '<button type="button" class="btn btn-sm btn-link text-danger px-1" data-accion="cancelar" data-hor="' + c.Hor_Id + '">Cancelar</button>';
             } else if (c.Cierre) {
-                estadoHtml = '<span class="badge badge-secondary">Sin clase</span><span class="sus-sub">' + esc(c.Cierre) + "</span>";
+                estadoHtml = '<span class="badge outline-badge-secondary sus-chip">Sin clase · ' + esc(c.Cierre) + "</span>";
             } else {
-                estadoHtml = '<span class="badge badge-warning">Sin cubrir</span>';
-                if (ASIGNA)
-                    accion = '<button type="button" class="btn btn-sm btn-primary" data-accion="asignar" data-hor="' + c.Hor_Id + '"><i class="bi bi-person-plus mr-1" aria-hidden="true"></i>Asignar</button>';
+                estadoHtml = '<span class="badge outline-badge-warning sus-chip"><i class="bi bi-exclamation-triangle mr-1" aria-hidden="true"></i>Sin suplente</span>';
+                if (asignaHoy)
+                    accion = '<button type="button" class="btn btn-sm btn-light-primary" data-accion="asignar" data-hor="' + c.Hor_Id + '">Asignar suplente</button>';
             }
-            return "<tr>"
-                + '<td class="text-nowrap sus-hora">' + esc(rango(c.MinInicio, c.MinFin)) + "</td>"
-                + '<td><span class="font-weight-bold">' + esc(c.Materia) + '</span><span class="sus-sub">' + esc(grupo(c))
-                + (c.Aula ? " · Aula " + esc(c.Aula) : "") + "</span></td>"
-                + "<td>" + estadoHtml + "</td>"
-                + (ASIGNA ? '<td class="text-right text-nowrap">' + accion + "</td>" : "")
-                + "</tr>";
+            return '<div class="sus-clase">'
+                + '<div class="sus-clase-hora"><span class="font-weight-bold">' + esc(rango(c.MinInicio, c.MinFin)) + "</span>"
+                + (c.Aula ? '<span class="sus-sub">Aula ' + esc(c.Aula) + "</span>" : "") + "</div>"
+                + '<div class="sus-clase-materia">' + esc(c.Materia) + ' <span class="text-muted">· ' + esc(grupo(c)) + "</span></div>"
+                + '<div class="sus-clase-estado">' + estadoHtml + accion + "</div>"
+                + "</div>";
         }).join("");
         var quitar = ASIGNA && d.origen === "manual" && d.origenId && d.cubiertas === 0
-            ? '<button type="button" class="btn btn-link btn-sm text-danger px-0 mt-2" data-accion="quitar" data-aud="' + d.origenId + '" data-emp="' + d.id + '">'
-              + '<i class="bi bi-x-circle mr-1" aria-hidden="true"></i>Quitar ausencia (marcada por error)</button>'
+            ? '<div class="sus-clase"><button type="button" class="btn btn-link btn-sm text-danger px-0" data-accion="quitar" data-aud="' + d.origenId + '" data-emp="' + d.id + '">'
+              + '<i class="bi bi-x-circle mr-1" aria-hidden="true"></i>Quitar ausencia (marcada por error)</button></div>'
             : "";
         return '<div class="col-12 layout-spacing">'
-            + '<article class="statbox widget box box-shadow h-100 sus-docente" aria-label="' + esc(d.nombre) + '">'
-            + '<div class="widget-header"><div class="d-flex align-items-center flex-wrap px-2 py-3">'
+            + '<article class="statbox widget box box-shadow sus-docente" aria-label="' + esc(d.nombre) + '">'
+            + '<div class="sus-docente-cab">'
             + '<span class="sus-avatar mr-3" aria-hidden="true">' + esc(iniciales(d.nombre)) + "</span>"
-            + '<div class="mr-auto sus-min0"><h5 class="mb-0 sus-nombre">' + esc(d.nombre) + '</h5><span class="small text-muted">' + esc(resumen) + "</span></div>"
-            + '<div class="ml-2 my-1">' + origenBadge(d.origen) + "</div>"
-            + "</div></div>"
-            + '<div class="widget-content widget-content-area pt-0">'
-            + (d.detalle ? '<p class="small text-muted mb-2"><i class="bi bi-chat-left-text mr-1" aria-hidden="true"></i>' + esc(d.detalle) + "</p>" : "")
-            + (d.clases.length
-                ? '<div class="table-responsive position-relative"><table class="table table-sm mb-0 sus-clases"><caption class="sr-only">Clases de ' + esc(d.nombre) + "</caption>"
-                  + '<thead><tr><th scope="col" class="sus-col-hora">Hora</th><th scope="col">Clase</th><th scope="col" class="sus-col-estado">Estado</th>' + (ASIGNA ? '<th scope="col" class="sus-col-accion"><span class="sr-only">Acción</span></th>' : "") + "</tr></thead>"
-                  + "<tbody>" + filas + "</tbody></table></div>"
-                : "")
-            + quitar
-            + "</div></article></div>";
+            + '<div class="mr-auto sus-min0"><h5 class="mb-0 sus-nombre">' + esc(d.nombre) + '</h5><span class="small text-muted">' + esc(sub) + "</span></div>"
+            + '<span class="badge ' + tonoResumen + ' my-1 ml-2">' + esc(resumen) + "</span>"
+            + "</div>"
+            + (d.detalle ? '<p class="small text-muted mb-0 sus-detalle"><i class="bi bi-chat-left-text mr-1" aria-hidden="true"></i>' + esc(d.detalle) + "</p>" : "")
+            + filas + quitar
+            + "</article></div>";
     }
 
     function tablaPropias(lista, conFecha) {
@@ -279,12 +366,30 @@
         $("#sus-proximas").html(prox.length ? tablaPropias(prox, true) : vacio("bi-calendar2-check", "No tiene sustituciones en las próximas dos semanas."));
     }
 
-    $("#sus-anterior").on("click", function () { irA(sumarDias(estado.fecha, -1)); });
-    $("#sus-siguiente").on("click", function () { irA(sumarDias(estado.fecha, 1)); });
+    $("#sus-anterior").on("click", function () { irA(lectivo(estado.fecha, -1)); });
+    $("#sus-siguiente").on("click", function () { irA(lectivo(estado.fecha, 1)); });
     $("#sus-hoy").on("click", function () { irA(HOY); });
     $fecha.on("change", function () { irA($fecha.val()); });
     $("#sus-buscar").on("input", pintarTarjetas);
-    $("#sus-solo-pendientes").on("change", pintarTarjetas);
+
+    /* Indicadores como filtro (solo quien ve todo): todos / solo pendientes / solo cubiertas. */
+    function elegirFiltro(f) {
+        estado.filtro = FILTROS[f] ? f : "todos";
+        $("#sus-kpis [data-filtro]").each(function () {
+            var $k = $(this), activo = $k.data("filtro") === estado.filtro, $t = $k.find(".sus-kpi-filtro");
+            $k.toggleClass("sus-kpi-activo", activo).attr("aria-pressed", activo ? "true" : "false");
+            $t.text(activo ? $t.data("activo") : $t.data("texto"));
+        });
+        pintarTarjetas();
+    }
+    $("#sus-kpis").on("click", "[data-filtro]", function () {
+        var f = $(this).data("filtro");
+        elegirFiltro(f === estado.filtro ? "todos" : f);
+    }).on("keydown", "[data-filtro]", function (e) {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $(this).trigger("click"); }
+    });
+    $("#sus-ausentes").on("click", "[data-limpiar-filtro]", function () { $("#sus-buscar").val(""); elegirFiltro("todos"); });
+    $("#sus-ir-historial").on("click", function (e) { e.preventDefault(); $("#sus-tab-historial").tab("show"); });
 
     /* ───────────────────────────── asignar suplente ───────────────────────────── */
 
@@ -377,7 +482,7 @@
             if (r && r.success) {
                 $("#sus-modal-asignar").modal("hide");
                 avisar("success", r.message || "Se asignó el suplente.");
-                cargarDia();
+                cargarDia(true);
             } else {
                 error($("#sus-asignar-error"), (r && r.message) || "No se pudo asignar el suplente.");
                 cargarSugerencias();   // pudo cambiar la disponibilidad mientras tanto
@@ -409,7 +514,7 @@
             if (r && r.success) {
                 $("#sus-modal-confirmar").modal("hide");
                 avisar("success", r.message || "Listo.");
-                cargarDia();
+                cargarDia(true);
             } else {
                 error($("#sus-confirmar-error"), (r && r.message) || "No se pudo completar.");
                 $b.prop("disabled", false);
@@ -499,7 +604,7 @@
             if (r && r.success) {
                 $("#sus-modal-ausente").modal("hide");
                 avisar("success", r.message || "Se marcó al docente ausente.");
-                irA(f);
+                irA(f, true);
             } else {
                 error($("#sus-ausente-error"), (r && r.message) || "No se pudo marcar la ausencia.");
                 $b.prop("disabled", false);
@@ -622,6 +727,63 @@
         if (!tabla) crearTabla();
         tabla.tabla.download("xlsx", "sustituciones-" + $("#sus-desde").val() + "-a-" + $("#sus-hasta").val() + ".xlsx", { sheetName: "Sustituciones" }, "active");
     });
+
+
+    /* ───────────────────────────── reporte por docente ───────────────────────────── */
+
+    var tablaDoc = null, tablaPares = null;
+    function aHoras(min) { return Math.round((min || 0) / 6) / 10; }
+    function crearTablasReporte() {
+        tablaDoc = GcTabla.crear({
+            elemento: "#tabla-rep-docentes", nombre: "sus-rep-docentes", url: null, archivo: "horas-por-docente", tituloPdf: "Sustituciones: horas por docente",
+            vacio: "Sin sustituciones en el rango.", buscarEn: ["Docente"],
+            columnas: [
+                { title: "Docente", field: "Docente", minWidth: 210 },
+                { title: "Cubiertas", headerTooltip: "Clases que cubrió como suplente", field: "ClasesCubiertas", hozAlign: "right", width: 150 },
+                { title: "Hrs. cubiertas", field: "HorasCubiertas", hozAlign: "right", width: 165 },
+                { title: "Cedidas", headerTooltip: "Clases que le cubrieron a este docente", field: "ClasesCedidas", hozAlign: "right", width: 150 },
+                { title: "Hrs. cedidas", field: "HorasCedidas", hozAlign: "right", width: 165 }
+            ]
+        });
+        tablaPares = GcTabla.crear({
+            elemento: "#tabla-rep-pares", nombre: "sus-rep-pares", url: null, archivo: "quien-cubrio-a-quien", tituloPdf: "Sustituciones: quién cubrió a quién",
+            vacio: "Sin sustituciones en el rango.", buscarEn: ["Suplente", "Ausente"],
+            columnas: [
+                { title: "Suplente", field: "Suplente", minWidth: 240 },
+                { title: "Cubrió a", field: "Ausente", minWidth: 240 },
+                { title: "Clases", field: "Clases", hozAlign: "right", width: 110 },
+                { title: "Horas", field: "Horas", hozAlign: "right", width: 110 }
+            ]
+        });
+    }
+    function generarReporte() {
+        var d = $("#rep-desde").val(), h = $("#rep-hasta").val(), problema = null;
+        if (!d || !h) problema = "Indique las dos fechas.";
+        else if (h < d) problema = "La fecha final no puede ser antes de la inicial.";
+        else if ((new Date(h) - new Date(d)) / 86400000 > 400) problema = "El rango admite hasta 400 días.";
+        error($("#rep-error"), problema);
+        if (problema) return;
+        if (!tablaDoc) crearTablasReporte();
+        $.getJSON($app.data("url-reporte"), { desde: d, hasta: h }).done(function (r) {
+            if (!r || !r.success) { error($("#rep-error"), (r && r.message) || "No se pudo armar el reporte."); return; }
+            var t = r.total || {};
+            $("#rep-kpi-clases").text(t.Clases || 0); $("#rep-kpi-horas").text(t.Horas || 0); $("#rep-kpi-docentes").text((r.docentes || []).length);
+            tablaDoc.tabla.setData(r.docentes || []); tablaPares.tabla.setData(r.pares || []);
+            $("#rep-exportar-docentes, #rep-exportar-pares").prop("disabled", false);
+        }).fail(function () { error($("#rep-error"), "No se pudo armar el reporte. Revise la conexión."); });
+    }
+    $("#sus-tab-reporte").on("shown.bs.tab", function () { if (!tablaDoc) generarReporte(); else { tablaDoc.tabla.redraw(true); tablaPares.tabla.redraw(true); } });
+    $("#rep-generar").on("click", generarReporte);
+    $("[data-rep-rango]").on("click", function () {
+        var m = /^(\d{4})-(\d{2})/.exec(HOY), y = +m[1], mes = +m[2];
+        if ($(this).data("rep-rango") === "anterior") { mes -= 1; if (mes === 0) { mes = 12; y -= 1; } }
+        var fin = new Date(y, mes, 0).getDate();
+        $("#rep-desde").val(y + "-" + ("0" + mes).slice(-2) + "-01");
+        $("#rep-hasta").val($(this).data("rep-rango") === "mes" ? HOY : y + "-" + ("0" + mes).slice(-2) + "-" + ("0" + fin).slice(-2));
+        generarReporte();
+    });
+    $("#rep-exportar-docentes").on("click", function () { tablaDoc.tabla.download("xlsx", "horas-por-docente-" + $("#rep-desde").val() + "-a-" + $("#rep-hasta").val() + ".xlsx", { sheetName: "Horas por docente" }, "active"); });
+    $("#rep-exportar-pares").on("click", function () { tablaPares.tabla.download("xlsx", "quien-cubrio-a-quien-" + $("#rep-desde").val() + "-a-" + $("#rep-hasta").val() + ".xlsx", { sheetName: "Quién cubrió a quién" }, "active"); });
 
     if (!$("#sus-desde").val()) $("#sus-desde").val(INICIO_MES);
     cargarDia();

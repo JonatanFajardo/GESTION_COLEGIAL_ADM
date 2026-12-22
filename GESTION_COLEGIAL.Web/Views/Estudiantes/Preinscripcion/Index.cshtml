@@ -1,0 +1,95 @@
+@model GESTION_COLEGIAL.UI.Controllers.PreinscripcionController.PreinscripcionVista
+@{
+    Layout = "~/Views/Shared/_LayoutPortal.cshtml";
+    ViewBag.Title = "Solicitud de ingreso";
+    ViewBag.SinMenu = true;
+    ViewBag.Marca = "Solicitud de ingreso";
+    var o = Model.Opciones;
+    Func<string, string> val = k => Model.Valores.TryGetValue(k, out var v) ? v : "";
+    Func<string, System.Collections.Generic.IEnumerable<Newtonsoft.Json.Linq.JToken>> de = t => o.Where(x => x["Tipo"]?.ToString() == t);
+}
+<link href="~/css/pages/estudiantes/estudiantes-extra.css" rel="stylesheet" asp-append-version="true" />
+<div class="preinscripcion-tarjeta">
+    <div class="d-flex flex-wrap align-items-center justify-content-between mb-3 widget encabezado-pagina">
+        <div class="mr-3">
+            <h4 class="mb-1">Solicitud de ingreso</h4>
+            <p class="text-muted mb-0">Llene los datos del aspirante y del encargado. La secretaría revisará su solicitud y le contactará.</p>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrEmpty(Model.Error))
+    {
+        <div class="alert alert-light-danger mb-3" role="alert">@Model.Error</div>
+    }
+    @if (!de("anio").Any())
+    {
+        <div class="alert alert-light-info mb-3">En este momento no estamos recibiendo solicitudes. Comuníquese con el colegio.</div>
+    }
+    else
+    {
+        <form method="post" action="@Url.Action("Enviar")" class="statbox widget box box-shadow mb-4">
+            @Html.AntiForgeryToken()
+            @* Campo trampa: las personas no lo ven; los robots lo llenan. *@
+            <div class="preinscripcion-campo-trampa" aria-hidden="true">
+                <label for="sitio_web">No llene este campo</label>
+                <input type="text" id="sitio_web" name="sitio_web" tabindex="-1" autocomplete="off" />
+            </div>
+            <div class="widget-content widget-content-area">
+                <h6 class="font-weight-bold">Aspirante</h6>
+                <div class="form-row">
+                    <div class="col-md-6 form-group"><label for="nombres">Nombres</label><input id="nombres" name="nombres" class="form-control" maxlength="100" required value="@val("nombres")" /></div>
+                    <div class="col-md-6 form-group"><label for="apellidos">Apellidos</label><input id="apellidos" name="apellidos" class="form-control" maxlength="100" required value="@val("apellidos")" /></div>
+                    <div class="col-md-6 form-group"><label for="nacimiento">Fecha de nacimiento</label><input type="date" id="nacimiento" name="nacimiento" class="form-control" required value="@val("nacimiento")" /></div>
+                    <div class="col-md-6 form-group">
+                        <label for="sexo">Sexo</label>
+                        <select id="sexo" name="sexo" class="custom-select" required>
+                            <option value="">Elija</option>
+                            <option value="F" selected="@(val("sexo") == "F")">Femenino</option>
+                            <option value="M" selected="@(val("sexo") == "M")">Masculino</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6 form-group"><label for="identidad">Identidad <span class="text-muted">(opcional, 13 números)</span></label><input id="identidad" name="identidad" class="form-control" maxlength="15" inputmode="numeric" value="@val("identidad")" /></div>
+                    <div class="col-md-6 form-group"><label for="escuela">Escuela de donde viene <span class="text-muted">(opcional)</span></label><input id="escuela" name="escuela" class="form-control" maxlength="150" value="@val("escuela")" /></div>
+                    <div class="col-md-6 form-group">
+                        <label for="anio">Año al que aspira</label>
+                        <select id="anio" name="anio" class="custom-select" required>
+                            @foreach (var a in de("anio")) { <option value="@a["Id"]" selected="@(val("anio") == a["Id"]?.ToString())">@a["Texto"]</option> }
+                        </select>
+                    </div>
+                    <div class="col-md-6 form-group">
+                        <label for="grado">Grado al que aspira</label>
+                        <select id="grado" name="grado" class="custom-select" required>
+                            <option value="">Elija el grado</option>
+                            @foreach (var n in de("nivel"))
+                            {
+                                <optgroup label="@n["Texto"]">
+                                    @foreach (var g in de("grado").Where(x => x["Padre"]?.ToString() == n["Id"]?.ToString()))
+                                    {
+                                        <option value="@g["Id"]" selected="@(val("grado") == g["Id"]?.ToString())">@g["Texto"]</option>
+                                    }
+                                </optgroup>
+                            }
+                        </select>
+                    </div>
+                </div>
+
+                <h6 class="font-weight-bold mt-3">Encargado</h6>
+                <div class="form-row">
+                    <div class="col-md-8 form-group"><label for="encargado">Nombre completo</label><input id="encargado" name="encargado" class="form-control" maxlength="150" required value="@val("encargado")" /></div>
+                    <div class="col-md-4 form-group">
+                        <label for="parentesco">Parentesco</label>
+                        <select id="parentesco" name="parentesco" class="custom-select">
+                            <option value="">Elija</option>
+                            @foreach (var p in de("parentesco")) { <option value="@p["Id"]" selected="@(val("parentesco") == p["Id"]?.ToString())">@p["Texto"]</option> }
+                        </select>
+                    </div>
+                    <div class="col-md-6 form-group"><label for="telefono">Teléfono</label><input type="tel" id="telefono" name="telefono" class="form-control" maxlength="20" required inputmode="tel" value="@val("telefono")" /></div>
+                    <div class="col-md-6 form-group"><label for="correo">Correo electrónico</label><input type="email" id="correo" name="correo" class="form-control" maxlength="150" required value="@val("correo")" /></div>
+                    <div class="col-12 form-group"><label for="notas">Algo más que quiera contarnos <span class="text-muted">(opcional)</span></label><textarea id="notas" name="notas" class="form-control" rows="3" maxlength="1000">@val("notas")</textarea></div>
+                </div>
+                <button type="submit" class="btn btn-primary btn-block btn-lg">Enviar solicitud</button>
+                <p class="text-muted small text-center mt-3 mb-0">Enviar la solicitud no asegura el cupo: la secretaría le confirmará.</p>
+            </div>
+        </form>
+    }
+</div>

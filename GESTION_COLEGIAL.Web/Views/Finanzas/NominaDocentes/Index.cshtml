@@ -3,6 +3,9 @@
     Layout = "~/Views/Shared/_Layout.cshtml";
 }
 
+@section Styles{
+    <link href="~/css/pages/finanzas/finanzas-kpi.css" rel="stylesheet" asp-append-version="true" />
+}
 <div class="breadcrumb-wrapper-content">
     <nav class="breadcrumb-style-one" aria-label="breadcrumb">
         <ol class="breadcrumb">
@@ -120,6 +123,43 @@
         </div>
     </div>
 
+    <!-- Planilla del mes: cerrar y pagar -->
+    <div class="statbox widget box box-shadow mb-4" id="npPanel" data-puede-pagar="@(ViewBag.PuedePagar == true ? "1" : "0")" data-mes-actual="@ViewBag.MesActual" data-anio-actual="@ViewBag.AnioActual">
+        <div class="widget-header">
+            <div class="row"><div class="col-12 d-flex flex-wrap justify-content-between align-items-center">
+                <h4><i class="bi bi-wallet2 mr-1"></i> Planilla de pago</h4>
+                <div class="pr-3 py-2"><button type="button" class="btn btn-sm btn-outline-primary" id="npSaldosBtn"><i class="bi bi-person-lines-fill mr-1"></i> Saldos por docente</button></div>
+            </div></div>
+        </div>
+        <div class="widget-content widget-content-area">
+            <div class="form-row align-items-end">
+                <div class="form-group col-md-3 col-6 mb-md-0">
+                    <label for="npMes">Mes de la planilla</label>
+                    <select id="npMes" class="custom-select">
+                        @{ string[] meses = { "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre" }; }
+                        @for (int m = 1; m <= 12; m++) { <option value="@m" selected="@(m == (int)ViewBag.MesActual)">@meses[m - 1]</option> }
+                    </select>
+                </div>
+                <div class="col-md-9 mb-0">
+                    <div id="npEstado" class="text-muted">Cargando…</div>
+                </div>
+            </div>
+            <p class="text-muted small mb-0 mt-2">Al cerrar la planilla se guarda una foto del cálculo del mes (no cambia si luego se editan horarios) y se habilita registrar lo pagado a cada docente. «Horas sustituidas» son las clases que cubrió como suplente en ese mes: es un dato para que RRHH decida si las paga como horas extra; no cambia el sueldo solo.</p>
+            <div id="npTablaWrap" class="mt-3" hidden>
+                <div class="d-flex flex-wrap align-items-center justify-content-between mb-2">
+                    <strong id="npTablaTitulo">Pagos de la planilla</strong>
+                    <button type="button" class="btn btn-sm btn-primary" id="npPagarTodo"><i class="bi bi-check2-all mr-1"></i> Pagar toda la planilla</button>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover table-sm mb-0">
+                        <thead><tr><th>Docente</th><th class="text-right">Neto</th><th class="text-right">Pagado</th><th class="text-right">Saldo</th><th class="text-right">Horas sustituidas</th><th>Estado</th><th class="text-center">Acciones</th></tr></thead>
+                        <tbody id="npFilas"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Contador + acciones de exportación -->
     <div class="d-flex flex-wrap align-items-center justify-content-between mb-3">
         <span id="ndContador" class="text-muted font-weight-bold">0 docentes</span>
@@ -166,6 +206,80 @@
     </div>
 </div>
 
+
+<!-- Cerrar planilla -->
+<div class="modal fade" id="npModalCerrar" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog" role="document"><div class="modal-content">
+        <div class="modal-header"><h5 class="modal-title" id="npCerrarTitulo">Cerrar planilla</h5><button type="button" class="close" data-dismiss="modal" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button></div>
+        <div class="modal-body">
+            <p id="npCerrarTexto"></p>
+            <div class="form-group mb-0"><label for="npCerrarNota">Nota (opcional)</label><input type="text" id="npCerrarNota" class="form-control" maxlength="300" /></div>
+            <p class="text-danger small mb-0 mt-2" id="npCerrarError" hidden></p>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn" data-dismiss="modal">Cancelar</button><button type="button" class="btn btn-primary" id="npCerrarOk">Cerrar planilla</button></div>
+    </div></div>
+</div>
+
+<!-- Registrar pago (uno o toda la planilla) -->
+<div class="modal fade" id="npModalPago" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog" role="document"><div class="modal-content">
+        <div class="modal-header"><h5 class="modal-title" id="npPagoTitulo">Registrar pago</h5><button type="button" class="close" data-dismiss="modal" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button></div>
+        <div class="modal-body">
+            <p id="npPagoTexto" class="mb-3"></p>
+            <div class="form-row">
+                <div class="form-group col-6"><label for="npPagoFecha">Fecha <span class="text-danger">*</span></label><input type="date" id="npPagoFecha" class="form-control" /></div>
+                <div class="form-group col-6" id="npPagoMontoBox"><label for="npPagoMonto">Monto (L) <span class="text-danger">*</span></label><input type="number" id="npPagoMonto" class="form-control text-right" step="0.01" min="0.01" inputmode="decimal" /></div>
+            </div>
+            <div class="form-row">
+                <div class="form-group col-6"><label for="npPagoForma">Pagado con <span class="text-danger">*</span></label><select id="npPagoForma" class="custom-select"></select></div>
+                <div class="form-group col-6"><label for="npPagoRef">Referencia <span class="text-danger" id="npPagoRefReq" hidden>*</span></label><input type="text" id="npPagoRef" class="form-control" maxlength="100" /></div>
+            </div>
+            <div class="form-group mb-0" id="npPagoNotaBox"><label for="npPagoNota">Nota</label><input type="text" id="npPagoNota" class="form-control" maxlength="300" placeholder="Opcional" /></div>
+            <p class="text-danger small mb-0 mt-2" id="npPagoError" hidden></p>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn" data-dismiss="modal">Cancelar</button><button type="button" class="btn btn-primary" id="npPagoOk">Registrar pago</button></div>
+    </div></div>
+</div>
+
+<!-- Historial de pagos de un docente -->
+<div class="modal fade" id="npModalHist" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable" role="document"><div class="modal-content">
+        <div class="modal-header"><h5 class="modal-title" id="npHistTitulo">Pagos del docente</h5><button type="button" class="close" data-dismiss="modal" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button></div>
+        <div class="modal-body">
+            <div class="table-responsive"><table class="table table-sm table-hover mb-0">
+                <thead><tr><th>Fecha</th><th>Planilla</th><th>Forma</th><th class="text-right">Monto</th><th>Registró</th><th class="text-center">Acciones</th></tr></thead>
+                <tbody id="npHistFilas"></tbody>
+            </table></div>
+            <div id="npAnular" class="mt-3" hidden>
+                <label for="npAnularMotivo">Motivo para anular el pago <span class="text-danger">*</span></label>
+                <div class="input-group"><input type="text" id="npAnularMotivo" class="form-control" maxlength="300" />
+                    <div class="input-group-append"><button type="button" class="btn btn-danger" id="npAnularOk">Anular pago</button><button type="button" class="btn" id="npAnularNo">Cancelar</button></div></div>
+                <p class="text-danger small mb-0 mt-1" id="npAnularError" hidden></p>
+            </div>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn" data-dismiss="modal">Cerrar</button></div>
+    </div></div>
+</div>
+
+<!-- Saldos por docente del año -->
+<div class="modal fade" id="npModalSaldos" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable" role="document"><div class="modal-content">
+        <div class="modal-header"><h5 class="modal-title" id="npSaldosTitulo">Saldos por docente</h5><button type="button" class="close" data-dismiss="modal" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button></div>
+        <div class="modal-body">
+            <p class="text-muted small">De las planillas cerradas del año: lo que se les debe, lo pagado y lo que falta por docente.</p>
+            <div class="table-responsive"><table class="table table-sm table-hover mb-0">
+                <thead><tr><th>Docente</th><th class="text-right">Planillas</th><th class="text-right">Neto</th><th class="text-right">Pagado</th><th class="text-right">Saldo</th><th>Último pago</th></tr></thead>
+                <tbody id="npSaldosFilas"></tbody>
+            </table></div>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn" data-dismiss="modal">Cerrar</button></div>
+    </div></div>
+</div>
+
+@Html.AntiForgeryToken()
+
 @section scripts {
     <script src="~/Content/js/pages/finanzas/nominadocentes.js"></script>
+    <script src="~/Content/js/pages/finanzas/caja-comun.js" asp-append-version="true"></script>
+    <script src="~/Content/js/pages/finanzas/nominapagos.js" asp-append-version="true"></script>
 }

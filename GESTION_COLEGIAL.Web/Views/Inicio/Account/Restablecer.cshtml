@@ -1,0 +1,40 @@
+@{
+    ViewBag.Title = "Nueva contraseña";
+    Layout = "~/Views/Shared/_LayoutAuth.cshtml";
+    bool valido = ViewBag.Valido == true;
+}
+@if (!valido)
+{
+    <div class="form-header">
+        <h2>Enlace no válido</h2>
+        <p>Este enlace venció, ya se usó o no es correcto. Pida uno nuevo y úselo dentro de la hora.</p>
+    </div>
+    <a class="submit-button" style="text-decoration:none;display:flex;align-items:center;justify-content:center" href="@Url.Action("OlvideContrasena", "Account")"><span>Pedir un enlace nuevo</span></a>
+    <a class="volver" href="@Url.Action("Login", "Account")">Volver a iniciar sesión</a>
+}
+else
+{
+    <div class="form-header">
+        <h2>Elija su contraseña nueva</h2>
+        <p>Para el usuario <strong>@ViewBag.Usuario</strong>. Al guardarla se cierran las demás sesiones abiertas de su cuenta.</p>
+    </div>
+    @if (!string.IsNullOrEmpty((string)ViewBag.Error))
+    {
+        <div class="error-message" role="alert">@ViewBag.Error</div>
+    }
+    @using (Html.BeginForm("Restablecer", "Account", FormMethod.Post, new { @class = "login-form", id = "formRestablecer" }))
+    {
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="token" value="@ViewBag.Token" />
+        <div class="form-group">
+            <label for="contrasena">Contraseña nueva</label>
+            <div class="input-wrapper"><input type="password" id="contrasena" name="contrasena" class="form-control" minlength="8" maxlength="128" required autocomplete="new-password" /></div>
+            <span class="ayuda">Al menos 8 caracteres y distinta de su usuario.</span>
+        </div>
+        <div class="form-group">
+            <label for="confirmar">Repita la contraseña</label>
+            <div class="input-wrapper"><input type="password" id="confirmar" name="confirmar" class="form-control" maxlength="128" required autocomplete="new-password" /></div>
+        </div>
+        <button type="submit" class="submit-button"><span>Guardar contraseña</span></button>
+    }
+}

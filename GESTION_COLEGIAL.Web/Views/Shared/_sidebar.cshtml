@@ -186,7 +186,7 @@
             }
             *@
 
-            @if (tiene("Listado de alumnos") || tiene("Directorio de Contacto") || tiene("Pirámide de Matrícula") || tiene("Mensajes a Encargados") || tiene("Documentos alumno") || tiene("Matrícula nueva") || tiene("Fichas de salud") || tiene("Carnets y etiquetas") || tiene("Lista de espera") || tiene("Invitaciones al portal") || tiene("Solicitudes del portal"))
+            @if (tiene("Listado de alumnos") || tiene("Directorio de Contacto") || tiene("Pirámide de Matrícula") || tiene("Mensajes a Encargados") || tiene("Documentos alumno") || tiene("Matrícula nueva") || tiene("Fichas de salud") || tiene("Carnets y etiquetas") || tiene("Lista de espera") || tiene("Altas y bajas de alumnos") || tiene("Invitaciones al portal") || tiene("Solicitudes del portal"))
             {
                 <li class="menu">
                     <a href="#Alumnos" data-toggle="collapse" aria-expanded="false" class="dropdown-toggle">
@@ -218,8 +218,8 @@
                         @if (tiene("Solicitudes del portal") || esAdmin) { <li>@enlace("Solicitudes del portal",   "Index", "SolicitudesPortal")</li> }
                         @* Parentescos → consolidado en hub "Catálogos Comunes" (CatalogosComunes). Link suelto deshabilitado (test §7, ver TODO.md). Controller Parentescos sigue vivo: el hub lo reutiliza.
                         @if (tiene("Listado de parentescos"))    { <li>@Html.ActionLink("Parentescos",          "Index", "Parentescos")</li> } *@
-                        @* Mensajes a Encargados: deshabilitado temporalmente — hoy solo persiste en DB sin envío real; ver TODO.md para decisión de producto (SMTP vs portal encargados) *@
-                        @*@if (tiene("Mensajes a Encargados"))     { <li>@Html.ActionLink("Mensajes a Encargados","Index", "Mensajes")</li> }*@
+                        @if (tiene("Mensajes a Encargados") || esAdmin) { <li>@Html.ActionLink("Mensajes a encargados","Index", "Mensajes")</li> }
+                        @if (tiene("Altas y bajas de alumnos") || esAdmin) { <li>@Html.ActionLink("Altas y bajas","Index", "MovimientosAlumno")</li> }
                     </ul>
                 </li>
             }
@@ -460,7 +460,7 @@
                 </li>
             }
 
-            @if (tiene("Listado de pagos") || tiene("Listado de cuentas por cobrar") || tiene("Arqueo de caja") || tiene("Nomina Docentes") || (tiene("Cartera") && !esAdmin) || tiene("Gastos") || tiene("Depósitos al banco") || tiene("Presupuesto"))
+            @if (tiene("Listado de pagos") || tiene("Listado de cuentas por cobrar") || tiene("Planes y promesas de pago") || tiene("Pagos masivos") || tiene("Estados de cuenta en lote") || tiene("Arqueo de caja") || tiene("Nomina Docentes") || (tiene("Cartera") && !esAdmin) || tiene("Gastos") || tiene("Depósitos al banco") || tiene("Presupuesto"))
             {
                 <li class="menu">
                     <a href="#Financiero" data-toggle="collapse" aria-expanded="false" class="dropdown-toggle">
@@ -482,7 +482,7 @@
                             <li>@Html.ActionLink("Cartera de cobros", "Index", "Cartera")</li>
                         }
 
-                        @if (tiene("Listado de pagos") || tiene("Listado de cuentas por cobrar") || tiene("Arqueo de caja"))
+                        @if (tiene("Listado de pagos") || tiene("Listado de cuentas por cobrar") || tiene("Planes y promesas de pago") || tiene("Pagos masivos") || tiene("Estados de cuenta en lote") || tiene("Arqueo de caja"))
                         {
                             <li class="submenu-header">Caja</li>
                         }
@@ -491,6 +491,9 @@
                         @if (tiene("Crear pagos"))                { <li>@Html.ActionLink("Nuevo pago",          "NuevoPago",     "Pagos")</li> }
                         @if (tiene("Listado de cuentas por cobrar")) { <li>@Html.ActionLink("Cuenta del alumno",   "EstadoCuenta",  "CuentasCobrar")</li> }
                         @if (tiene("Crear pagos") || tiene("Crear cuentas por cobrar")) { <li>@Html.ActionLink("Cargos masivos",      "CargosMasivos", "CuentasCobrar")</li> }
+                        @if (tiene("Planes y promesas de pago")) { <li>@Html.ActionLink("Planes y promesas",   "Index",         "PlanesPago")</li> }
+                        @if (tiene("Pagos masivos"))             { <li>@Html.ActionLink("Pagos masivos",       "Index",         "PagosMasivos")</li> }
+                        @if (tiene("Estados de cuenta en lote")) { <li>@Html.ActionLink("Estados de cuenta en lote", "Index",   "EstadosCuentaLote")</li> }
                         @if (tiene("Arqueo de caja"))           { <li>@Html.ActionLink("Cierre de caja",    "Index", "ArqueosCajaAdm")</li> }
 
                         @if (tiene("Gastos") || tiene("Depósitos al banco") || tiene("Presupuesto"))
@@ -510,7 +513,7 @@
                 </li>
             }
 
-            @if (tiene("Listado de usuarios") || tiene("Listado de roles") || tiene("Bitácora de actividad") || tiene("Sesiones Activas") || tiene("Matriz Rol Pantallas") || tiene("Logs de Errores") || tiene("Importador / Exportador"))
+            @if (tiene("Listado de usuarios") || tiene("Listado de roles") || tiene("Bitácora de actividad") || tiene("Sesiones Activas") || tiene("Bandeja de correos") || tiene("Matriz Rol Pantallas") || tiene("Logs de Errores") || tiene("Importador / Exportador"))
             {
                 <li class="menu">
                     <a href="#Seguridad" data-toggle="collapse" aria-expanded="false" class="dropdown-toggle">
@@ -527,6 +530,7 @@
                         @if (tiene("Listado de roles"))            { <li>@Html.ActionLink("Roles",                  "Index", "Roles")</li> }
                         @if (tiene("Bitácora de actividad"))       { <li>@Html.ActionLink("Bitácora",               "Index", "Bitacora")</li> }
                         @if (tiene("Sesiones Activas"))            { <li>@Html.ActionLink("Sesiones activas",       "Index", "SesionesActivas")</li> }
+                        @if (tiene("Bandeja de correos"))          { <li>@Html.ActionLink("Bandeja de correos",     "Index", "Correos")</li> }
                         @if (tiene("Matriz Rol Pantallas"))        { <li>@Html.ActionLink("Permisos por rol", "Index", "MatrizRolPantallas")</li> }
                         @* "Configuración del sistema" se movió al Panel de configuración (grupo Sistema). *@
                         @if (tiene("Logs de Errores"))             { <li>@Html.ActionLink("Registro de errores",        "Index", "LogsErrores")</li> }

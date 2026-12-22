@@ -29,7 +29,7 @@ var Encargados = (function () {
                     { title: "Id", field: "Enc_Id", width: 90,
                       formatter: function (c) { return '<span class="badge outline-badge-primary">' + c.getValue() + '</span>'; } },
                     { title: "Identidad", field: "Per_Identidad", minWidth: 130 },
-                    { title: "Nombre", field: "Enc_Nombre", minWidth: 200,
+                    { title: "Nombre", field: "Enc_Nombre", minWidth: 190,
                       formatter: function (c) { return '<span class="font-weight-bold">' + (c.getValue() || "") + '</span>'; } },
                     { title: "Teléfono", field: "Per_Telefono", minWidth: 120 },
                     { title: "Ocupación", field: "Enc_Ocupacion", minWidth: 140,

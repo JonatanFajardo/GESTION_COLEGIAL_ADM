@@ -18,6 +18,7 @@
         ("actividades", "Actividades", "bi-trophy", "Actividades"),
         ("biblioteca", "Biblioteca", "bi-book", "Biblioteca"),
         ("anuncios", "Anuncios", "bi-megaphone", "Anuncios"),
+        ("mensajes", "Mensajes", "bi-envelope", "Mensajes"),
         ("encuestas", "Encuestas", "bi-ui-checks", "Encuestas"),
         ("solicitudes", "Solicitudes", "bi-chat-left-text", "Solicitudes"),
         ("documentos", "Documentos", "bi-file-earmark-text", "Documentos"),
@@ -39,6 +40,7 @@
         "actividades" => "Clubes y actividades",
         "biblioteca" => "Biblioteca",
         "anuncios" => "Anuncios del colegio",
+        "mensajes" => "Mensajes del colegio",
         "encuestas" => "Encuestas del colegio",
         "avisos" => "Mis avisos",
         "solicitudes" => "Solicitudes al colegio",
@@ -57,6 +59,7 @@
         "actividades" => "Clubes, equipos, banda y comités en los que participa su hijo.",
         "biblioteca" => "Libros que tiene prestados, cuándo debe devolverlos y los que reservó.",
         "anuncios" => "Avisos vigentes del colegio.",
+        "mensajes" => "Conversaciones con el colegio sobre su hijo. Puede responder en el mismo hilo.",
         "encuestas" => "Responda las preguntas que le hace el colegio. Puede cambiar su respuesta mientras la encuesta esté abierta.",
         "avisos" => "Elija qué tipos de aviso quiere ver. Lo urgente le llega siempre.",
         "solicitudes" => "Justifique una falta, pida una cita o una constancia, y vea la respuesta aquí.",
@@ -143,6 +146,7 @@ else
             case "actividades": <partial name="_Actividades" model="M" /> break;
             case "biblioteca": <partial name="_Biblioteca" model="M" /> break;
             case "anuncios": <partial name="_Anuncios" model="M" /> break;
+            case "mensajes": <partial name="_Mensajes" model="M" /> break;
             case "encuestas": <partial name="_Encuestas" model="M" /> break;
             case "avisos": <partial name="_Avisos" model="M" /> break;
             case "solicitudes": <partial name="_Solicitudes" model="M" /> break;

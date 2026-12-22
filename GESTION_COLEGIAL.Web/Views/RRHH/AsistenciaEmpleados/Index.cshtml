@@ -32,6 +32,14 @@
 @* Contenido principal *@
 <div class="fluid-container">
 
+    <ul class="nav nav-tabs mb-4" role="tablist">
+        <li class="nav-item"><a class="nav-link active" data-toggle="tab" href="#tab-diario" role="tab"><i class="bi bi-calendar-check mr-1"></i> Registro diario</a></li>
+        <li class="nav-item"><a class="nav-link" data-toggle="tab" href="#tab-resumen" role="tab" id="link-resumen"><i class="bi bi-graph-up mr-1"></i> Resumen y alertas</a></li>
+        <li class="nav-item"><a class="nav-link" data-toggle="tab" href="#tab-registros" role="tab" id="link-registros"><i class="bi bi-table mr-1"></i> Registros (exportar)</a></li>
+    </ul>
+    <div class="tab-content">
+    <div class="tab-pane fade show active" id="tab-diario" role="tabpanel">
+
     @* Filtros *@
     <div id="asi-filtros" class="statbox widget box box-shadow mb-4">
         <div class="widget-content widget-content-area">
@@ -101,6 +109,60 @@
         </div>
     </div>
 
+    </div>
+
+    @* Resumen mensual con alertas *@
+    <div class="tab-pane fade" id="tab-resumen" role="tabpanel">
+        <div class="statbox widget box box-shadow mb-4">
+            <div class="widget-content widget-content-area">
+                <div class="form-row align-items-end">
+                    <div class="col-md-2 col-6 mb-2">
+                        <label for="res-anio">Año</label>
+                        <input type="number" id="res-anio" class="form-control" min="2000" max="2100" />
+                    </div>
+                    <div class="col-md-3 col-6 mb-2">
+                        <label for="res-cargo">Cargo</label>
+                        <select id="res-cargo" class="custom-select"><option value="">Todos</option></select>
+                    </div>
+                    <div class="col-md-3 col-6 mb-2">
+                        <label for="res-umbral" title="Cantidad de ausencias en un mes a partir de la cual se avisa">Alertar desde (ausencias en un mes)</label>
+                        <input type="number" id="res-umbral" class="form-control" min="1" max="31" value="3" />
+                    </div>
+                    <div class="col-md-4 col-6 mb-2">
+                        <div class="custom-control custom-checkbox mb-2">
+                            <input type="checkbox" class="custom-control-input" id="res-solo-alerta" />
+                            <label class="custom-control-label" for="res-solo-alerta">Ver solo con alerta</label>
+                        </div>
+                    </div>
+                </div>
+                <p class="text-muted small mb-0">
+                    % de asistencia = (presentes + tardanzas) / (presentes + tardanzas + ausencias). Los permisos y feriados no cuentan en contra.
+                    En rojo: meses con ausencias iguales o mayores al límite de alerta.
+                </p>
+            </div>
+        </div>
+        <div id="res-kpis" class="row"></div>
+        <div class="statbox widget box box-shadow mb-4">
+            <div class="widget-content widget-content-area">
+                <div id="tabla-resumen" class="gc-tabla" data-usuario="@(Session["Username"] as string ?? "anonimo")"></div>
+            </div>
+        </div>
+    </div>
+
+    @* Registros del rango, para exportar *@
+    <div class="tab-pane fade" id="tab-registros" role="tabpanel">
+        <div class="statbox widget box box-shadow mb-4">
+            <div class="widget-content widget-content-area">
+                <div class="form-row align-items-end mb-3">
+                    <div class="col-md-3 col-6 mb-2"><label for="reg-desde">Desde</label><input type="date" id="reg-desde" class="form-control" /></div>
+                    <div class="col-md-3 col-6 mb-2"><label for="reg-hasta">Hasta</label><input type="date" id="reg-hasta" class="form-control" /></div>
+                    <div class="col-md-3 col-6 mb-2"><button type="button" id="reg-buscar" class="btn btn-primary btn-block"><i class="fa-solid fa-magnifying-glass mr-1"></i> Ver registros</button></div>
+                </div>
+                <div id="tabla-registros" class="gc-tabla" data-usuario="@(Session["Username"] as string ?? "anonimo")"></div>
+            </div>
+        </div>
+    </div>
+    </div>
 </div>
 
 @* Modal Registrar Asistencia *@
@@ -147,12 +209,19 @@
 </div>
 
 @section Scripts{
+    <partial name="_GcTabla" />
     <script src="~/Content/js/pages/rrhh/asistenciaempleados.js" asp-append-version="true"></script>
+    <script src="~/Content/js/pages/rrhh/asistenciaresumen.js" asp-append-version="true"></script>
     <script>
         AsistenciaEmpleados.init(
             "@Url.Action("ListAsync")",
             "@Url.Action("CreateAsync")",
             "@Url.Action("DropdownsAsync")"
         );
+        AsistenciaResumen.init({
+            urlResumen: "@Url.Action("ResumenAsync")",
+            urlRegistros: "@Url.Action("ListAsync")",
+            urlDropdowns: "@Url.Action("DropdownsAsync")"
+        });
     </script>
 }

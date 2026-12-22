@@ -1,0 +1,104 @@
+@{
+    ViewBag.Title = "Estados de cuenta en lote";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+@section Styles{
+    <link href="~/css/pages/finanzas/finanzas-kpi.css" rel="stylesheet" asp-append-version="true" />
+}
+<div class="breadcrumb-wrapper-content">
+    <nav class="breadcrumb-style-one" aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="/">Inicio</a></li>
+            <li class="breadcrumb-item">Caja</li>
+            <li class="breadcrumb-item active" aria-current="page">Estados de cuenta en lote</li>
+        </ol>
+    </nav>
+</div>
+
+<div class="d-flex flex-wrap align-items-center justify-content-between layout-top-spacing mb-4 widget encabezado-pagina">
+    <div class="mr-3">
+        <h4 class="mb-1">Estados de cuenta en lote</h4>
+        <p class="text-muted mb-0">Imprima de una vez los estados de cuenta de una sección, un grado, un nivel o de todos los morosos: una hoja por alumno.</p>
+    </div>
+</div>
+
+<div class="statbox widget box box-shadow mb-4">
+    <div class="widget-content widget-content-area">
+        <div class="form-row">
+            <div class="col-md-3 mb-2"><label for="a-nivel">Nivel</label><select id="a-nivel" class="custom-select"></select></div>
+            <div class="col-md-3 mb-2"><label for="a-grado">Grado</label><select id="a-grado" class="custom-select"></select></div>
+            <div class="col-md-3 mb-2"><label for="a-seccion">Sección</label><select id="a-seccion" class="custom-select"></select></div>
+            <div class="col-md-3 mb-2">
+                <label for="l-modo">Quiénes</label>
+                <select id="l-modo" class="custom-select">
+                    <option value="Saldo">Con saldo pendiente</option>
+                    <option value="Morosos">Solo morosos (con cargos vencidos)</option>
+                    <option value="Todos">Todos los alumnos</option>
+                </select>
+            </div>
+        </div>
+        <button type="button" class="btn btn-primary" id="btn-lista"><i class="bi bi-search mr-1"></i> Ver lista</button>
+    </div>
+</div>
+
+<div id="lista" class="d-none">
+    <div class="alert alert-light-primary" id="l-resumen"></div>
+    <div class="statbox widget box box-shadow mb-4">
+        <div class="widget-content widget-content-area">
+            <div class="table-responsive" style="max-height:480px;overflow:auto;">
+                <table class="table table-sm table-hover mb-0">
+                    <thead><tr><th><input type="checkbox" id="l-todos" checked aria-label="Marcar todos" /></th><th>Alumno</th><th>Ubicación</th><th class="text-right">Pendiente</th><th class="text-right">Vencido</th><th class="text-right">Atraso máx.</th></tr></thead>
+                    <tbody id="l-tbody"></tbody>
+                </table>
+            </div>
+            <div class="d-flex justify-content-end mt-3">
+                <form id="form-imprimir" method="post" action="@Url.Action("Imprimir", "EstadosCuentaLote")" target="_blank">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="alumnos" id="f-alumnos" />
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-printer mr-1"></i> Imprimir <span id="l-n">0</span> estados de cuenta</button>
+                </form>
+            </div>
+            <small class="text-muted">Máximo 400 hojas por vez: si son más, elija un grado o una sección.</small>
+        </div>
+    </div>
+</div>
+
+@section Scripts{
+    <script src="~/Content/js/pages/finanzas/caja-comun.js" asp-append-version="true"></script>
+    <script src="~/Content/js/pages/finanzas/caja-audiencia.js" asp-append-version="true"></script>
+    <script>
+        $(function () {
+            var alumnos = [];
+            var aud = CajaAudiencia.iniciar({ nivel: "#a-nivel", grado: "#a-grado", seccion: "#a-seccion", alCambiar: function () { $("#lista").addClass("d-none"); } });
+            $("#l-modo").on("change", function () { $("#lista").addClass("d-none"); });
+
+            function resumen() {
+                var m = alumnos.filter(function (a) { return a._on; });
+                var pend = m.reduce(function (s, a) { return s + (parseFloat(a.Pendiente) || 0); }, 0);
+                $("#l-n").text(m.length);
+                $("#l-resumen").html('<strong>' + m.length + '</strong> de ' + alumnos.length + ' alumnos marcados · pendiente total ' + Caja.dinero(pend) + ' (' + Caja.esc(aud.texto()) + ').');
+                $("#f-alumnos").val(m.map(function (a) { return a.AlumnoId; }).join(","));
+                $("#form-imprimir button").prop("disabled", m.length === 0 || m.length > 400);
+            }
+            $("#btn-lista").on("click", function () {
+                var d = $.extend(aud.filtro(), { Modo: $("#l-modo").val() });
+                $.ajax({ url: "@Url.Action("ListaAsync", "EstadosCuentaLote")", type: "POST", contentType: "application/json", data: JSON.stringify(d) })
+                    .done(function (r) {
+                        alumnos = ((r.data || {}).Alumnos || []).map(function (a) { a._on = true; return a; });
+                        if (!alumnos.length) { $("#lista").addClass("d-none"); Caja.avisar("info", "Ningún alumno cumple con este filtro."); return; }
+                        $("#l-tbody").html(alumnos.map(function (a, i) {
+                            return '<tr><td><input type="checkbox" class="l-uno" data-i="' + i + '" checked /></td><td>' + Caja.esc(a.Nombre) + '</td>' +
+                                '<td class="small">' + Caja.esc([a.Nivel, a.Grado, a.Seccion ? "Sec. " + a.Seccion : ""].filter(Boolean).join(" · ")) + '</td>' +
+                                '<td class="text-right">' + Caja.dinero(a.Pendiente) + '</td><td class="text-right ' + (a.Vencido > 0 ? 'text-danger' : '') + '">' + Caja.dinero(a.Vencido) + '</td>' +
+                                '<td class="text-right">' + (a.DiasAtraso > 0 ? a.DiasAtraso + ' días' : '—') + '</td></tr>';
+                        }).join(""));
+                        $("#l-todos").prop("checked", true);
+                        $("#lista").removeClass("d-none");
+                        resumen();
+                    }).fail(function (xhr) { Caja.avisar("error", Caja.errorDe(xhr)); });
+            });
+            $("#l-tbody").on("change", ".l-uno", function () { alumnos[$(this).data("i")]._on = this.checked; resumen(); });
+            $("#l-todos").on("change", function () { var on = this.checked; alumnos.forEach(function (a) { a._on = on; }); $(".l-uno").prop("checked", on); resumen(); });
+        });
+    </script>
+}

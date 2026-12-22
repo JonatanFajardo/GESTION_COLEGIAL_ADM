@@ -35,6 +35,12 @@ namespace GESTION_COLEGIAL.Business.Models
         [Display(Name = "Activo")]
         public bool Usu_EsActivo { get; set; }
 
+        /// <summary>Solo lectura (viene del listado): bloqueado = no puede entrar aunque esté activo.</summary>
+        public bool Usu_Bloqueado { get; set; }
+        public System.DateTime? Usu_UltimoAcceso { get; set; }
+        public string Emp_Nombre { get; set; }
+        public string Emp_Correo { get; set; }
+
         /// <summary>
         /// Contraseña inicial (obligatoria al crear) o nueva (al editar: vacía = no se cambia).
         /// Viaja a la API como "Usu_Contraseña"; la huella la calcula la API.

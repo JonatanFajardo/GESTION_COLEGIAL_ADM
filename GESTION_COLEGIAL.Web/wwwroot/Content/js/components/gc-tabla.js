@@ -151,7 +151,7 @@ var GcTabla = (function () {
                 var def = $.extend({}, COLUMNAS[campo]);
                 if (def.gcDinero) dineroDescarga(def);
                 // Que el título, el pin y la flecha de orden quepan sin cortarse.
-                var minimo = Math.round((def.title || "").length * 9 + (def.headerSort === false ? 50 : 86));
+                var minimo = Math.round((def.title || "").length * 7.6 + (def.headerSort === false ? 30 : 54));
                 def.minWidth = Math.max(def.minWidth || 90, minimo);
                 if (def.width && def.width < def.minWidth) def.width = def.minWidth;
                 if (campo === "Acciones") {

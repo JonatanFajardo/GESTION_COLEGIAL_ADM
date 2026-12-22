@@ -79,6 +79,9 @@ namespace GESTION_COLEGIAL.UI.Models
         public bool EsNuevo { get; set; }
         public bool PuedeEditar { get; set; }
         public string Aviso { get; set; }
+        /// <summary>Si el día es parte de una serie que se repite: { EnSerie, Total, Desde, Hasta, Publicados, Posicion }.</summary>
+        public Newtonsoft.Json.Linq.JObject Serie { get; set; }
+        public bool EnSerie => Serie != null && (bool?)Serie["EnSerie"] == true;
 
         public IEnumerable<int> Ids(string tipo) => Audiencia.Where(a => a.Eva_Tipo == tipo).Select(a => a.Eva_RefId);
 

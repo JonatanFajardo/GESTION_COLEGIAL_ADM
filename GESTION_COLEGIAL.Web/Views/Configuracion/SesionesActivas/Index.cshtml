@@ -99,6 +99,7 @@
                             <th>Inactividad (min)</th>
                             <th>IP</th>
                             <th>Estado</th>
+                            <th>Acciones</th>
                         </tr>
                     </thead>
                 </table>
@@ -110,5 +111,5 @@
 
 @section Scripts{
     <script src="~/Content/js/pages/configuracion/sesionesactivas.js"></script>
-    <script>SesionesActivas.init("@Url.Action("ListAsync")");</script>
+    <script>SesionesActivas.init("@Url.Action("ListAsync")", { puedeCerrar: @(ViewBag.PuedeCerrar == true ? "true" : "false"), miSesion: @ViewBag.MiSesion, urlCerrar: "@Url.Action("CerrarAsync")" });</script>
 }

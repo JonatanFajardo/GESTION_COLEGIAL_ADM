@@ -5,8 +5,9 @@ var SesionesActivas = (function () {
     var _timer;
     var INTERVALO_MS = 30000;
 
-    obj.init = function (url) {
+    obj.init = function (url, opciones) {
         _url = url;
+        opciones = opciones || {};
 
         table = $("#datatable-sesionesactivas").DataTable({
             ajax: {
@@ -41,7 +42,7 @@ var SesionesActivas = (function () {
                 },
                 { data: "Ses_IP", title: "IP" },
                 {
-                    data: "MinutosInactivo", title: "Estado",
+                    data: "MinutosInactivo", title: "Estado", responsivePriority: 2,
                     className: "text-center",
                     render: function (data) {
                         var min = parseInt(data) || 0;
@@ -50,6 +51,14 @@ var SesionesActivas = (function () {
                         } else {
                             return '<span class="badge badge-secondary"><i class="fa-solid fa-moon"></i> Inactivo</span>';
                         }
+                    }
+                },
+                {
+                    data: "Ses_Id", title: "Acciones", className: "text-center", orderable: false, responsivePriority: 1,
+                    render: function (id) {
+                        if (id === opciones.miSesion) return '<span class="badge badge-primary">Su sesión</span>';
+                        if (!opciones.puedeCerrar) return "—";
+                        return '<button type="button" class="btn btn-sm btn-outline-danger btn-cerrar-sesion" style="white-space:nowrap" data-id="' + id + '" title="Cerrar esta sesión"><i class="bi bi-box-arrow-right mr-1"></i>Cerrar</button>';
                     }
                 }
             ],
@@ -60,6 +69,14 @@ var SesionesActivas = (function () {
             drawCallback: function () {
                 _actualizarKPIs();
             }
+        });
+
+        $("#datatable-sesionesactivas").on("click", ".btn-cerrar-sesion", function () {
+            if (!window.confirm("¿Cerrar esta sesión? La persona saldrá al inicio de sesión en su siguiente acción.")) return;
+            var $b = $(this).prop("disabled", true);
+            $.post(opciones.urlCerrar, { id: $b.data("id") })
+                .done(function (r) { (r.success ? toastr.success : toastr.error)(r.message, "Sesiones"); _recargar(); })
+                .fail(function () { toastr.error("No se pudo cerrar la sesión.", "Sesiones"); $b.prop("disabled", false); });
         });
 
         $("#btn-refresh").on("click", function () {

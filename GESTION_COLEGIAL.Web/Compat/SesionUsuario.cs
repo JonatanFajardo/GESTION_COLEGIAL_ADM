@@ -20,12 +20,14 @@ namespace GESTION_COLEGIAL.UI.Compat
         public const string Username = "Username";
         public const string Token = "Token";
         public const string Pantallas = "pantallas";
+        /// <summary>Sesión registrada en la API (para la lista de sesiones activas y poder cerrarla).</summary>
+        public const string SesionId = "SesionId";
 
         private static readonly HashSet<string> DatosEnteros =
-            new HashSet<string>(StringComparer.Ordinal) { UserId, EmpId, RolId };
+            new HashSet<string>(StringComparer.Ordinal) { UserId, EmpId, RolId, SesionId };
 
         private static readonly HashSet<string> DatosDelLogin =
-            new HashSet<string>(StringComparer.Ordinal) { UserId, EmpId, RolId, RoleName, Username, Token, Pantallas };
+            new HashSet<string>(StringComparer.Ordinal) { UserId, EmpId, RolId, RoleName, Username, Token, Pantallas, SesionId };
 
         private const string PrefijoEntero = "i:";
         private const string PrefijoTexto = "s:";

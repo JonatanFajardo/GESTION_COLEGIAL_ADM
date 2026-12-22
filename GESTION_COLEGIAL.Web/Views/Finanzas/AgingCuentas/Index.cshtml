@@ -3,6 +3,9 @@
     Layout = "~/Views/Shared/_Layout.cshtml";
 }
 
+@section Styles{
+    <link href="~/css/pages/finanzas/finanzas-kpi.css" rel="stylesheet" asp-append-version="true" />
+}
 <div class="breadcrumb-wrapper-content">
     <nav class="breadcrumb-style-one" aria-label="breadcrumb">
         <ol class="breadcrumb">
@@ -21,18 +24,19 @@
 
 <div class="statbox widget box box-shadow mb-4">
     <div class="widget-header">
-        <div class="row"><div class="col-12"><h4>Saldos por antigüedad</h4></div></div>
+        <div class="row"><div class="col-12 d-flex flex-wrap justify-content-between align-items-center"><h4>Saldos por antigüedad</h4><span id="exportar" class="pr-3"></span></div></div>
     </div>
     <div class="widget-content widget-content-area">
         <div class="table-responsive">
             <table class="table table-hover nowrap" id="datatable-agingcuentas">
-                <thead><tr><th>Alumno</th><th>Tramo</th><th>Monto</th><th>Cantidad</th></tr></thead>
+                <thead><tr><th>Alumno</th><th>1-30 días</th><th>31-60 días</th><th>61-90 días</th><th>Más de 90</th><th>Total</th></tr></thead>
             </table>
         </div>
     </div>
 </div>
 
 @section Scripts{
+    <partial name="_GcExportar" />
     <script src="~/Content/js/pages/finanzas/agingcuentas.js"></script>
     <script>
         AgingCuentas.init("@Url.Action("ListAsync")");

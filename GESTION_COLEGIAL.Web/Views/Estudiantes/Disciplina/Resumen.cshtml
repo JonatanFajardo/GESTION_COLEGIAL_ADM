@@ -1,0 +1,101 @@
+@{
+    ViewBag.Title = "Resumen de disciplina";
+    DateTime hoy = (DateTime)ViewBag.Hoy;
+    string inicio = new DateTime(hoy.Month >= 2 ? hoy.Year : hoy.Year - 1, 2, 1).ToString("yyyy-MM-dd");
+    string usuario = Session["Username"] as string ?? "anonimo";
+}
+
+@section Styles{
+    <link href="~/css/pages/estudiantes/estudiantes-extra.css" rel="stylesheet" asp-append-version="true" />
+}
+
+<div class="breadcrumb-wrapper-content">
+    <nav class="breadcrumb-style-one" aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="/">Inicio</a></li>
+            <li class="breadcrumb-item"><a href="@Url.Action("Index")">Casos de disciplina</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Resumen</li>
+        </ol>
+    </nav>
+</div>
+
+<div class="d-flex flex-wrap align-items-center justify-content-between layout-top-spacing mb-4 widget encabezado-pagina">
+    <div class="mr-3">
+        <h4 class="mb-1">Resumen de disciplina</h4>
+        <p class="text-muted mb-0">Casos por tipo, estado, mes y sección, y alumnos con más casos. Un caso reservado solo cuenta para quien puede verlo.</p>
+    </div>
+    <div class="mt-2 mt-md-0">
+        <a class="btn btn-outline-secondary" href="@Url.Action("Index")"><i class="bi bi-arrow-left mr-1" aria-hidden="true"></i> Casos</a>
+    </div>
+</div>
+
+<div class="row est-kpis">
+    <div class="col-xl-4 col-md-4 col-12 layout-spacing">
+        <div class="widget widget-card-four est-kpi-indigo h-100"><div class="widget-content">
+            <div class="w-content"><div class="w-info"><h6 class="value" id="kpi-total">—</h6><p>Casos en el período</p></div>
+                <div><div class="w-icon"><i class="bi bi-folder2-open" aria-hidden="true"></i></div></div></div>
+            <p class="text-muted small mb-0 mt-3">Según la fecha en que ocurrieron.</p>
+        </div></div>
+    </div>
+    <div class="col-xl-4 col-md-4 col-12 layout-spacing">
+        <div class="widget widget-card-four est-kpi-ambar h-100"><div class="widget-content">
+            <div class="w-content"><div class="w-info"><h6 class="value" id="kpi-abiertos">—</h6><p>Todavía abiertos</p></div>
+                <div><div class="w-icon"><i class="bi bi-hourglass-split" aria-hidden="true"></i></div></div></div>
+            <p class="text-muted small mb-0 mt-3">Reportado, en revisión, derivado o con medidas.</p>
+        </div></div>
+    </div>
+    <div class="col-xl-4 col-md-4 col-12 layout-spacing">
+        <div class="widget widget-card-four est-kpi-esmeralda h-100"><div class="widget-content">
+            <div class="w-content"><div class="w-info"><h6 class="value" id="kpi-cerrados">—</h6><p>Resueltos o cerrados</p></div>
+                <div><div class="w-icon"><i class="bi bi-check2-circle" aria-hidden="true"></i></div></div></div>
+            <p class="text-muted small mb-0 mt-3">Casos que ya terminaron.</p>
+        </div></div>
+    </div>
+</div>
+
+<section class="statbox widget box box-shadow mb-4" aria-labelledby="dr-filtros-titulo">
+    <div class="widget-header"><div class="row"><div class="col-12"><h4 id="dr-filtros-titulo">Período</h4></div></div></div>
+    <div class="widget-content widget-content-area">
+        <div class="form-row align-items-end">
+            <div class="col-6 col-md-3 form-group"><label for="dr-desde">Desde</label><input type="date" id="dr-desde" class="form-control" value="@inicio" /></div>
+            <div class="col-6 col-md-3 form-group"><label for="dr-hasta">Hasta</label><input type="date" id="dr-hasta" class="form-control" value="@hoy.ToString("yyyy-MM-dd")" /></div>
+            <div class="col-md-3 form-group">
+                <label for="dr-tipo">Tipo de caso</label>
+                <select id="dr-tipo" class="custom-select">
+                    <option value="">Todos</option><option value="conducta">Conducta</option><option value="proteccion">Protección del menor</option>
+                </select>
+            </div>
+            <div class="col-md-3 form-group">
+                <button type="button" class="btn btn-primary mr-2" id="dr-aplicar"><i class="bi bi-funnel mr-1" aria-hidden="true"></i> Aplicar</button>
+                <button type="button" class="btn btn-link p-0" id="dr-limpiar">Quitar filtros</button>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="statbox widget box box-shadow mb-4" aria-label="Desgloses">
+    <div class="widget-content widget-content-area">
+        <ul class="nav nav-tabs mb-3" role="tablist">
+            <li class="nav-item"><a class="nav-link active" data-toggle="tab" href="#dr-p-tipo" role="tab" aria-controls="dr-p-tipo" aria-selected="true">Por tipo</a></li>
+            <li class="nav-item"><a class="nav-link" data-toggle="tab" href="#dr-p-estado" role="tab" aria-controls="dr-p-estado" aria-selected="false">Por estado</a></li>
+            <li class="nav-item"><a class="nav-link" data-toggle="tab" href="#dr-p-mes" role="tab" aria-controls="dr-p-mes" aria-selected="false">Por mes</a></li>
+            <li class="nav-item"><a class="nav-link" data-toggle="tab" href="#dr-p-seccion" role="tab" aria-controls="dr-p-seccion" aria-selected="false">Por sección</a></li>
+            <li class="nav-item"><a class="nav-link" data-toggle="tab" href="#dr-p-alumno" role="tab" aria-controls="dr-p-alumno" aria-selected="false">Alumnos con más casos</a></li>
+        </ul>
+        <div class="tab-content">
+            @foreach (var (clave, nota) in new[] { ("tipo", ""), ("estado", ""), ("mes", ""), ("seccion", "Un caso cuenta una vez por sección; solo alumnos implicados o afectados."), ("alumno", "Los 20 alumnos con más casos como implicados.") })
+            {
+                <div class="tab-pane fade @(clave == "tipo" ? "show active" : "")" id="dr-p-@clave" role="tabpanel">
+                    @if (nota != "") { <p class="text-muted small">@nota</p> }
+                    <div id="tabla-dr-@clave" data-usuario="@usuario"></div>
+                </div>
+            }
+        </div>
+    </div>
+</section>
+
+@section Scripts{
+    <partial name="_GcTabla" />
+    <script src="~/Content/js/pages/estudiantes/disciplina-resumen.js" asp-append-version="true"></script>
+    <script>DisciplinaResumen.init({ url: "@Url.Action("DesgloseAsync")", urlCaso: "@Url.Action("Index")" });</script>
+}

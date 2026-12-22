@@ -36,6 +36,8 @@ namespace GESTION_COLEGIAL.Business.Models
         public string Rol_Nombre { get; set; }
         /// <summary>Sello de sesión: cambia al cambiar la contraseña, desactivar la cuenta o cambiar el rol.</summary>
         public string Sello { get; set; }
+        /// <summary>Sesión registrada por la API (Ses_Id); sirve para que el administrador pueda cerrarla.</summary>
+        public int SesionId { get; set; }
     }
 
     /// <summary>Respuesta de Account/EstadoSesion: si la cuenta sigue habilitada y su sello actual.</summary>
@@ -43,5 +45,7 @@ namespace GESTION_COLEGIAL.Business.Models
     {
         public int Habilitado { get; set; }
         public string Sello { get; set; }
+        /// <summary>0 = el administrador cerró esta sesión.</summary>
+        public int SesionActiva { get; set; } = 1;
     }
 }

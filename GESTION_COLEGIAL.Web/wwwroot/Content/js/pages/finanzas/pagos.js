@@ -12,26 +12,53 @@ $(function () {
     function url() { return "/Pagos/ListByRangoAsync?desde=" + $desde.val() + "&hasta=" + $hasta.val(); }
     function anulado(r) { return r.EsAnulado === true; }
 
+    // Totales de lo que se está viendo (rango + filtros + buscador). Los anulados no suman.
+    function lineasTotales(mapa, vacio) {
+        var claves = Object.keys(mapa).sort(function (a, b) { return mapa[b].total - mapa[a].total; });
+        if (!claves.length) return '<span class="text-muted small">' + vacio + '</span>';
+        return claves.map(function (c) {
+            return '<div class="d-flex justify-content-between align-items-baseline small py-1 border-bottom">' +
+                '<span class="text-truncate mr-2" title="' + Caja.esc(c) + '">' + Caja.esc(c) + ' <span class="text-muted">(' + mapa[c].n + ')</span></span>' +
+                '<strong class="text-nowrap">' + Caja.dinero(mapa[c].total) + '</strong></div>';
+        }).join("");
+    }
     function pintarKpis(filas) {
-        var total = 0, formas = {}, validos = 0, anulados = 0;
+        var total = 0, formas = {}, cajeros = {}, validos = 0, anulados = 0;
         filas.forEach(function (r) {
             if (anulado(r)) { anulados++; return; }
             var m = parseFloat(r.MontoTotal) || 0;
             validos++;
             total += m;
-            var f = r.FormaPago || "Sin dato";
-            formas[f] = (formas[f] || 0) + m;
+            var f = r.FormaPago || "Sin dato", u = r.Usuario || "Sin dato";
+            formas[f] = formas[f] || { n: 0, total: 0 }; formas[f].n++; formas[f].total += m;
+            cajeros[u] = cajeros[u] || { n: 0, total: 0 }; cajeros[u].n++; cajeros[u].total += m;
         });
         $("#k-total").text(Caja.dinero(total));
         $("#k-recibos").text(validos);
         $("#k-anulados").text(anulados === 0 ? "Ninguno anulado" : (anulados === 1 ? "1 anulado (no suma)" : anulados + " anulados (no suman)"));
-        var html = Object.keys(formas).sort(function (a, b) { return formas[b] - formas[a]; }).map(function (f) {
-            return '<span class="badge badge-primary mr-2 mb-2 p-2">' + Caja.esc(f) + ': ' + Caja.dinero(formas[f]) + '</span>';
-        }).join("");
-        $("#k-formas").html(html || '<span class="text-muted small">Sin cobros en este período.</span>');
+        $("#k-formas").html(lineasTotales(formas, "Sin cobros con este filtro."));
+        $("#k-cajeros").html(lineasTotales(cajeros, "Sin cobros con este filtro."));
         var d = $desde.val(), h = $hasta.val();
         $("#titulo-rango").text(d === h ? "Cobros del " + Caja.fecha(d + "T00:00:00") :
             "Cobros del " + Caja.fecha(d + "T00:00:00") + " al " + Caja.fecha(h + "T00:00:00"));
+    }
+
+    // Las listas de forma de pago y cajero salen de los cobros del período; se conserva lo elegido si sigue existiendo.
+    function llenarOpciones($sel, valores, todos) {
+        var actual = $sel.val();
+        var unicos = valores.filter(function (v, i, a) { return v && a.indexOf(v) === i; }).sort();
+        $sel.html('<option value="">' + todos + '</option>' + unicos.map(function (v) {
+            return '<option>' + Caja.esc(v) + '</option>';
+        }).join(""));
+        if (actual && unicos.indexOf(actual) >= 0) $sel.val(actual);
+    }
+    function pasaFiltros(r) {
+        var forma = $("#f-forma").val(), cajero = $("#f-cajero").val(), est = $("#f-estado").val();
+        if (forma && r.FormaPago !== forma) return false;
+        if (cajero && r.Usuario !== cajero) return false;
+        if (est === "validos" && anulado(r)) return false;
+        if (est === "anulados" && !anulado(r)) return false;
+        return true;
     }
 
     rango($("#f-rapido").data("periodo") || "hoy");
@@ -48,7 +75,13 @@ $(function () {
             { campos: ["Usuario"], texto: "Cajero" }
         ],
         buscarEn: ["NumeroRecibo", "NumeroReferencia", "Alumno", "Encargado", "FormaPago", "Usuario", "Observaciones"],
-        alCargar: pintarKpis,
+        filtroExtra: pasaFiltros,
+        alCargar: function (filas) {
+            llenarOpciones($("#f-forma"), filas.map(function (r) { return r.FormaPago; }), "Todas");
+            llenarOpciones($("#f-cajero"), filas.map(function (r) { return r.Usuario; }), "Todos");
+            pintarKpis(filas.filter(pasaFiltros));
+            if (t) t.filtrar();
+        },
         formatoFila: function (row) {
             if (anulado(row.getData())) row.getElement().classList.add("fila-anulada");
         },
@@ -92,11 +125,26 @@ $(function () {
               accessorDownload: function (v, d) { return v || d.NumeroReferencia || ""; } },
             { title: "Concepto / nota", field: "Observaciones", minWidth: 140 },
             { title: "Cajero", field: "Usuario", width: 120 },
-            { title: "Acciones", field: "Acciones", headerSort: false, hozAlign: "center", width: 75, download: false,
+            { title: "Acciones", field: "Acciones", headerSort: false, hozAlign: "center", width: 135, download: false,
               formatter: function (c) {
-                  return '<button type="button" class="btn btn-sm btn-outline-primary recibo-btn" title="Imprimir recibo" aria-label="Imprimir recibo" data-id="' + c.getData().PagoId + '"><i class="bi bi-printer"></i></button>';
+                  var d = c.getData();
+                  return '<div class="d-flex justify-content-center">' +
+                      '<button type="button" class="btn btn-sm btn-outline-primary px-2 mr-1 recibo-btn" title="Imprimir recibo" aria-label="Imprimir recibo" data-id="' + d.PagoId + '"><i class="bi bi-printer"></i></button>' +
+                      '<button type="button" class="btn btn-sm btn-outline-primary px-2 mr-1 comprobante-btn" title="Comprobante adjunto (boleta, voucher)" aria-label="Comprobante adjunto" data-id="' + d.PagoId + '"><i class="bi bi-paperclip"></i></button>' +
+                      (anulado(d) ? '' : '<button type="button" class="btn btn-sm btn-outline-primary px-2 correo-btn" title="Enviar el recibo por correo al encargado" aria-label="Enviar por correo" data-id="' + d.PagoId + '" data-alumno="' + (d.AlumnoId || 0) + '"><i class="bi bi-envelope"></i></button>') +
+                      '</div>';
               } }
         ]
+    });
+
+    // Los totales siguen a la tabla: también cuando se usa el buscador de la tabla.
+    t.tabla.on("dataFiltered", function (f, filas) {
+        pintarKpis(filas.map(function (x) { return x.getData(); }));
+    });
+    $("#f-forma, #f-cajero, #f-estado").on("change", function () { t.filtrar(); });
+    $("#btn-limpiar-filtros").on("click", function () {
+        $("#f-forma, #f-cajero, #f-estado").val("");
+        t.filtrar();
     });
 
     function cargar() { t.tabla.setData(url()); }
@@ -115,5 +163,15 @@ $(function () {
     });
     $("#tabla-mov").on("click", ".recibo-btn", function () {
         window.open("/Pagos/Recibo?pagoId=" + $(this).data("id"), "_blank");
+    });
+    $("#tabla-mov").on("click", ".comprobante-btn", function () {
+        var id = +$(this).data("id");
+        var fila = t.tabla.getData().filter(function (r) { return r.PagoId === id; })[0] || {};
+        $("#pg-comprobante-texto").text((fila.NumeroRecibo || "Pago " + id) + (fila.Alumno ? " · " + fila.Alumno : "") + " · " + Caja.dinero(fila.MontoTotal));
+        Adjuntos.establecer("#adjuntos-pago", id);
+        $("#pg-modal-comprobante").modal("show");
+    });
+    $("#tabla-mov").on("click", ".correo-btn", function () {
+        CorreoCobro.abrir({ tipo: "recibo", pagoId: +$(this).data("id"), alumnoId: +$(this).data("alumno") });
     });
 });

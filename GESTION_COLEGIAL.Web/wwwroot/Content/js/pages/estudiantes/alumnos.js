@@ -164,7 +164,7 @@ var datatableAlumnos = (function () {
         return edad >= 0 ? edad : "";
     }
 
-    var BADGE_ESTADO = { "Activo": "badge-success", "Suspendido": "badge-warning", "Graduado": "badge-primary" };
+    var BADGE_ESTADO = { "Activo": "badge-success", "Suspendido": "badge-warning", "Retirado": "badge-danger", "Graduado": "badge-primary" };
 
     obj.init = function (DirectionUrls) {
         $(function () {
@@ -183,10 +183,10 @@ var datatableAlumnos = (function () {
                 ],
                 buscarEn: ["Alu_Nombre", "Per_Identidad", "Edad", "Cno_Descripcion", "Sec_Descripcion", "Est_Descripcion"],
                 columnas: [
-                    { title: "Alumno", field: "Alu_Nombre", minWidth: 190,
+                    { title: "Alumno", field: "Alu_Nombre", minWidth: 180,
                       formatter: function (c) { return GcTabla.avatar(c.getValue(), c.getData().Per_Imagen); } },
-                    { title: "Identidad", field: "Per_Identidad", minWidth: 130 },
-                    { title: "Edad", field: "Edad", hozAlign: "center", width: 110, sorter: "number",
+                    { title: "Identidad", field: "Per_Identidad", minWidth: 150 },
+                    { title: "Edad", field: "Edad", hozAlign: "center", width: 96, sorter: "number",
                       mutator: function (v, d) { return calcularEdad(d.Per_FechaNacimiento); } },
                     { title: "Grado", field: "Cno_Descripcion", minWidth: 120 },
                     { title: "Sección", field: "Sec_Descripcion", width: 125 },

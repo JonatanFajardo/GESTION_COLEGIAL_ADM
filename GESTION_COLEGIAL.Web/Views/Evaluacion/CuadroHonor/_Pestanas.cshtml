@@ -1,0 +1,12 @@
+@model string
+@* Pestañas del Cuadro de honor: el cuadro de los mejores y el ranking completo por sección y grado. *@
+<ul class="nav nav-tabs mb-4 no-print" role="tablist">
+    <li class="nav-item">
+        <a class="nav-link @(Model == "honor" ? "active" : "")" href="@Url.Action("Index", "CuadroHonor")" role="tab"
+           aria-selected="@(Model == "honor" ? "true" : "false")"><i class="bi bi-award mr-1" aria-hidden="true"></i> Cuadro de honor</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link @(Model == "ranking" ? "active" : "")" href="@Url.Action("Ranking", "CuadroHonor")" role="tab"
+           aria-selected="@(Model == "ranking" ? "true" : "false")"><i class="bi bi-list-ol mr-1" aria-hidden="true"></i> Ranking de promedios</a>
+    </li>
+</ul>

@@ -95,6 +95,19 @@
                             </div>
                         </fieldset>
 
+                        <div class="border-top pt-3 mb-3" id="dis-avisar-caja">
+                            <div class="custom-control custom-switch">
+                                <input type="checkbox" class="custom-control-input" id="dis-avisar" />
+                                <label class="custom-control-label" for="dis-avisar">Avisar al encargado por correo</label>
+                            </div>
+                            <small class="form-text text-muted" id="dis-avisar-ayuda">
+                                Se manda un correo a los encargados de los alumnos implicados o afectados. No cuenta lo ocurrido: les pide comunicarse con el colegio.
+                            </small>
+                            <small class="form-text text-muted" id="dis-avisar-nota" hidden>
+                                <i class="bi bi-lock mr-1" aria-hidden="true"></i> Los casos de protección del menor nunca se avisan por correo.
+                            </small>
+                        </div>
+
                         <div class="d-flex justify-content-end border-top pt-3">
                             <a class="btn mr-2" href="@Url.Action("Index")">Cancelar</a>
                             <button type="submit" class="btn btn-primary" id="dis-guardar">Registrar el caso</button>
@@ -108,7 +121,7 @@
     @* Una fila de persona: se clona por cada "Agregar una persona" (la lista de alumnos va una sola vez). *@
     <template id="dis-plantilla-fila">
         <li class="form-row align-items-center mb-2">
-            <div class="col-md-5 mb-1 mb-md-0">
+            <div class="col-md-4 mb-1 mb-md-0">
                 <label class="sr-only" data-for="alumno">Alumno</label>
                 <select class="custom-select" data-campo="alumno">
                     <option value="">Elija un alumno</option>
@@ -118,7 +131,7 @@
                     }
                 </select>
             </div>
-            <div class="col-md-3 mb-1 mb-md-0">
+            <div class="col-md-4 mb-1 mb-md-0">
                 <label class="sr-only" data-for="papel">Por qué aparece</label>
                 <select class="custom-select" data-campo="papel">
                     @foreach (var p in CatalogoCasos.Papeles)

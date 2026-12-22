@@ -370,3 +370,6 @@ FodyWeavers.xsd
 /test-api.ps1
 _nul
 
+
+# Archivos subidos por los usuarios
+GESTION_COLEGIAL.Web/App_Data/adjuntos/

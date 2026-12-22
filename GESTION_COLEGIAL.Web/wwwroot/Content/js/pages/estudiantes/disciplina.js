@@ -103,7 +103,13 @@
 
         // Protección del menor = reservado.
         $("#tipo").on("change", function () {
-            $("#marca-reservado").prop("hidden", $(this).val() !== "proteccion");
+            var reservado = $(this).val() === "proteccion";
+            $("#marca-reservado").prop("hidden", !reservado);
+            // Un caso reservado nunca se avisa por correo.
+            if (reservado) $("#dis-avisar").prop("checked", false);
+            $("#dis-avisar").prop("disabled", reservado);
+            $("#dis-avisar-ayuda").prop("hidden", reservado);
+            $("#dis-avisar-nota").prop("hidden", !reservado);
         }).trigger("change");
 
         $registrar.on("submit", function (e) {
@@ -141,7 +147,8 @@
             };
 
             var $btn = $("#dis-guardar").prop("disabled", true);
-            postJson($registrar.data("url"), datos)
+            var urlRegistrar = $registrar.data("url") + ($("#dis-avisar").prop("checked") && datos.Cas_Tipo === "conducta" ? "?avisar=true" : "");
+            postJson(urlRegistrar, datos)
                 .done(function (r) {
                     if (r && r.success) { window.location.href = r.redirect; return; }
                     var campos = { resumen: "#resumen", tipo: "#tipo", fecha: "#fecha" };

@@ -35,3 +35,8 @@ html.gc-dark .cp-completo { color: #6ee7b7; }
 
 /* ── Notas faltantes: textos largos (materia, carrera, docentes) bajan de línea ── */
 #tabla-faltantes.tabulator .tabulator-row .tabulator-cell { white-space: normal; overflow-wrap: anywhere; }
+
+/* Notas raras: el aviso de "sin resultados" de la tabla ocupa el ancho de las columnas y queda cortado; se ajusta al panel. */
+#tabla-raras .tabulator-placeholder .tabulator-placeholder-contents {
+    font-size: 1rem; font-weight: 500; color: #888ea8; white-space: normal; max-width: 640px; margin: 0 auto;
+}

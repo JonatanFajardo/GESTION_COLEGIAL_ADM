@@ -1,0 +1,72 @@
+@{
+    var filas = (Newtonsoft.Json.Linq.JArray)ViewData["Mensajes"];
+    var primero = filas[0];
+    ViewBag.Title = "Mensaje · " + primero["Msg_Asunto"];
+    int raiz = (int)primero["Raiz"];
+}
+@section Styles{
+    <link href="~/css/pages/estudiantes/estudiantes-extra.css" rel="stylesheet" asp-append-version="true" />
+}
+<div class="breadcrumb-wrapper-content">
+    <nav class="breadcrumb-style-one" aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="/">Inicio</a></li>
+            <li class="breadcrumb-item"><a href="@Url.Action("Index")">Mensajes a encargados</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Conversación</li>
+        </ol>
+    </nav>
+</div>
+
+<div class="d-flex flex-wrap align-items-center justify-content-between layout-top-spacing mb-4 widget encabezado-pagina">
+    <div class="mr-3">
+        <h4 class="mb-1">@primero["Msg_Asunto"]</h4>
+        <p class="text-muted mb-0">Sobre <a href="@Url.Action("Detalle", "Alumnos", new { id = (int)primero["Alu_Id"] })">@primero["Alumno"]</a></p>
+    </div>
+    <div class="mt-2 mt-md-0">
+        <button type="button" class="btn btn-outline-danger mr-2" id="hilo-quitar"><i class="bi bi-trash mr-1" aria-hidden="true"></i> Eliminar</button>
+        <a class="btn btn-outline-secondary" href="@Url.Action("Index")"><i class="bi bi-arrow-left mr-1" aria-hidden="true"></i> Mensajes</a>
+    </div>
+</div>
+
+<section class="statbox widget box box-shadow mb-4" id="hilo" data-raiz="@raiz" data-url-responder="@Url.Action("ResponderAsync")"
+         data-url-quitar="@Url.Action("QuitarAsync")" data-url-index="@Url.Action("Index")"
+         data-url-subir="@Url.Action("SubirAsync", "Adjuntos")" data-url-lista="@Url.Action("ListAsync", "Adjuntos")">
+    @Html.AntiForgeryToken()
+    <div class="widget-content widget-content-area">
+        <div class="est-hilo mb-4">
+            @foreach (var m in filas)
+            {
+                bool familia = m["Msg_Origen"]?.ToString() == "familia";
+                <div class="est-msg @(familia ? "est-msg-familia" : "est-msg-colegio")">
+                    <div class="d-flex justify-content-between flex-wrap">
+                        <span class="est-msg-autor">@(familia ? "Familia · " : "") @m["Autor"]</span>
+                        <span class="est-msg-fecha">@(((DateTime)m["Msg_FechaEnvio"]).ToString("dd/MM/yyyy HH:mm"))@(familia ? "" : (m["Msg_Estado"]?.ToString() == "Leido" ? " · leído" : " · sin leer"))</span>
+                    </div>
+                    <p class="est-msg-texto">@m["Msg_Contenido"]</p>
+                    @if ((int)m["Adjuntos"] > 0)
+                    {
+                        <ul class="list-unstyled mb-0 est-adjuntos" data-msg="@m["Msg_Id"]"></ul>
+                    }
+                </div>
+            }
+        </div>
+
+        <form id="hilo-form" novalidate autocomplete="off" class="border-top pt-3">
+            <div class="alert alert-light-danger" id="hilo-error" role="alert" hidden></div>
+            <div class="form-group">
+                <label for="hilo-texto">Responder</label>
+                <textarea id="hilo-texto" class="form-control" rows="4" maxlength="4000" placeholder="Escriba su respuesta"></textarea>
+            </div>
+            <div class="form-group">
+                <label for="hilo-archivos">Adjuntos <span class="text-muted">(opcional · PDF, JPG, PNG, DOCX o XLSX · máximo 5 MB)</span></label>
+                <input type="file" id="hilo-archivos" class="form-control-file" multiple accept=".pdf,.jpg,.jpeg,.png,.docx,.xlsx" />
+            </div>
+            <button type="submit" class="btn btn-primary" id="hilo-enviar"><i class="bi bi-send mr-1" aria-hidden="true"></i> Enviar respuesta</button>
+        </form>
+    </div>
+</section>
+
+@section Scripts{
+    <script src="~/Content/js/pages/estudiantes/mensajes.js" asp-append-version="true"></script>
+    <script>Mensajes.hilo();</script>
+}

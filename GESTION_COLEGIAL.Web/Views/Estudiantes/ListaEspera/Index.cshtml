@@ -44,6 +44,35 @@
     </div>
 </div>
 
+<section class="statbox widget box box-shadow mb-4" id="lde-enlinea" aria-labelledby="lde-enlinea-titulo"
+         data-url="@Url.Action("PendientesAsync")" data-url-revisar="@Url.Action("RevisarAsync")" data-url-aspirante="@Url.Action("Aspirante")" data-puede="@(M.PuedeGestionar ? "true" : "false")">
+    @Html.AntiForgeryToken()
+    <div class="widget-header">
+        <div class="d-flex flex-wrap align-items-center justify-content-between">
+            <h4 id="lde-enlinea-titulo">Solicitudes en línea por revisar <span class="badge badge-warning ml-1" id="lde-enlinea-n">0</span></h4>
+        </div>
+    </div>
+    <div class="widget-content widget-content-area">
+        <div class="form-group mb-3">
+            <label for="lde-enlace">Formulario público para los padres (sin iniciar sesión)</label>
+            <div class="input-group">
+                <input type="text" id="lde-enlace" class="form-control" readonly value="@(Url.Action("Index", "Preinscripcion", null, Context.Request.Scheme))" />
+                <div class="input-group-append">
+                    <button type="button" class="btn btn-outline-primary" id="lde-copiar"><i class="bi bi-clipboard mr-1" aria-hidden="true"></i> Copiar enlace</button>
+                    <a class="btn btn-outline-secondary" href="@Url.Action("Index", "Preinscripcion")" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right mr-1" aria-hidden="true"></i> Abrir</a>
+                </div>
+            </div>
+            <small class="form-text text-muted">Comparta este enlace por WhatsApp o en la página del colegio. Cada solicitud cae a la lista de espera de su grado.</small>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover mb-0" id="lde-enlinea-tabla">
+                <thead><tr><th>Aspirante</th><th>Grado</th><th>Encargado</th><th>Contacto</th><th>Recibida</th><th class="text-right"><span class="sr-only">Acciones</span></th></tr></thead>
+                <tbody><tr><td colspan="6" class="text-muted">Cargando…</td></tr></tbody>
+            </table>
+        </div>
+    </div>
+</section>
+
 <div id="lde-lista" data-anio="@M.AniId"
      data-url-lista="@Url.Action("ListAsync", new { aniId = M.AniId })"
      data-url-resumen="@Url.Action("ResumenAsync", new { aniId = M.AniId })"
@@ -212,6 +241,7 @@
 <partial name="_ModalEstado" />
 
 @section Scripts{
+    <script src="~/Content/js/pages/estudiantes/preinscripcion-pendientes.js" asp-append-version="true"></script>
     <partial name="_GcTabla" />
     <partial name="_CuposAnio" />
     <script src="~/Content/js/components/cupos-anio.js" asp-append-version="true"></script>

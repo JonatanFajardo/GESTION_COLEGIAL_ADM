@@ -7,6 +7,8 @@ namespace GESTION_COLEGIAL.UI.Models
         public bool PuedeRegistrar { get; set; }
         public bool PuedeCerrarMes { get; set; }
         public bool VeNomina { get; set; }
+        public bool VeOtrosIngresos { get; set; }
+        public bool PuedeRegistrarIngresos { get; set; }
         public string Hoy { get; set; }
         public int Anio { get; set; }
     }

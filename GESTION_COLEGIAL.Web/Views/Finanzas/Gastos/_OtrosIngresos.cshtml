@@ -1,0 +1,117 @@
+@* Pestaña «Otros ingresos» de Finanzas › Gastos: lo que entra al colegio y no es cobranza (alquileres, donaciones, ventas). *@
+@model GESTION_COLEGIAL.UI.Models.GastosIndexViewModel
+<div class="tab-pane fade" id="tab-ingresos" role="tabpanel"
+     data-puede-registrar="@(Model.PuedeRegistrarIngresos ? "1" : "0")">
+    <div class="d-flex flex-wrap align-items-center justify-content-between mb-3">
+        <p class="text-muted mb-2 mb-md-0">Dinero que entra y no es cobranza a alumnos: alquiler de instalaciones, donaciones, venta de uniformes… Entra al estado de resultados, al flujo de caja y a ingresos vs egresos sin contarse dos veces con la cobranza.</p>
+        <div>
+            @if (Model.PuedeRegistrarIngresos)
+            {
+                <button type="button" class="btn btn-outline-primary mr-1" id="ing-cats-abrir"><i class="bi bi-tags mr-1"></i> Categorías</button>
+                <button type="button" class="btn btn-primary" id="ing-nuevo"><i class="bi bi-plus-lg mr-1" aria-hidden="true"></i> Registrar ingreso</button>
+            }
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-xl-3 col-md-6 col-12 layout-spacing">
+            <div class="widget widget-card-four egr-kpi egr-kpi-esmeralda"><div class="widget-content">
+                <div class="w-content">
+                    <div class="w-info"><h6 class="value" id="ik-mes">—</h6><p>Ingresado este mes</p></div>
+                    <div><div class="w-icon"><i class="bi bi-calendar-event"></i></div></div>
+                </div>
+                <p class="text-muted small mb-0 mt-2" id="ik-mes-nota">&nbsp;</p>
+            </div></div>
+        </div>
+        <div class="col-xl-3 col-md-6 col-12 layout-spacing">
+            <div class="widget widget-card-four egr-kpi egr-kpi-indigo"><div class="widget-content">
+                <div class="w-content">
+                    <div class="w-info"><h6 class="value" id="ik-anio">—</h6><p>Ingresado en el año</p></div>
+                    <div><div class="w-icon"><i class="bi bi-calendar3"></i></div></div>
+                </div>
+                <p class="text-muted small mb-0 mt-2">Del 1 de enero a hoy, sin anulados</p>
+            </div></div>
+        </div>
+        <div class="col-xl-3 col-md-6 col-12 layout-spacing">
+            <div class="widget widget-card-four egr-kpi egr-kpi-ambar"><div class="widget-content">
+                <div class="w-content">
+                    <div class="w-info"><h6 class="value kpi-texto" id="ik-cat">—</h6><p>Categoría principal del año</p></div>
+                    <div><div class="w-icon"><i class="bi bi-pie-chart"></i></div></div>
+                </div>
+                <p class="text-muted small mb-0 mt-2" id="ik-cat-nota">&nbsp;</p>
+            </div></div>
+        </div>
+        <div class="col-xl-3 col-md-6 col-12 layout-spacing">
+            <div class="widget widget-card-four egr-kpi egr-kpi-cian"><div class="widget-content">
+                <div class="w-content">
+                    <div class="w-info"><h6 class="value" id="ik-rango">—</h6><p>En el período elegido</p></div>
+                    <div><div class="w-icon"><i class="bi bi-funnel"></i></div></div>
+                </div>
+                <p class="text-muted small mb-0 mt-2" id="ik-rango-nota">&nbsp;</p>
+            </div></div>
+        </div>
+    </div>
+
+    <div class="statbox widget box box-shadow mb-4">
+        <div class="widget-content widget-content-area">
+            <div class="form-row align-items-end">
+                <div class="col-12 mb-2">
+                    <div class="btn-group flex-wrap" role="group" aria-label="Período" id="if-rapido">
+                        <button type="button" class="btn btn-primary" data-r="mes">Este mes</button>
+                        <button type="button" class="btn btn-outline-primary" data-r="anterior">Mes anterior</button>
+                        <button type="button" class="btn btn-outline-primary" data-r="anio">Este año</button>
+                    </div>
+                </div>
+                <div class="col-md-2 col-6 mb-2">
+                    <label for="if-desde">Desde</label>
+                    <input type="date" id="if-desde" class="form-control" />
+                </div>
+                <div class="col-md-2 col-6 mb-2">
+                    <label for="if-hasta">Hasta</label>
+                    <input type="date" id="if-hasta" class="form-control" />
+                </div>
+                <div class="col-md-3 col-6 mb-2">
+                    <label for="if-categoria">Categoría</label>
+                    <select id="if-categoria" class="custom-select"><option value="">Todas</option></select>
+                </div>
+                <div class="col-md-3 col-6 mb-2">
+                    <label for="if-forma">Forma de pago</label>
+                    <select id="if-forma" class="custom-select"><option value="">Todas</option></select>
+                </div>
+                <div class="col-md-auto mb-2">
+                    <button type="button" class="btn btn-outline-primary w-100" id="if-ver"><i class="bi bi-search mr-1"></i> Ver</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-8 col-12">
+            <div class="statbox widget box box-shadow mb-4">
+                <div class="widget-header">
+                    <div class="row"><div class="col-12 d-flex flex-wrap justify-content-between align-items-center">
+                        <h4 id="ing-titulo-rango">Otros ingresos</h4>
+                        <span class="text-muted small pr-3" id="ing-total-rango"></span>
+                    </div></div>
+                </div>
+                <div class="widget-content widget-content-area">
+                    <div id="tabla-ingresos" data-usuario="@(Session["Username"] as string ?? "anonimo")"></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4 col-12">
+            <div class="statbox widget box box-shadow mb-4">
+                <div class="widget-header"><div class="row"><div class="col-12"><h4>Por categoría</h4></div></div></div>
+                <div class="widget-content widget-content-area">
+                    <div id="ing-por-categoria"><span class="text-muted small">—</span></div>
+                </div>
+            </div>
+            <div class="statbox widget box box-shadow mb-4">
+                <div class="widget-header"><div class="row"><div class="col-12"><h4>Por forma de pago</h4></div></div></div>
+                <div class="widget-content widget-content-area">
+                    <div id="ing-por-forma"><span class="text-muted small">—</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

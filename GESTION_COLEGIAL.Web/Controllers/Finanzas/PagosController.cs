@@ -1,3 +1,4 @@
+using GESTION_COLEGIAL.UI.Compat;
 using GESTION_COLEGIAL.Business.Models;
 using GESTION_COLEGIAL.Business.Services;
 using GESTION_COLEGIAL.UI.Extensions;
@@ -154,6 +155,7 @@ namespace GESTION_COLEGIAL.UI.Controllers
         public async Task<ActionResult> GetReciboAsync(int pagoId)
         {
             var result = await pagosService.GetReciboAsync(pagoId);
+            AplicarDatosColegio(result);
             return AjaxResult(result, true);
         }
 
@@ -173,6 +175,8 @@ namespace GESTION_COLEGIAL.UI.Controllers
                     return NotFound("No se encontró el pago especificado.");
                 }
 
+                AplicarDatosColegio(reciboInfo);
+
                 // Pasar directamente el PagoDetailViewModel que ya tiene toda la información
                 return View(reciboInfo);
             }
@@ -180,6 +184,19 @@ namespace GESTION_COLEGIAL.UI.Controllers
             {
                 return Content("Error al cargar el recibo: " + ex.Message);
             }
+        }
+
+        /// <summary>
+        /// El nombre y la dirección del colegio salen de Ajustes › Institución (instituto-config.json),
+        /// no de la configuración genérica de la base (que trae texto de relleno).
+        /// </summary>
+        public static void AplicarDatosColegio(PagoDetailViewModel recibo)
+        {
+            if (recibo == null) return;
+            var inst = new InstitutoConfigService().Load(RutasApp.MapPath("~/App_Data/instituto-config.json"));
+            recibo.ColegioNombre = inst.Nombre;
+            recibo.ColegioDireccion = inst.Direccion;
+            recibo.ColegioTelefono = string.Empty;
         }
     }
 }

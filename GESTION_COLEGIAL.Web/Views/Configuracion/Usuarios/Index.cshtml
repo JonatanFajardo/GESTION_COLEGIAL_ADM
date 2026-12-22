@@ -5,6 +5,7 @@
 }
 
 @section Styles{
+    <link href="~/css/pages/configuracion/usuarios.css" rel="stylesheet" asp-append-version="true" />
 }
 
 
@@ -23,6 +24,10 @@
         <p class="text-muted mb-0">Administre los usuarios y sus roles de acceso al sistema</p>
     </div>
     <div class="mt-2 mt-md-0">
+        <button type="button" class="btn btn-outline-primary mr-2" data-toggle="modal" data-target="#invitar-modal">
+            <i class="bi bi-envelope-plus mr-1"></i>
+            Invitar por correo
+        </button>
         <button class="btn btn-primary" id="add-btn-header" data-toggle="modal" data-target="#edit-modal">
             <i class="bi bi-plus-lg mr-1"></i>
             Nuevo Usuario
@@ -45,6 +50,9 @@
                             <th>Usuario</th>
                             <th>Rol</th>
                             <th>Estado</th>
+                            <th>Empleado</th>
+                            <th>Último acceso</th>
+                            <th>Cuenta</th>
                             <th>Acciones</th>
                         </tr>
                     </thead>
@@ -77,7 +85,7 @@
                 @Html.HiddenFor(model => model.Usu_Id, new { @id = "item-id" })
                 <div class="modal-body">
                     <!-- Informacion Basica -->
-                    <h6 class="font-weight-bold mb-3"></h6>
+                    <h6 class="font-weight-bold mb-3">Datos de la cuenta</h6>
 
                     <div>
                         <div class="row">
@@ -109,10 +117,13 @@
                         <div class="row">
                             <div class="col-md-6">
                                 <div class="form-group">
-                                    <label>
-                                        Empleado Id
-                                    </label>
-                                    @Html.EditorFor(model => model.Emp_Id, new { htmlAttributes = new { @class = "form-control", placeholder = "Id del empleado" } })
+                                    <label for="emp-buscar">Empleado</label>
+                                    @Html.HiddenFor(model => model.Emp_Id)
+                                    <div class="emp-buscador">
+                                        <input type="text" id="emp-buscar" class="form-control" placeholder="Escriba nombre, código o correo" autocomplete="off" />
+                                        <div class="emp-resultados d-none" id="emp-resultados" role="listbox"></div>
+                                    </div>
+                                    <small class="form-text text-muted">Persona a la que pertenece la cuenta. <a href="javascript:void(0)" id="emp-quitar" class="d-none">Quitar</a></small>
                                 </div>
                             </div>
                             <div class="col-md-6">
@@ -171,6 +182,57 @@
     </div>
 </div>
 <!-- Fin Modal -->
+<!-- Modal: invitar por correo -->
+<div class="modal fade" id="invitar-modal" tabindex="-1" role="dialog" aria-labelledby="invitar-titulo" aria-hidden="true" data-backdrop="static">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="invitar-titulo">Invitar por correo</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button>
+            </div>
+            <div class="modal-body">
+                <p class="text-muted">La persona recibe un enlace para elegir su propio usuario y contraseña. Debe tener correo registrado en su ficha de empleado.</p>
+                <div class="form-group">
+                    <label for="inv-buscar">Empleado <span class="text-danger">*</span></label>
+                    <div class="emp-buscador">
+                        <input type="text" id="inv-buscar" class="form-control" placeholder="Escriba nombre, código o correo" autocomplete="off" />
+                        <div class="emp-resultados d-none" id="inv-resultados" role="listbox"></div>
+                    </div>
+                    <input type="hidden" id="inv-emp" />
+                </div>
+                <div class="form-group mb-0">
+                    <label for="inv-rol">Rol <span class="text-danger">*</span></label>
+                    <select id="inv-rol" class="custom-select"><option value="">Seleccione un rol</option></select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn" data-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-primary" id="inv-enviar"><i class="bi bi-send mr-1"></i>Enviar invitación</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: enlace para entregar a mano -->
+<div class="modal fade" id="enlace-modal" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Enlace para restablecer</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button>
+            </div>
+            <div class="modal-body">
+                <p id="enlace-msg" class="mb-2"></p>
+                <input type="text" id="enlace-url" class="form-control" readonly />
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn" data-dismiss="modal">Cerrar</button>
+                <button type="button" class="btn btn-primary" id="enlace-copiar"><i class="bi bi-clipboard mr-1"></i>Copiar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <!-- Modal Delete-->
 <div class="modal fade" id="delete-modal" tabindex="-1" role="dialog" data-backdrop="static" aria-labelledby="deleteModalTitle" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered" role="document">
@@ -246,7 +308,13 @@
     <script>
         Usuarios.datatableCatalogs({
             urlList: "@Url.Action("ListAsync")",
-            urlDetail: "@Url.Action("DetailAsync")"
+            urlDetail: "@Url.Action("DetailAsync")",
+            urlBloquear: "@Url.Action("BloquearAsync")",
+            urlRestablecer: "@Url.Action("RestablecerAsync")",
+            urlInvitar: "@Url.Action("InvitarAsync")",
+            urlEmpleados: "@Url.Action("EmpleadosBuscarAsync")",
+            urlEmpleado: "@Url.Action("EmpleadoNombreAsync")",
+            miId: @(Session["UserId"] as int? ?? 0)
         });
     </script>
     <script>

@@ -1,0 +1,35 @@
+/* Actas imprimibles (promoción, graduación) y diplomas: hoja blanca, una por sección o por alumno. */
+.act-hoja { background: #fff; color: #1e293b; padding: 2rem; margin-bottom: 1.5rem; border: 1px solid #e2e8f0; overflow-x: auto; }
+.act-membrete { text-align: center; margin-bottom: 1.25rem; }
+.act-membrete h2 { font-size: 1.35rem; margin: 0; text-transform: uppercase; letter-spacing: 0.04em; }
+.act-membrete p { margin: 0; color: #475569; }
+.act-titulo { text-align: center; font-size: 1.1rem; font-weight: 700; margin: 0.75rem 0 1rem; text-transform: uppercase; }
+.act-tabla { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin-bottom: 1rem; }
+.act-tabla th, .act-tabla td { border: 1px solid #94a3b8; padding: 0.3rem 0.5rem; text-align: left; }
+.act-tabla th { background: #f1f5f9; }
+.act-tabla .num { text-align: right; }
+.act-firmas { display: flex; justify-content: space-around; margin-top: 3.5rem; gap: 1.5rem; }
+.act-firma { flex: 1; text-align: center; border-top: 1px solid #334155; padding-top: 0.3rem; font-size: 0.85rem; }
+.act-borrador { text-align: center; font-weight: 700; letter-spacing: 0.3em; color: #b45309; border: 2px dashed #b45309; padding: 0.3rem; margin-bottom: 1rem; }
+.act-resumen { font-size: 0.85rem; margin-bottom: 0.75rem; }
+
+/* Diploma */
+.dip-hoja { background: #fff; color: #1e293b; border: 6px double #b7791f; padding: 3rem 2.5rem; margin: 0 auto 1.5rem; max-width: 900px; min-height: 620px; text-align: center; display: flex; flex-direction: column; justify-content: center; }
+.dip-hoja h1 { font-size: 2.2rem; letter-spacing: 0.12em; color: #92400e; margin: 0.75rem 0; text-transform: uppercase; }
+.dip-colegio { font-size: 1.4rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+.dip-nombre { font-size: 2.1rem; font-weight: 700; border-bottom: 2px solid #cbd5e1; display: inline-block; padding: 0.3rem 2.5rem; margin: 1.25rem auto; }
+.dip-texto { font-size: 1.1rem; line-height: 1.7; }
+.dip-firmas { display: flex; justify-content: space-around; margin-top: 3.5rem; gap: 2rem; }
+.dip-firmas div { flex: 1; border-top: 1px solid #334155; padding-top: 0.3rem; }
+
+@media print {
+    html body .header-container, html body .main-container .sidebar-wrapper, .overlay, .search-overlay, .footer-wrapper,
+    #load_screen, .cmdk-welcome, .cmdk-backdrop, .no-print, .breadcrumb-wrapper-content { display: none !important; }
+    html, body { background: #fff !important; }
+    #container, #content, .main-content, .layout-px-spacing, .layout-top-spacing { margin: 0 !important; padding: 0 !important; width: auto !important; max-width: none !important; background: #fff !important; }
+    .act-hoja { border: 0; padding: 0; margin: 0; overflow: visible; break-after: page; page-break-after: always; }
+    .act-hoja:last-child { break-after: auto; page-break-after: auto; }
+    .dip-hoja { margin: 0; max-width: none; min-height: 17cm; break-after: page; page-break-after: always; }
+    .dip-hoja:last-child { break-after: auto; page-break-after: auto; }
+    @page { margin: 1.5cm; }
+}

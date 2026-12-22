@@ -1,0 +1,44 @@
+@{
+    ViewBag.Title = "Crear su cuenta";
+    Layout = "~/Views/Shared/_LayoutAuth.cshtml";
+    bool valido = ViewBag.Valido == true;
+}
+@if (!valido)
+{
+    <div class="form-header">
+        <h2>Invitación no válida</h2>
+        <p>Esta invitación venció, ya se usó o no es correcta. Pida una nueva a la persona que administra el sistema.</p>
+    </div>
+    <a class="volver" href="@Url.Action("Login", "Account")">Ir a iniciar sesión</a>
+}
+else
+{
+    <div class="form-header">
+        <h2>Cree su cuenta</h2>
+        <p>Elija el usuario y la contraseña con los que va a entrar al sistema.</p>
+    </div>
+    @if (!string.IsNullOrEmpty((string)ViewBag.Error))
+    {
+        <div class="error-message" role="alert">@ViewBag.Error</div>
+    }
+    @using (Html.BeginForm("Activar", "Account", FormMethod.Post, new { @class = "login-form", id = "formActivar" }))
+    {
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="token" value="@ViewBag.Token" />
+        <div class="form-group">
+            <label for="usuario">Usuario</label>
+            <div class="input-wrapper"><input type="text" id="usuario" name="usuario" class="form-control" value="@ViewBag.UsuarioEscrito" minlength="4" maxlength="50" pattern="[-a-zA-Z0-9._]+" required autocomplete="username" /></div>
+            <span class="ayuda">Entre 4 y 50 caracteres: letras, números, punto, guion o guion bajo, sin espacios.</span>
+        </div>
+        <div class="form-group">
+            <label for="contrasena">Contraseña</label>
+            <div class="input-wrapper"><input type="password" id="contrasena" name="contrasena" class="form-control" minlength="8" maxlength="128" required autocomplete="new-password" /></div>
+            <span class="ayuda">Al menos 8 caracteres.</span>
+        </div>
+        <div class="form-group">
+            <label for="confirmar">Repita la contraseña</label>
+            <div class="input-wrapper"><input type="password" id="confirmar" name="confirmar" class="form-control" maxlength="128" required autocomplete="new-password" /></div>
+        </div>
+        <button type="submit" class="submit-button"><span>Crear mi cuenta</span></button>
+    }
+}

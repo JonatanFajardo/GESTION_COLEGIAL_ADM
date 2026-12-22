@@ -10,7 +10,13 @@
 @{
     var estadoColor = Model.Est_Descripcion == "Activo" ? "badge-success" :
                       Model.Est_Descripcion == "Suspendido" ? "badge-warning" :
+                      Model.Est_Descripcion == "Retirado" ? "badge-danger" :
                       Model.Est_Descripcion == "Graduado" ? "badge-primary" : "badge-secondary";
+    bool esAdminSesion = (Session["RoleName"] as string ?? "").Equals("admin", StringComparison.OrdinalIgnoreCase);
+    bool puedeEditarAlumno = esAdminSesion || GESTION_COLEGIAL.UI.Filters.SessionManager.TienePantalla(Session["pantallas"] as string, "Editar alumnos");
+    bool puedeRetirar = esAdminSesion || GESTION_COLEGIAL.UI.Filters.SessionManager.TienePantalla(Session["pantallas"] as string, "Retirar alumnos");
+    ViewData["UrlRetirar"] = Url.Action("RetirarAsync", "MovimientosAlumno");
+    ViewData["UrlReingresar"] = Url.Action("ReingresarAsync", "MovimientosAlumno");
 
     var sexoTexto = Model.Per_Sexo == "M" ? "Masculino" : "Femenino";
     var sexoIcono = Model.Per_Sexo == "M" ? "bi-gender-male" : "bi-gender-female";
@@ -50,18 +56,29 @@
 
 <div>
 
-    <div class="statbox widget box box-shadow layout-top-spacing mb-4">
+    <div class="statbox widget box box-shadow layout-top-spacing mb-4 p-4">
         <div class="d-flex flex-wrap align-items-center">
             <div class="mr-4 mb-2 text-center">
                 @if (!string.IsNullOrEmpty(Model.Per_Imagen))
                 {
                     var imageUrl = Model.Per_Imagen.Replace("~/", "/");
-                    <img src="@imageUrl" alt="@nombreCompleto" class="af-avatar rounded-circle">
+                    <img src="@imageUrl" alt="@nombreCompleto" class="af-avatar rounded-circle" id="af-foto-img">
                 }
                 else
                 {
-                    <div class="af-avatar rounded-circle bg-light d-flex align-items-center justify-content-center text-muted h2 mb-0">
+                    <div class="af-avatar rounded-circle bg-light d-flex align-items-center justify-content-center text-muted h2 mb-0" id="af-foto-vacia">
                         <i class="bi bi-person-fill"></i>
+                    </div>
+                }
+                @if (puedeEditarAlumno)
+                {
+                    <div class="mt-2">
+                        <label class="btn btn-sm btn-outline-primary mb-0" for="af-foto-archivo">
+                            <i class="bi bi-camera mr-1" aria-hidden="true"></i> @(string.IsNullOrEmpty(Model.Per_Imagen) ? "Subir foto" : "Cambiar foto")
+                        </label>
+                        <input type="file" id="af-foto-archivo" class="d-none" accept=".jpg,.jpeg,.png,image/jpeg,image/png"
+                               data-url="@Url.Action("SubirFotoAsync")" data-alumno="@Model.Alu_Id" />
+                        <div class="small text-muted mt-1">JPG o PNG, hasta 2 MB</div>
                     </div>
                 }
                 <div class="mt-2"><span class="badge outline-badge-primary">#@Model.Alu_Id.ToString().PadLeft(4, '0')</span></div>
@@ -111,6 +128,18 @@
                 <a href="@Url.Action("Imprimir", new { id = Model.Alu_Id })" class="btn btn-outline-primary mr-2 mb-1">
                     <i class="bi bi-printer mr-1"></i> Imprimir
                 </a>
+                @if (puedeRetirar && (Model.Est_Descripcion == "Activo" || Model.Est_Descripcion == "Suspendido"))
+                {
+                    <button type="button" class="btn btn-outline-danger mr-2 mb-1" data-retirar="@Model.Alu_Id" data-nombre="@nombreCompleto">
+                        <i class="bi bi-person-dash mr-1"></i> Retirar
+                    </button>
+                }
+                @if (puedeRetirar && Model.Est_Descripcion == "Retirado")
+                {
+                    <button type="button" class="btn btn-outline-success mr-2 mb-1" data-reingresar="@Model.Alu_Id" data-nombre="@nombreCompleto">
+                        <i class="bi bi-arrow-return-left mr-1"></i> Reingresar
+                    </button>
+                }
                 <a href="@Url.Action("Index")" class="btn btn-outline-secondary mb-1">
                     <i class="bi bi-arrow-left mr-1"></i> Volver
                 </a>
@@ -422,7 +451,14 @@
 
 </div>
 
+@if (puedeRetirar)
+{
+    <partial name="~/Views/Estudiantes/MovimientosAlumno/_ModalesRetiro.cshtml" />
+}
+
 @section Scripts{
+    <script src="~/Content/js/pages/estudiantes/alumno-retiro.js" asp-append-version="true"></script>
+    <script src="~/Content/js/pages/estudiantes/alumno-foto.js" asp-append-version="true"></script>
     <script src="~/Content/js/pages/estudiantes/alumnos.detail.js"></script>
     <script src="~/Content/js/pages/estudiantes/alumno-ficha.js"></script>
     <script src="~/Content/js/pages/estudiantes/alumno-familia.js"></script>

@@ -28,6 +28,32 @@ var CuentaAlumno = (function () {
     };
     var COLOR_CORRECCION = { "anul": "danger", "perd": "info", "exon": "info", "beca": "info", "ajust": "info", "devol": "warning", "saldo": "success", "aplic": "success" };
 
+    function diasAtraso(v) {
+        var f = new Date(v); if (isNaN(f.getTime())) return 0;
+        var hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+        return Math.max(0, Math.floor((hoy - f) / 86400000));
+    }
+
+    // Avisos del plan de pago y de las promesas del alumno (si quien mira tiene la pantalla de planes).
+    function avisoNegociacion() {
+        var $a = $("#aviso-negociacion").addClass("d-none").empty();
+        if (!cfg.puedePlanes) return;
+        $.when($.getJSON("/PlanesPago/PlanesAsync", { alumnoId: alumnoId }), $.getJSON("/PlanesPago/PromesasAsync", { alumnoId: alumnoId })).done(function (p, m) {
+            var planes = ((p[0] || {}).data || []).filter(function (x) { return x.Estado === "Al día" || x.Estado === "Atrasado"; });
+            var promesas = ((m[0] || {}).data || []).filter(function (x) { return x.Estado === "Pendiente" || x.Estado === "Incumplida"; });
+            var html = "";
+            planes.forEach(function (x) {
+                html += '<div class="alert alert-light-' + (x.Estado === "Atrasado" ? 'danger' : 'info') + ' mb-2"><i class="bi bi-calendar2-check mr-1"></i> Plan de pago #' + x.PlanId + ': ' + x.CuotasPagadas + ' de ' + x.NumCuotas + ' cuotas pagadas, falta ' + Caja.dinero(x.Falta) +
+                    (x.Estado === "Atrasado" ? ' · <strong>atrasado ' + Caja.dinero(x.MontoVencido) + '</strong>' : (x.ProximaFecha ? ' · próxima cuota ' + Caja.fecha(x.ProximaFecha) : '')) + '.</div>';
+            });
+            promesas.forEach(function (x) {
+                html += '<div class="alert alert-light-' + (x.Estado === "Incumplida" ? 'danger' : 'warning') + ' mb-2"><i class="bi bi-chat-quote mr-1"></i> Promesa de pago: ' + Caja.dinero(x.Monto) + ' para el ' + Caja.fecha(x.FechaPrometida) +
+                    ' (' + x.Estado.toLowerCase() + (x.Pagado > 0 ? ', ha pagado ' + Caja.dinero(x.Pagado) : '') + ')' + (x.Nota ? ' · ' + Caja.esc(x.Nota) : '') + '.</div>';
+            });
+            if (html) $a.html(html).removeClass("d-none");
+        });
+    }
+
     function sinFilas(cols, texto) { return '<tr><td colspan="' + cols + '" class="text-center text-muted py-4">' + texto + '</td></tr>'; }
 
     // ── Alumno ──
@@ -49,6 +75,7 @@ var CuentaAlumno = (function () {
         $("#cuenta").removeClass("d-none");
         $(".acciones-cuenta").removeClass("d-none");
         $("#btn-cobrar").attr("href", "/Pagos/NuevoPago?alumnoId=" + alumnoId);
+        $("#btn-negociar").attr("href", "/PlanesPago?alumnoId=" + alumnoId);
         if (history.replaceState) history.replaceState(null, "", "?alumnoId=" + alumnoId);
         pintarAlumno();
         cargar();
@@ -56,6 +83,7 @@ var CuentaAlumno = (function () {
 
     // ── Datos ──
     function cargar() {
+        avisoNegociacion();
         $.getJSON("/CuentasCobrar/ObtenerResumenFinancieroAsync", { alumnoId: alumnoId }).done(function (r) {
             // "Pendiente" y la mora salen de la lista de cargos (la misma que se ve abajo).
             var d = (r && r.data) || {};
@@ -90,15 +118,19 @@ var CuentaAlumno = (function () {
             botonesSaldo();
             var cols = cfg.puedeCorregir ? 9 : 8;
             $("#tb-cargos").html(cargos.length ? cargos.map(function (c, i) {
-                var badge = c.estadoPago === "Vencido" ? "danger" : (c.estadoPago === "Pagado" ? "success" : "warning");
+                // Vencido = pasó la fecha de vencimiento y todavía se debe (aunque el estado guardado diga Pendiente).
+                var dias = diasAtraso(c.fechaVencimiento);
+                var vencido = dias > 0;
+                var estadoTxt = vencido ? "Vencido" : c.estadoPago;
+                var badge = vencido ? "danger" : (c.estadoPago === "Pagado" ? "success" : "warning");
                 return '<tr><td>' + Caja.esc(c.conceptoPago) + (c.observaciones ? '<div class="small text-muted">' + Caja.esc(c.observaciones) + '</div>' : '') + '</td>' +
-                    '<td>' + Caja.fecha(c.fechaVencimiento) + '</td>' +
+                    '<td class="' + (vencido ? 'text-danger font-weight-bold' : '') + '">' + Caja.fecha(c.fechaVencimiento) + (vencido ? '<div class="small">' + dias + (dias === 1 ? ' día' : ' días') + ' de atraso</div>' : '') + '</td>' +
                     '<td class="text-right">' + Caja.dinero(c.montoOriginal) + '</td>' +
                     '<td class="text-right">' + Caja.dinero(c.montoDescuento) + '</td>' +
                     '<td class="text-right">' + Caja.dinero(c.montoMora) + '</td>' +
                     '<td class="text-right">' + Caja.dinero(c.montoTotal) + '</td>' +
                     '<td class="text-right font-weight-bold">' + Caja.dinero(c.montoPendiente) + '</td>' +
-                    '<td><span class="badge badge-' + badge + '">' + Caja.esc(c.estadoPago) + '</span></td>' +
+                    '<td><span class="badge badge-' + badge + '">' + Caja.esc(estadoTxt) + '</span></td>' +
                     (cfg.puedeCorregir ? '<td class="text-center text-nowrap d-print-none"><button type="button" class="btn btn-sm btn-outline-primary" data-accion="perdonar" data-i="' + i + '"><i class="bi bi-heart mr-1"></i>Perdonar</button></td>' : '') +
                     '</tr>';
             }).join("") : sinFilas(cols, "Sin cargos pendientes."));
@@ -273,6 +305,9 @@ var CuentaAlumno = (function () {
 
             $("#btn-imprimir").on("click", function () {
                 window.print();
+            });
+            $("#btn-correo").on("click", function () {
+                if (alumnoId) CorreoCobro.abrir({ tipo: "estado", alumnoId: alumnoId });
             });
             if (cfg.puedeCorregir) {
                 $(document).on("click", "[data-accion]", function () { abrirAccion($(this).data("accion"), $(this)); });

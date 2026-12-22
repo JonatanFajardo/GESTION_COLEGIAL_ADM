@@ -2,6 +2,7 @@ var Notificaciones = (function () {
     var obj = {};
     var urlList;
     var urlMarcar;
+    var urlTodas;
 
     var tipoClases = {
         "I": { clase: "badge-info", label: "Info" },
@@ -10,19 +11,32 @@ var Notificaciones = (function () {
         "S": { clase: "badge-success", label: "Éxito" }
     };
 
-    obj.init = function (urlListado, urlMarcarLeida) {
+    obj.init = function (urlListado, urlMarcarLeida, urlMarcarTodas) {
+        urlTodas  = urlMarcarTodas;
         urlList   = urlListado;
         urlMarcar = urlMarcarLeida;
 
         _cargarNotificaciones();
 
-        $("#chk-solo-no-leidas, #chk-silenciadas").on("change", function () {
+        $("#flt-leidas, #chk-silenciadas").on("change", function () {
             _cargarNotificaciones();
+        });
+
+        $("#btn-marcar-todas").on("click", function () {
+            var $b = $(this).prop("disabled", true);
+            $.post(urlTodas)
+                .done(function (r) {
+                    if (r.success) { toastr.success("Todas quedaron como leídas.", "Notificaciones"); _cargarNotificaciones(); }
+                    else toastr.error("No se pudieron marcar.", "Notificaciones");
+                })
+                .fail(function () { toastr.error("Error al comunicarse con el servidor.", "Notificaciones"); })
+                .always(function () { $b.prop("disabled", false); });
         });
     };
 
     function _cargarNotificaciones() {
-        var soloNoLeidas = $("#chk-solo-no-leidas").is(":checked");
+        var filtro = $("#flt-leidas").val();
+        var soloNoLeidas = filtro === "no";
         var tbody = $("#notificaciones-tbody");
         tbody.html('<tr><td colspan="6" class="text-center"><i class="fa-solid fa-spinner fa-spin mr-2"></i>Cargando...</td></tr>');
 
@@ -32,6 +46,7 @@ var Notificaciones = (function () {
             data: { soloNoLeidas: soloNoLeidas, incluirSilenciados: $("#chk-silenciadas").is(":checked") },
             success: function (resp) {
                 var items = resp.data || [];
+                if (filtro === "si") items = items.filter(function (i) { return i.Not_EsLeida; });
                 _renderNotificaciones(items);
             },
             error: function () {
@@ -65,8 +80,8 @@ var Notificaciones = (function () {
             html += '<td><span class="badge ' + tipoInfo.clase + '">' + _escapeHtml(tipoInfo.label) + '</span></td>';
             var silenciada = item.Silenciada ? ' <span class="badge badge-secondary">Silenciada</span>' : '';
             var categoria = item.CategoriaNombre ? ' <span class="badge outline-badge-primary">' + _escapeHtml(item.CategoriaNombre) + '</span>' : '';
-            html += '<td>' + _escapeHtml(item.Not_Titulo) + categoria + silenciada + '</td>';
-            html += '<td>' + _escapeHtml(item.Not_Mensaje || "—") + '</td>';
+            html += '<td style="white-space:normal;min-width:180px">' + _escapeHtml(item.Not_Titulo) + categoria + silenciada + '</td>';
+            html += '<td style="white-space:normal;min-width:220px">' + _escapeHtml(item.Not_Mensaje || "—") + '</td>';
             html += '<td>' + fecha + '</td>';
             html += '<td>' + estadoBadge + '</td>';
             html += '<td>' + btnMarcar + '</td>';

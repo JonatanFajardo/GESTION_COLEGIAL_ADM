@@ -9,6 +9,9 @@ var NuevoPago = (function () {
     var conceptosCatalogo = [];
     var tarifasCatalogo = [];
     var MENSUALIDAD_CONCEPTO_ID = 2;
+    var modoAbono = false;
+    var abonoPrevio = null;
+    var abonoTimer = null;
 
     obj.init = function (config) {
         urls = config;
@@ -18,6 +21,7 @@ var NuevoPago = (function () {
             initializeAlumnoSearch();
             initializeGenerarMensualidad();
             initializeAgregarCargo();
+            initializeAbono();
             loadDescuentos();
             loadFormasPago();
             loadConceptosCatalogo();
@@ -56,6 +60,15 @@ var NuevoPago = (function () {
         // Step 2
         $("#btn-step2-prev").click(function() { goToStep(1); });
         $("#btn-step2-next").click(function() {
+            if (modoAbono) {
+                var m = parseFloat($("#abono-monto").val());
+                if (!m || m <= 0) { toastr.warning("Escriba el monto del abono"); return; }
+                if (!abonoPrevio || abonoPrevio.Monto !== m) { toastr.warning("Espere a ver cómo se reparte el abono"); return; }
+                selectedConceptos = [];
+                $("#total-con-descuento").text(formatMoney(m));
+                goToStep(4);   // el abono no lleva descuento
+                return;
+            }
             selectedConceptos = [];
             $(".concepto-checkbox:checked").each(function() {
                 selectedConceptos.push($(this).data("concepto"));
@@ -75,7 +88,7 @@ var NuevoPago = (function () {
         });
 
         // Step 4
-        $("#btn-step4-prev").click(function() { goToStep(3); });
+        $("#btn-step4-prev").click(function() { goToStep(modoAbono ? 2 : 3); });
         $("#btn-step4-next").click(function() {
             if ($("#forma-pago-select").val()) {
                 goToStep(5);
@@ -320,7 +333,15 @@ var NuevoPago = (function () {
                            selectedAlumno.Per_ApellidoPaterno + " " +
                            selectedAlumno.Per_ApellidoMaterno;
         $("#confirm-alumno").text(nombreCompleto);
-        $("#confirm-conceptos").text(selectedConceptos.length + " concepto(s)");
+        if (modoAbono && abonoPrevio) {
+            var cubiertos = (abonoPrevio.Lineas || []).filter(function (l) { return l.Aplicar > 0; }).length;
+            $("#confirm-conceptos").text("Abono libre");
+            $("#confirm-abono").text("Cubre " + cubiertos + " cargo(s)" + (abonoPrevio.Excedente > 0 ? " · L. " + formatMoney(abonoPrevio.Excedente) + " a saldo a favor" : ""));
+            $("#confirm-abono-fila").attr("style", "display:flex");
+        } else {
+            $("#confirm-abono-fila").attr("style", "display:none !important;");
+            $("#confirm-conceptos").text(selectedConceptos.length + " concepto(s)");
+        }
         $("#confirm-forma-pago").text($("#forma-pago-select option:selected").text());
         $("#confirm-total").text($("#total-con-descuento").text());
     }
@@ -337,7 +358,8 @@ var NuevoPago = (function () {
             numeroReferencia: $("#numero-referencia").val(),
             observaciones: $("#observaciones").val(),
             conceptos: selectedConceptos,
-            cuentasCobrarIds: selectedConceptos.map(function (c) { return c.CuentaCobrarId; }).filter(Boolean),
+            cuentasCobrarIds: modoAbono ? [] : selectedConceptos.map(function (c) { return c.CuentaCobrarId; }).filter(Boolean),
+            repartoAutomatico: modoAbono,
             descuentoId: $("#descuento-select").val(),
             justificacionDescuento: $("#descuento-justificacion").val()
         };
@@ -453,6 +475,55 @@ var NuevoPago = (function () {
         return match ? parseFloat(match.Monto) : 0;
     }
 
+    // ── Abono libre: se reparte solo del cargo más viejo al más nuevo ──
+    function initializeAbono() {
+        $("#modo-pago").on("click", "button", function () {
+            modoAbono = $(this).data("modo") === "abono";
+            $("#modo-pago button").removeClass("btn-primary").addClass("btn-outline-primary");
+            $(this).removeClass("btn-outline-primary").addClass("btn-primary");
+            $("#panel-abono").toggle(modoAbono);
+            $("#bloque-cargos").toggle(!modoAbono);
+            if (modoAbono) { $("#abono-monto").trigger("focus"); previsualizarAbono(); }
+        });
+        $("#abono-monto").on("input", function () {
+            clearTimeout(abonoTimer);
+            abonoTimer = setTimeout(previsualizarAbono, 350);
+        });
+    }
+
+    function previsualizarAbono() {
+        var m = parseFloat($("#abono-monto").val());
+        abonoPrevio = null;
+        if (!selectedAlumno || !m || m <= 0) {
+            $("#abono-resumen").empty();
+            $("#abono-tbody").html('<tr><td colspan="5" class="text-center text-muted">Escriba el monto para ver cómo se reparte.</td></tr>');
+            return;
+        }
+        $.getJSON(urls.urlPrevisualizarAbono, { alumnoId: selectedAlumno.Alu_Id, monto: m }).done(function (r) {
+            if (parseFloat($("#abono-monto").val()) !== m) return; // llegó tarde: ya cambió el monto
+            var d = r.data || {};
+            abonoPrevio = d;
+            var lineas = d.Lineas || [];
+            var esc = function (t) { return $("<div>").text(t == null ? "" : t).html(); };
+            var fecha = function (v) { return v ? new Date(v + "T00:00:00").toLocaleDateString("es-HN") : ""; };
+            $("#abono-tbody").html(lineas.length ? lineas.map(function (l) {
+                var etiqueta = l.Concepto + (l.Mes && l.Anio ? " " + l.Mes + "/" + l.Anio : "");
+                return '<tr' + (l.Aplicar <= 0 ? ' class="text-muted"' : '') + '><td>' + esc(etiqueta) + (l.Observaciones ? '<div class="small text-muted">' + esc(l.Observaciones) + '</div>' : '') + '</td>' +
+                    '<td>' + fecha(l.Vence) + (l.Vencido ? ' <span class="badge badge-danger">Vencido</span>' : '') + '</td>' +
+                    '<td class="text-right">L. ' + formatMoney(l.Pendiente) + '</td>' +
+                    '<td class="text-right font-weight-bold ' + (l.Aplicar > 0 ? 'text-success' : '') + '">L. ' + formatMoney(l.Aplicar) + '</td>' +
+                    '<td class="text-right">L. ' + formatMoney(l.Queda) + '</td></tr>';
+            }).join("") : '<tr><td colspan="5" class="text-center text-muted">El alumno no tiene cargos pendientes: todo el abono quedaría como saldo a favor.</td></tr>');
+            $("#abono-resumen").html(
+                '<div class="alert alert-light-primary mb-2">Se aplican <strong>L. ' + formatMoney(d.Aplicado) + '</strong> a sus cargos' +
+                (d.Excedente > 0 ? ' y <strong>L. ' + formatMoney(d.Excedente) + '</strong> quedan como <strong>saldo a favor</strong>' : '') +
+                '. Después del abono le quedan pendientes L. ' + formatMoney(d.QuedaPendiente) + '.</div>');
+        }).fail(function (xhr) {
+            $("#abono-resumen").html('<div class="alert alert-light-danger mb-2">' + esc2(xhr) + '</div>');
+        });
+    }
+    function esc2(xhr) { return $("<div>").text((xhr.responseJSON && xhr.responseJSON.message) || "No se pudo calcular el reparto.").html(); }
+
     function initializeGenerarMensualidad() {
         $("#btn-generar-mensualidad").click(function () {
             if (!selectedAlumno) {
@@ -470,7 +541,8 @@ var NuevoPago = (function () {
                 return;
             }
 
-            var vence = new Date(anio, mes, 0);
+            var vence = $("#mensualidad-vence").val() ? new Date($("#mensualidad-vence").val() + "T00:00:00") : new Date(anio, mes, 0);
+            var coment = $.trim($("#mensualidad-comentario").val());
 
             crearCargo({
                 AlumnoId: selectedAlumno.Alu_Id,
@@ -482,7 +554,7 @@ var NuevoPago = (function () {
                 FechaVencimiento: toIsoDate(vence),
                 Mes: mes,
                 Anio: anio,
-                Observaciones: "Mensualidad adelantada (mes " + mes + "/" + anio + ")",
+                Observaciones: "Mensualidad adelantada (mes " + mes + "/" + anio + ")" + (coment ? " · " + coment : ""),
                 EstadoPagoId: 1
             }, "Mensualidad generada y agregada a la lista");
         });
@@ -550,6 +622,7 @@ var NuevoPago = (function () {
                     $("#adhoc-monto").val("");
                     $("#adhoc-observaciones").val("");
                     $("#mensualidad-monto").val("");
+                    $("#mensualidad-vence, #mensualidad-comentario").val("");
                 } else {
                     toastr.error("No se pudo crear el cargo");
                 }

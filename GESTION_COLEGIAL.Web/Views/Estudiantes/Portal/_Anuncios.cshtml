@@ -35,6 +35,19 @@
                 }
             </p>
             <p class="mb-0 portal-texto">@a.Anu_Contenido</p>
+            @{
+                var adjuntos = (ViewData["AnunciosAdjuntos"] as Newtonsoft.Json.Linq.JArray)?.Where(x => (int)x["Anu_Id"] == a.Anu_Id).ToList();
+            }
+            @if (adjuntos != null && adjuntos.Count > 0)
+            {
+                <ul class="list-unstyled mt-3 mb-0">
+                    @foreach (var d in adjuntos)
+                    {
+                        <li><i class="bi bi-paperclip mr-1" aria-hidden="true"></i><a href="@Url.Action("Adjunto", "Portal", new { id = (int)d["Adj_Id"] })">@d["Adj_Nombre"]</a>
+                            <span class="text-muted small">(@(Math.Max(1, (int)d["Adj_Tamano"] / 1024)) KB)</span></li>
+                    }
+                </ul>
+            }
         </div>
     </div>
 }

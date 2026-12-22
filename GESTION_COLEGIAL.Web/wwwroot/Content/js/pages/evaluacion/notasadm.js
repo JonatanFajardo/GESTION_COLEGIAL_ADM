@@ -64,7 +64,7 @@ var NotasAdm = (function () {
 
     // ---------- Tabs ----------
     function initTabs() {
-        $("#nb-tabs .nav-link").on("click", function (e) {
+        $("#nb-tabs .nav-link[data-tab]").on("click", function (e) {
             e.preventDefault();
             var tab = $(this).data("tab");
             $("#nb-tabs .nav-link").removeClass("active");

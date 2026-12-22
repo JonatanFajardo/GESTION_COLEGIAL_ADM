@@ -120,6 +120,26 @@ var CalendarioEscolar = (function () {
             cargarAnio(anio);
             $("#cal-modal-feriados").modal("show");
         });
+        /* Exportar para un rol o una sección */
+        var opcionesExp = null;
+        function llenarExp() {
+            var lista = opcionesExp ? ($("#cal-exp-tipo").val() === "rol" ? opcionesExp.roles : opcionesExp.secciones) : [];
+            $("#cal-exp-ref").html($.map(lista || [], function (o) { return '<option value="' + o.id + '">' + esc(o.texto) + "</option>"; }).join(""));
+            actualizarEnlaceExp();
+        }
+        function actualizarEnlaceExp() {
+            var anio = $("#cal-btn-exportar-para").data("anio"), ref = $("#cal-exp-ref").val();
+            $("#cal-exp-bajar").attr("href", ref ? cfg.urlIcs + "?para=" + $("#cal-exp-tipo").val() + ":" + ref + "&desde=" + anio + "-01-01&hasta=" + anio + "-12-31" : "#")
+                .toggleClass("disabled", !ref);
+        }
+        $("#cal-btn-exportar-para").on("click", function (e) {
+            e.preventDefault();
+            $("#cal-modal-exportar").modal("show");
+            $.getJSON(cfg.urlOpcionesExportar, { anio: $(this).data("anio") }).done(function (r) { opcionesExp = r; llenarExp(); });
+        });
+        $("#cal-exp-tipo").on("change", llenarExp);
+        $("#cal-exp-ref").on("change", actualizarEnlaceExp);
+
         $("#cal-feriados-prev").on("click", function () { anio--; cargarAnio(anio); });
         $("#cal-feriados-next").on("click", function () { anio++; cargarAnio(anio); });
         $("#cal-feriados-todos").on("click", function () {
@@ -328,7 +348,9 @@ var CalendarioEscolar = (function () {
                 Secciones: ids("input[name=eve-sec]:checked"),
                 Roles: cierra ? [] : ids("input[name=eve-rol]:checked"),
                 Empleados: cierra ? [] : $('#eve-personas .eve-persona-chip[data-tipo="empleado"]').map(function () { return +$(this).data("id"); }).get(),
-                Alumnos: cierra ? [] : $('#eve-personas .eve-persona-chip[data-tipo="alumno"]').map(function () { return +$(this).data("id"); }).get()
+                Alumnos: cierra ? [] : $('#eve-personas .eve-persona-chip[data-tipo="alumno"]').map(function () { return +$(this).data("id"); }).get(),
+                Repite: cfg.esNuevo ? ($("#eve-repite").val() || null) : null,
+                RepiteHasta: cfg.esNuevo && $("#eve-repite").val() ? ($("#eve-repite-hasta").val() || null) : null
             };
         }
 
@@ -339,8 +361,14 @@ var CalendarioEscolar = (function () {
             var ini = d.Eve_TodoElDia ? d.Eve_Inicio.substr(0, 10) : d.Eve_Inicio;
             var fin = d.Eve_TodoElDia ? d.Eve_Fin.substr(0, 10) : d.Eve_Fin;
             if (fin < ini) return ["Un día del calendario no puede terminar antes de empezar.", "#eve-fin"];
+            if (d.Repite) {
+                if (!d.RepiteHasta) return ["Indique hasta cuándo se repite.", "#eve-repite-hasta"];
+                if (d.RepiteHasta <= d.Eve_Inicio.substr(0, 10)) return ["La fecha final debe ser después del primer día.", "#eve-repite-hasta"];
+            }
             return null;
         }
+
+        $("#eve-repite").on("change", function () { $("#eve-repite-caja").prop("hidden", !this.value); });
 
         $("#eve-form").on("submit", function (ev) {
             ev.preventDefault();
@@ -378,11 +406,25 @@ var CalendarioEscolar = (function () {
         $("#eve-publicar").on("click", function () { cambiarPublicacion(true); });
         $("#eve-despublicar").on("click", function () { cambiarPublicacion(false); });
 
+        function cambiarSerie(publicar) {
+            post(cfg.urlPublicarSerie, { id: cfg.id, publicar: publicar, desdeEste: false })
+                .done(function (r) {
+                    if (!r || !r.success) { avisar("error", (r && r.message) || "No se pudo cambiar la serie."); return; }
+                    window.location.href = window.location.pathname + "?aviso=" + (publicar ? "publicado" : "despublicado");
+                })
+                .fail(function () { avisar("error", "No se pudo cambiar la serie."); });
+        }
+        $("#eve-publicar-serie").on("click", function () { cambiarSerie(true); });
+        $("#eve-despublicar-serie").on("click", function () { cambiarSerie(false); });
+
         /* Quitar del calendario (con confirmación) */
         $("#eve-quitar").on("click", function () { $("#eve-modal-quitar").modal("show"); });
         $("#eve-confirmar-quitar").on("click", function () {
             var $b = $(this).prop("disabled", true);
-            post(cfg.urlQuitar, { id: cfg.id })
+            var alcance = $("input[name=eve-quitar-alcance]:checked").val() || "uno";
+            var llamada = alcance === "uno" ? post(cfg.urlQuitar, { id: cfg.id })
+                                            : post(cfg.urlQuitarSerie, { id: cfg.id, desdeEste: alcance === "desde" });
+            llamada
                 .done(function (r) {
                     if (!r || !r.success) { avisar("error", (r && r.message) || "No se pudo quitar."); $b.prop("disabled", false); return; }
                     window.location.href = r.redirect;

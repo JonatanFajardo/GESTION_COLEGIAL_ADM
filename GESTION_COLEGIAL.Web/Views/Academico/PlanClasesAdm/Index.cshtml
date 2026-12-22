@@ -1,11 +1,14 @@
 @{
     ViewBag.Title = "Plan de Clases";
     Layout = "~/Views/Shared/_Layout.cshtml";
+    bool verTodos = ViewBag.VerTodos == true;
+    bool tieneEmpleado = ViewBag.TieneEmpleado == true;
 }
 <div class="breadcrumb-wrapper-content">
     <nav class="breadcrumb-style-one" aria-label="breadcrumb">
         <ol class="breadcrumb">
             <li class="breadcrumb-item"><a href="/">Inicio</a></li>
+            <li class="breadcrumb-item">Académico</li>
             <li class="breadcrumb-item active">Plan de Clases</li>
         </ol>
     </nav>
@@ -13,85 +16,79 @@
 <div class="d-flex flex-wrap align-items-center justify-content-between layout-top-spacing mb-4 widget encabezado-pagina">
     <div class="mr-3">
         <h4 class="mb-1">Plan de Clases / Sílabo</h4>
-        <p class="text-muted mb-0">Gestione el plan de contenidos por semana para cada horario</p>
+        <p class="text-muted mb-0">Contenidos por semana de cada grupo. Cópielos a otra sección o al año siguiente e imprímalos</p>
     </div>
     <div class="mt-2 mt-md-0">
-        <button class="btn btn-primary" id="btn-nuevo" disabled><i class="bi bi-plus-lg mr-1"></i> Nuevo Tema</button>
+        <button class="btn btn-outline-primary mr-1" id="pl-imprimir" disabled><i class="bi bi-printer mr-1"></i> Imprimir</button>
+        <button class="btn btn-outline-primary mr-1" id="pl-copiar" disabled><i class="bi bi-files mr-1"></i> Copiar plan</button>
+        <button class="btn btn-primary" id="pl-nuevo" disabled><i class="bi bi-plus-lg mr-1"></i> Nuevo tema</button>
     </div>
 </div>
-<div class="fluid-container">
+<div class="fluid-container" id="pl-app"
+     data-url-grupos="@Url.Action("GruposAsync")" data-url-grupo="@Url.Action("GrupoAsync")" data-url-guardar="@Url.Action("GuardarAsync")"
+     data-url-quitar="@Url.Action("QuitarAsync")" data-url-destinos="@Url.Action("DestinosAsync")" data-url-copiar="@Url.Action("CopiarAsync")"
+     data-url-imprimir="@Url.Action("Imprimir")" data-url-temas="@Url.Action("TemasDelTemarioAsync")" data-ver-todos="@(verTodos ? "1" : "0")">
+    @Html.AntiForgeryToken()
+    @if (!verTodos && !tieneEmpleado)
+    {
+        <div class="alert alert-light-warning mb-4" role="alert">
+            <strong>Su usuario no está ligado a un docente.</strong> Pida a Dirección que lo ligue a su ficha de empleado para ver sus grupos.
+        </div>
+    }
     <div class="statbox widget box box-shadow mb-4">
         <div class="widget-content widget-content-area">
-        <div class="form-row">
-            <div class="col-md-7">
-                <select id="f-hor" class="custom-select"><option value="">-- Seleccione Horario --</option></select>
+            <div class="form-row align-items-end">
+                <div class="col-6 col-md-2 form-group">
+                    <label for="pl-anio">Año</label>
+                    <select id="pl-anio" class="custom-select"></select>
+                </div>
+                <div class="col-md-8 form-group">
+                    <label for="pl-grupo">Grupo (materia y sección)</label>
+                    <select id="pl-grupo" class="custom-select"><option value="">-- Elija el grupo --</option></select>
+                </div>
             </div>
-            <div class="col-md-2">
-                <button class="btn btn-primary w-100" id="btn-cargar">
-                    <i class="fa-solid fa-magnifying-glass mr-1"></i> Cargar
-                </button>
-            </div>
-        </div>
         </div>
     </div>
     <div class="statbox widget box box-shadow mb-4">
         <div class="widget-header">
-            <div class="row"><div class="col-12"><h4>Contenidos por semana</h4></div></div>
+            <div class="row"><div class="col-12"><h4>Contenidos por semana <span class="badge outline-badge-primary ml-1" id="pl-total">0</span></h4></div></div>
         </div>
         <div class="widget-content widget-content-area">
             <div class="table-responsive">
                 <table class="table table-hover">
-                    <thead>
-                        <tr>
-                            <th>Semana</th><th>Tema</th><th>Objetivos</th>
-                            <th>Recursos</th><th>Estado</th><th>Acciones</th>
-                        </tr>
-                    </thead>
-                    <tbody id="tbody-plan"></tbody>
+                    <thead><tr><th>Semana</th><th>Tema</th><th>Objetivos</th><th>Recursos</th><th>Estado</th><th>Acciones</th></tr></thead>
+                    <tbody id="pl-cuerpo"><tr><td colspan="6" class="text-center text-muted py-4">Elija un grupo para ver su plan.</td></tr></tbody>
                 </table>
             </div>
         </div>
     </div>
 </div>
-<!-- Modal -->
-<div class="modal fade" id="modal-plan" tabindex="-1" role="dialog" data-backdrop="static">
-    <div class="modal-dialog modal-lg modal-dialog-centered" role="document">
+
+<div class="modal fade" id="pl-modal" tabindex="-1" role="dialog" aria-hidden="true" data-backdrop="static">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable" role="document">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title" id="modal-titulo">Nuevo Tema</h5>
+                <h5 class="modal-title" id="pl-modal-titulo">Nuevo tema</h5>
                 <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button>
             </div>
-            <form id="form-plan">
-                <input type="hidden" name="Pla_Id" id="Pla_Id" value="0">
-                <input type="hidden" name="Hor_Id" id="Hor_Id_hidden">
+            <form id="pl-form" novalidate>
                 <div class="modal-body">
-                    <div>
-                        <div class="form-row">
-                            <div class="col-md-3 form-group">
-                                <label>Semana *</label>
-                                <input type="number" name="Pla_Semana" class="form-control" min="1" max="52" required>
-                            </div>
-                            <div class="col-md-9 form-group">
-                                <label>Tema *</label>
-                                <input type="text" name="Pla_Tema" class="form-control" maxlength="200" required>
-                            </div>
-                            <div class="col-md-12 form-group">
-                                <label>Objetivos</label>
-                                <textarea name="Pla_Objetivos" class="form-control" rows="3"></textarea>
-                            </div>
-                            <div class="col-md-8 form-group">
-                                <label>Recursos / Materiales</label>
-                                <input type="text" name="Pla_Recursos" class="form-control" maxlength="300">
-                            </div>
-                            <div class="col-md-4 form-group" id="div-estado" style="display:none;">
-                                <label>Estado</label>
-                                <select name="Pla_Estado" class="custom-select">
-                                    <option value="Pendiente">Pendiente</option>
-                                    <option value="Impartido">Impartido</option>
-                                </select>
-                            </div>
+                    <input type="hidden" id="pl-id" value="0" />
+                    <div class="form-row">
+                        <div class="col-md-3 form-group"><label for="pl-semana">Semana *</label><input type="number" id="pl-semana" class="form-control" min="1" max="60" required /></div>
+                        <div class="col-md-9 form-group"><label for="pl-tema">Tema *</label><input type="text" id="pl-tema" class="form-control" maxlength="200" required /></div>
+                        <div class="col-12 form-group" id="pl-sug-caja" hidden>
+                            <label for="pl-sug">Sugerencias del temario de esta semana</label>
+                            <select id="pl-sug" class="custom-select"><option value="">-- Usar un tema del temario --</option></select>
+                        </div>
+                        <div class="col-12 form-group"><label for="pl-objetivos">Objetivos</label><textarea id="pl-objetivos" class="form-control" rows="3"></textarea></div>
+                        <div class="col-md-8 form-group"><label for="pl-recursos">Recursos / materiales</label><input type="text" id="pl-recursos" class="form-control" maxlength="300" /></div>
+                        <div class="col-md-4 form-group" id="pl-estado-caja" hidden>
+                            <label for="pl-estado">Estado</label>
+                            <select id="pl-estado" class="custom-select"><option value="Pendiente">Pendiente</option><option value="Impartido">Impartido</option></select>
                         </div>
                     </div>
+                    <p class="text-danger small mb-0" id="pl-error" hidden></p>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn" data-dismiss="modal">Cancelar</button>
@@ -101,15 +98,41 @@
         </div>
     </div>
 </div>
+
+<div class="modal fade" id="cp-modal" tabindex="-1" role="dialog" aria-hidden="true" data-backdrop="static">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Copiar el plan</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button>
+            </div>
+            <div class="modal-body">
+                <div id="cp-paso1">
+                    <p class="text-muted small">Copia las semanas de este plan a otros grupos de la <strong>misma materia</strong>: otra sección o el año siguiente (cuando su horario ya exista).</p>
+                    <label class="font-weight-bold">1. Copiar a</label>
+                    <div class="border rounded mb-3" id="cp-destinos" style="max-height:220px;overflow:auto"></div>
+                    <label class="font-weight-bold">2. Semanas</label>
+                    <div class="mb-2" id="cp-semanas"></div>
+                    <div class="custom-control custom-switch mb-2">
+                        <input type="checkbox" class="custom-control-input" id="cp-reemplazar" />
+                        <label class="custom-control-label" for="cp-reemplazar">Reemplazar las semanas que ya tengan plan en el destino</label>
+                    </div>
+                </div>
+                <div id="cp-paso2" hidden>
+                    <p class="text-muted small">Vista previa: nada se copia hasta que confirme.</p>
+                    <div id="cp-vista"></div>
+                </div>
+                <p class="text-danger small mb-0" id="cp-error" hidden></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn" data-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-outline-secondary" id="cp-atras" hidden>Atrás</button>
+                <button type="button" class="btn btn-primary" id="cp-previa">Ver vista previa</button>
+                <button type="button" class="btn btn-primary" id="cp-confirmar" hidden>Confirmar y copiar</button>
+            </div>
+        </div>
+    </div>
+</div>
 @section Scripts{
-    <script src="~/Content/js/pages/academico/planclasesadm.js"></script>
-    <script>
-        PlanClasesAdm.init(
-            "@Url.Action("ListAsync")",
-            "@Url.Action("CreateAsync")",
-            "@Url.Action("EditAsync")",
-            "@Url.Action("DeleteAsync")",
-            "@Url.Action("DropdownsAsync")"
-        );
-    </script>
+    <script src="~/Content/js/pages/academico/planclasesadm.js" asp-append-version="true"></script>
 }

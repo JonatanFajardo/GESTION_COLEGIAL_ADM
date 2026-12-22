@@ -1,3 +1,4 @@
+using GESTION_COLEGIAL.Business.Helpers;
 using GESTION_COLEGIAL.Business.Models;
 using GESTION_COLEGIAL.Business.Services;
 using GESTION_COLEGIAL.UI.Compat;
@@ -75,6 +76,29 @@ namespace GESTION_COLEGIAL.UI.Controllers
                 VeInscripcion = EsAdmin() || TienePantalla("Promociones y expediente por año"),
                 VeAnios = VeAnios()
             });
+        }
+
+        /// <summary>
+        /// Acta de promoción imprimible: por sección, quién pasa al grado siguiente, quién repite y quién se gradúa,
+        /// con espacio para las firmas. /cierreanio/acta?id=5&amp;seaId=18 (sin seaId: todas las secciones).
+        /// Si hay decisiones sin confirmar sale marcada como borrador.
+        /// </summary>
+        public async Task<ActionResult> Acta(int id, int? seaId)
+        {
+            var resumen = await _service.ResumenAsync(id);
+            if (resumen == null || resumen.Ani_Id == 0) return RedirectToAction("Index");
+            var inst = new InstitutoConfigService().Load(RutasApp.MapPath("~/App_Data/instituto-config.json"));
+            var secciones = (await _service.SeccionesAsync(id)).Where(s => !seaId.HasValue || s.Sea_Id == seaId.Value)
+                .OrderBy(s => s.Niv_Id).ThenBy(s => s.Cun_Orden).ThenBy(s => s.Sea_Nombre).ToList();
+            var modelo = new ActaPromocionViewModel { Anio = resumen, Institucion = inst.Nombre, Direccion = inst.Direccion, Fecha = HoraHonduras.Hoy };
+            foreach (var s in secciones)
+            {
+                var alumnos = (await _service.DecisionesAsync(id, s.Sea_Id)).OrderBy(a => a.Alumno).ToList();
+                if (alumnos.Count == 0) continue;
+                modelo.Secciones.Add(new ActaPromocionSeccion { Seccion = s, Alumnos = alumnos });
+            }
+            modelo.EsBorrador = modelo.Secciones.Any(s => s.Alumnos.Any(a => !a.Confirmada));
+            return View(modelo);
         }
 
         [HttpGet] public async Task<ActionResult> RevisionAsync(int id) => AjaxResult(await _service.RevisionAsync(id));

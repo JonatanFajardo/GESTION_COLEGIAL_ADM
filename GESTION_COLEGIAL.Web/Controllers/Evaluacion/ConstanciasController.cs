@@ -206,6 +206,93 @@ namespace GESTION_COLEGIAL.UI.Controllers
             });
         }
 
+        // ───────────────────────────── Emitir en lote ─────────────────────────────
+
+        private const string PantallaLote = "Emitir boletines en lote";
+        private bool PuedeLote() => EsAdmin() || TienePantalla(PantallaLote);
+
+        /// <summary>/constancias/lote?aniId=1 — elegir año, parcial y sección para emitir todos sus boletines.</summary>
+        [SessionManager(PantallaLote)]
+        public async Task<ActionResult> Lote(int? aniId)
+        {
+            var anios = await AniosAsync();
+            var elegido = anios.FirstOrDefault(a => a.Ani_Id == aniId) ?? anios.FirstOrDefault(a => a.Ani_EsActual) ?? anios.FirstOrDefault(a => a.Ani_EsActivo) ?? anios.FirstOrDefault();
+            var modelo = new BoletinLoteViewModel
+            {
+                Anios = anios,
+                AniId = elegido?.Ani_Id,
+                Parciales = (await new ParcialesService().ListAsync())?.OrderBy(p => p.Pac_Id).ToList() ?? new List<ParcialViewModel>()
+            };
+            if (elegido != null) modelo.Secciones = (await new ReportesAcademicosService().SeccionesAsync(elegido.Ani_Id)).Where(s => s.Alumnos > 0).ToList();
+            return View(modelo);
+        }
+
+        /// <summary>
+        /// Emite el boletín de cada alumno de la sección (queda registrado como cualquier documento emitido).
+        /// Si el alumno ya tiene su boletín del mismo año y parcial se usa ese, salvo que se pida una revisión nueva.
+        /// </summary>
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<ActionResult> LoteAsync([FromBody] BoletinLoteSolicitud model)
+        {
+            if (!PuedeLote()) return Json(new { success = false, message = "No tiene permiso para emitir boletines en lote." });
+            if (model == null || model.AniId <= 0 || model.SeaId <= 0) return Json(new { success = false, message = "Elija el año y la sección." });
+            string motivo = string.IsNullOrWhiteSpace(model.Motivo) ? null : model.Motivo.Trim();
+            if (model.Reemitir && motivo == null) return Json(new { success = false, message = "Escriba el motivo de la revisión nueva." });
+            if (motivo != null && motivo.Length > MaxMotivo) return Json(new { success = false, message = $"El motivo admite hasta {MaxMotivo} caracteres." });
+
+            var rep = new ReportesAcademicosService();
+            var seccion = (await rep.SeccionesAsync(model.AniId)).FirstOrDefault(s => s.Sea_Id == model.SeaId);
+            if (seccion == null) return Json(new { success = false, message = "La sección no pertenece a ese año." });
+            var alumnos = await rep.AlumnosSeccionAsync(model.SeaId);
+            if (alumnos.Count == 0) return Json(new { success = false, message = "La sección no tiene alumnos." });
+
+            int? pacId = model.PacId > 0 ? model.PacId : null;
+            var existentes = (await _service.ListAsync(CatalogoDocumentos.Boletin, null, model.AniId))
+                .Where(d => d.Doc_Tipo == CatalogoDocumentos.Boletin && (d.Pac_Id ?? 0) == (pacId ?? 0))
+                .GroupBy(d => d.Alu_Id).ToDictionary(g => g.Key, g => g.OrderByDescending(d => d.Doc_Revision).First().Doc_Id);
+
+            var ids = new List<int>();
+            var errores = new List<string>();
+            int nuevos = 0, reutilizados = 0;
+            foreach (var a in alumnos)
+            {
+                if (!model.Reemitir && existentes.TryGetValue(a.Alu_Id, out int previo)) { ids.Add(previo); reutilizados++; continue; }
+                int r = await _service.EmitirAsync(new DocumentoEmitirViewModel
+                {
+                    Doc_Tipo = CatalogoDocumentos.Boletin, Alu_Id = a.Alu_Id, Ani_Id = model.AniId, Pac_Id = pacId,
+                    Doc_Motivo = model.Reemitir ? motivo : (motivo ?? "Emisión en lote de la sección " + seccion.Seccion),
+                    Doc_UsuarioEmite = GetUsuarioId()
+                });
+                if (r > 0) { ids.Add(r); nuevos++; }
+                else errores.Add(a.Alumno + ": " + (r == 0 ? "el servicio no respondió" : CatalogoDocumentos.Mensaje(r, CatalogoDocumentos.Boletin)));
+            }
+            if (ids.Count == 0) return Json(new { success = false, message = "No se pudo emitir ningún boletín.", errores });
+            return Json(new
+            {
+                success = true,
+                message = $"Boletines listos: {nuevos} emitidos y {reutilizados} que ya existían." + (errores.Count > 0 ? $" {errores.Count} con problema." : ""),
+                errores,
+                imprimir = Url.Action("ImprimirLote", new { ids = string.Join(",", ids) })
+            });
+        }
+
+        /// <summary>/constancias/imprimirlote?ids=5,6,7 — los documentos ya emitidos, uno por página.</summary>
+        public async Task<ActionResult> ImprimirLote(string ids)
+        {
+            var lista = (ids ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries)
+                .Select(x => int.TryParse(x, out int v) ? v : 0).Where(v => v > 0).Distinct().Take(300).ToList();
+            var modelo = new ImprimirLoteViewModel();
+            foreach (int id in lista)
+            {
+                var doc = await _service.FindAsync(id);
+                if (doc == null || doc.Doc_Id == 0) continue;
+                modelo.Documentos.Add(DocumentoImpreso.DesdeEmitido(doc, RutaInstituto));
+            }
+            if (modelo.Documentos.Count == 0) return RedirectToAction("Index", new { aviso = "noencontrado" });
+            return View(modelo);
+        }
+
         // ───────────────────────────── El documento ─────────────────────────────
 
         /// <summary>/constancias/ver/5</summary>

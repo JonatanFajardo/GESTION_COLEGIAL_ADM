@@ -5,6 +5,7 @@
 }
 
 @section Styles{
+    <link href="~/css/pages/finanzas/finanzas-kpi.css" rel="stylesheet" asp-append-version="true" />
     <link href="~/css/pages/finanzas/egresos.css" rel="stylesheet" asp-append-version="true" />
 }
 
@@ -39,6 +40,7 @@
             <option value="3">3.er trimestre (jul–sep)</option>
             <option value="4">4.º trimestre (oct–dic)</option>
         </select>
+        <span id="pre-exportar" class="mr-2"></span>
         @if (M.PuedeEditar)
         {
             <button type="button" class="btn btn-primary text-nowrap" id="pre-nuevo"><i class="bi bi-plus-lg mr-1" aria-hidden="true"></i> Agregar o cambiar monto</button>
@@ -184,6 +186,7 @@
 </div>
 
 @section Scripts{
+    <partial name="_GcExportar" />
     <script src="~/Content/js/pages/finanzas/caja-comun.js" asp-append-version="true"></script>
     <script src="~/Content/js/pages/finanzas/presupuesto.js" asp-append-version="true"></script>
 }

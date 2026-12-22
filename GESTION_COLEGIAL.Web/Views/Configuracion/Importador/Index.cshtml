@@ -15,7 +15,7 @@
 <div class="d-flex flex-wrap align-items-center justify-content-between layout-top-spacing mb-4 widget encabezado-pagina">
     <div class="mr-3">
         <h4 class="mb-1">Importador / Exportador</h4>
-        <p class="text-muted mb-0">Importación y exportación masiva de datos</p>
+        <p class="text-muted mb-0">Cargue empleados y encargados desde un archivo, con revisión fila por fila antes de guardar</p>
     </div>
 </div>
 
@@ -41,47 +41,67 @@
 
                 <!-- Panel Importar -->
                 <div class="tab-pane fade show active" id="panel-importar" role="tabpanel">
-                    <div class="alert alert-light-primary mb-3">
-                        <strong>Formato esperado del CSV — Alumnos:</strong><br />
-                        Columnas requeridas:
-                        <code>Nombre</code>,
-                        <code>Apellido</code>,
-                        <code>Identidad</code>,
-                        <code>FechaNacimiento</code>,
-                        <code>Sexo</code>,
-                        <code>NivelEducativo</code><br />
-                        <small>Se mostrará una vista previa de las primeras 10 filas antes de procesar.</small>
-                    </div>
-
-                    <form id="form-importar" enctype="multipart/form-data">
-                        <div class="form-group">
-                            <label for="archivo-csv">Seleccionar archivo CSV</label>
-                            <div class="input-group">
-                                <div class="custom-file">
-                                    <input type="file" class="custom-file-input" id="archivo-csv" name="archivo" accept=".csv" />
-                                    <label class="custom-file-label" for="archivo-csv">Seleccionar archivo...</label>
-                                </div>
-                                <div class="input-group-append">
-                                    <button class="btn btn-primary" type="button" id="btn-preview">
-                                        <i class="fas fa-eye mr-1"></i> Vista previa
-                                    </button>
-                                </div>
+                    <div class="form-row">
+                        <div class="col-md-4 mb-3">
+                            <label for="imp-tipo">¿Qué desea importar?</label>
+                            <select id="imp-tipo" class="custom-select">
+                                @if (ViewBag.PuedeEmpleados == true) { <option value="empleados">Empleados</option> }
+                                @if (ViewBag.PuedeEncargados == true) { <option value="encargados">Encargados (y vínculo con su alumno)</option> }
+                                <option value="alumnos">Alumnos (solo vista previa)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-8 mb-3 d-flex align-items-end">
+                            <div class="btn-group" role="group">
+                                <button type="button" class="btn btn-outline-primary" id="btn-plantilla-csv"><i class="bi bi-filetype-csv mr-1"></i> Plantilla CSV</button>
+                                <button type="button" class="btn btn-outline-primary" id="btn-plantilla-xlsx"><i class="bi bi-file-earmark-excel mr-1"></i> Plantilla Excel</button>
                             </div>
                         </div>
-                    </form>
+                    </div>
 
-                    <div id="preview-table" class="mt-3" style="display:none;">
+                    <div class="alert mb-3" id="imp-ayuda" style="background:#fff7e6;border:1px solid #f5c26b;color:#3b3f5c"></div>
+
+                    <div class="form-group">
+                        <label for="archivo-importar">Archivo (CSV o Excel .xlsx)</label>
+                        <div class="input-group">
+                            <div class="custom-file">
+                                <input type="file" class="custom-file-input" id="archivo-importar" accept=".csv,.xlsx" />
+                                <label class="custom-file-label" for="archivo-importar">Seleccionar archivo...</label>
+                            </div>
+                            <div class="input-group-append">
+                                <button class="btn btn-primary" type="button" id="btn-validar">
+                                    <i class="fas fa-check-double mr-1"></i> Revisar archivo
+                                </button>
+                            </div>
+                        </div>
+                        <small class="form-text text-muted">Primero se revisa todo el archivo; nada se guarda hasta que usted confirme.</small>
+                    </div>
+
+                    <div id="imp-resultado" style="display:none;">
                         <hr />
-                        <h6>Vista previa <small class="text-muted">(primeras 10 filas)</small></h6>
-                        <div class="table-responsive">
-                            <table class="table table-sm table-hover" id="tabla-preview">
-                                <thead id="preview-thead"></thead>
-                                <tbody id="preview-tbody"></tbody>
+                        <div class="row" id="imp-kpis"></div>
+                        <div id="imp-columnas" class="small mb-3"></div>
+
+                        <div id="imp-errores-caja" style="display:none;">
+                            <h6 class="text-danger"><i class="bi bi-exclamation-triangle mr-1"></i> Problemas encontrados <small class="text-muted">(fila del archivo, campo y motivo)</small></h6>
+                            <div class="table-responsive mb-3" style="max-height: 320px; overflow: auto;">
+                                <table class="table table-sm table-striped mb-0">
+                                    <thead><tr><th style="width:70px">Fila</th><th style="width:160px">Campo</th><th>Qué pasa</th></tr></thead>
+                                    <tbody id="imp-errores"></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <h6>Vista previa <small class="text-muted" id="imp-previa-nota"></small></h6>
+                        <div class="table-responsive mb-3" style="max-height: 360px; overflow: auto;">
+                            <table class="table table-sm table-hover mb-0">
+                                <thead id="imp-thead"></thead>
+                                <tbody id="imp-tbody"></tbody>
                             </table>
                         </div>
-                        <div class="alert alert-info mt-2">
-                            <i class="fas fa-info-circle mr-1"></i>
-                            La importación completa estará disponible en una próxima versión. Verifique que los datos sean correctos antes de proceder.
+
+                        <div class="d-flex flex-wrap align-items-center">
+                            <button class="btn btn-success mr-2" id="btn-importar" disabled><i class="bi bi-cloud-upload mr-1"></i> <span id="btn-importar-texto">Importar</span></button>
+                            <span class="text-muted small" id="imp-confirma-nota"></span>
                         </div>
                     </div>
                 </div>
@@ -128,8 +148,9 @@
 
 
 @section Scripts{
-    <script src="~/Content/js/pages/configuracion/importador.js"></script>
+    <script src="~/Content/plugins/tabulator/exportar/xlsx.full.min.js"></script>
+    <script src="~/Content/js/pages/configuracion/importador.js" asp-append-version="true"></script>
     <script>
-        Importador.init("@Url.Action("PreviewAsync")");
+        Importador.init({ urlProcesar: "@Url.Action("ProcesarAsync")", verSalario: @(ViewBag.VerSalario == true ? "true" : "false") });
     </script>
 }

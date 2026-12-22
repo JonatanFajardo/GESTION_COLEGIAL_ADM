@@ -1,0 +1,26 @@
+/* Tareas y entregas — solo lo que CORK no trae: lista de grupos con casillas, subtítulos de las filas
+   y la tabla de entregas por alumno. Colores explícitos en cada capa para tema claro, azul y oscuro. */
+
+.tar-sub { display: block; color: #6b7280; font-size: .8rem; }
+html.gc-dark .tar-sub { color: #94a3b8; }
+.tar-titulo { color: #0e1726; font-weight: 600; overflow-wrap: anywhere; }
+html.gc-dark .tar-titulo { color: #e2e8f0; }
+
+/* ── Grupos donde crear la tarea ── */
+.tar-grupos-lista { max-height: 260px; overflow-y: auto; background: #ffffff; }
+html.gc-dark .tar-grupos-lista { background: #1e293b; border-color: #334155 !important; }
+.tar-grupo-fila { padding: .35rem .75rem .35rem 2.25rem; margin: 0; border-bottom: 1px solid #e5e7eb; color: #0e1726; }
+.tar-grupo-fila:last-child { border-bottom: 0; }
+html.gc-dark .tar-grupo-fila { border-bottom-color: #334155; color: #e2e8f0; }
+.tar-grupo-fila .custom-control-label { cursor: pointer; width: 100%; }
+.tar-grupo-fila .tar-sub { display: inline; margin-left: .35rem; }
+
+/* ── Entregas por alumno ── */
+.ent-tabla td { vertical-align: middle; }
+.ent-tabla .form-control, .ent-tabla .custom-select { min-width: 0; }
+.ent-tabla .ent-estado { min-width: 9.5rem; }
+.ent-tabla tr.ent-cambio > td { background: #fffbeb; }
+html.gc-dark .ent-tabla tr.ent-cambio > td { background: rgba(245, 158, 11, 0.12); }
+.ent-tabla input:disabled { background: #f1f2f3; }
+html.gc-dark .ent-tabla input:disabled { background: #0f172a; }
+.ent-resumen-item { display: inline-block; margin-right: 1rem; font-size: .9rem; }

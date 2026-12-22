@@ -100,6 +100,9 @@ if (!string.IsNullOrWhiteSpace(rutaLlaves))
 
 builder.Services.AddHttpContextAccessor();
 
+// Correo saliente (SMTP por variables GC_SMTP_*; sin ellas queda en modo prueba). Ver docs/correo-y-adjuntos.md.
+builder.Services.AddSingleton<GESTION_COLEGIAL.UI.Services.ServicioCorreo>();
+
 var app = builder.Build();
 
 // Cada llamada a la API lleva la llave (GC_API_KEY) y el usuario de la sesión firmado.

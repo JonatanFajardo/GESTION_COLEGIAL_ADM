@@ -1,4 +1,11 @@
 using GESTION_COLEGIAL.Business.Services;
+using GESTION_COLEGIAL.UI.Compat;
+using GESTION_COLEGIAL.UI.Models;
+using GESTION_COLEGIAL.Business.Helpers;
+using GESTION_COLEGIAL.Business.Models.Graduacion;
+using System;
+using System.Collections.Generic;
+using System.Linq;
 using GESTION_COLEGIAL.UI.Filters;
 using System.Threading.Tasks;
 
@@ -15,7 +22,38 @@ namespace GESTION_COLEGIAL.UI.Controllers
         private readonly ConfiguracionService _configuracion = new ConfiguracionService();
         private readonly RequisitosGraduacionService _requisitos = new RequisitosGraduacionService();
 
-        public ActionResult Index() => View();
+        private string HistoricosPath => RutasApp.MapPath("~/App_Data/graduados-historicos.json");
+
+        public async Task<ActionResult> Index()
+        {
+            // Promociones que ya tienen graduados: para imprimir su acta y sus diplomas.
+            var todos = (await new AlumnosGraduadosService().ListAsync(HistoricosPath))?.ToList() ?? new List<AlumnoGraduadoViewModel>();
+            ViewBag.AniosGraduados = todos.Select(g => g.AluGrad_AnioGraduacion).Where(a => a > 0).Distinct().OrderByDescending(a => a).ToList();
+            ViewBag.NivelesGraduados = todos.Select(g => (g.AluGrad_NivelEducativo ?? "").Trim()).Where(n => n != "").Distinct().OrderBy(n => n).ToList();
+            return View();
+        }
+
+        /// <summary>/graduacionalumnos/acta?anio=2025&amp;nivel=Educación media — acta con la lista de graduados de la promoción.</summary>
+        public async Task<ActionResult> Acta(int anio, string nivel) => await ActaODiplomas(anio, nivel, null, false);
+
+        /// <summary>/graduacionalumnos/diplomas?anio=2025&amp;nivel=…&amp;id=12 — un diploma por graduado, o el de un solo alumno con id.</summary>
+        public async Task<ActionResult> Diplomas(int anio, string nivel, int? id) => await ActaODiplomas(anio, nivel, id, true);
+
+        private async Task<ActionResult> ActaODiplomas(int anio, string nivel, int? id, bool diplomas)
+        {
+            var todos = (await new AlumnosGraduadosService().ListAsync(HistoricosPath))?.ToList() ?? new List<AlumnoGraduadoViewModel>();
+            var lista = todos.Where(g => g.AluGrad_AnioGraduacion == anio
+                                         && (string.IsNullOrWhiteSpace(nivel) || string.Equals((g.AluGrad_NivelEducativo ?? "").Trim(), nivel.Trim(), StringComparison.OrdinalIgnoreCase))
+                                         && (!id.HasValue || g.AluGrad_Id == id.Value))
+                .OrderBy(g => g.AluGrad_NivelEducativo).ThenBy(g => g.AluGrad_NombreCompleto).ToList();
+            if (lista.Count == 0) return RedirectToAction("Index", new { tab = "directorio" });
+            var inst = new InstitutoConfigService().Load(RutasApp.MapPath("~/App_Data/instituto-config.json"));
+            return View("ActaGraduacion", new ActaGraduacionViewModel
+            {
+                Institucion = inst.Nombre, Direccion = inst.Direccion, Anio = anio, Nivel = string.IsNullOrWhiteSpace(nivel) ? null : nivel.Trim(),
+                Fecha = HoraHonduras.Hoy, Diplomas = diplomas, Graduados = lista
+            });
+        }
 
         [HttpGet]
         public async Task<ActionResult> NotaMinimaAsync()

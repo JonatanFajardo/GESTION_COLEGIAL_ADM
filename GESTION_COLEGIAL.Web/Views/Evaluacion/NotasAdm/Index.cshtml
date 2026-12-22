@@ -39,6 +39,12 @@
         <li class="nav-item">
             <a href="#" class="nav-link" data-tab="banco"><i class="bi bi-chat-left-quote mr-1" aria-hidden="true"></i> Banco de comentarios</a>
         </li>
+        @if (GESTION_COLEGIAL.UI.Models.VistaPermisos.Tiene(Session, "Boletín de calificaciones"))
+        {
+            <li class="nav-item ml-auto">
+                <a href="@Url.Action("Progreso", "BoletinAdm")" class="nav-link"><i class="bi bi-hourglass-split mr-1" aria-hidden="true"></i> Informe de progreso</a>
+            </li>
+        }
     </ul>
 
     <!-- ============================================ -->

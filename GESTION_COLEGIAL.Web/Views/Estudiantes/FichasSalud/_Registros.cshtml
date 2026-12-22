@@ -1,0 +1,167 @@
+@* Vacunas, visitas a enfermería y medicación del alumno (script 126). Va dentro de la ficha de salud.
+   Model: bool PuedeEditar. ViewData["AluId"], ViewData["Atendio"] (nombre sugerido para "quién atendió"). *@
+@model bool
+@{
+    int aluId = (int)ViewData["AluId"];
+    string atendio = ViewData["Atendio"] as string ?? "";
+    string ahora = ((DateTime)ViewData["Ahora"]).ToString("yyyy-MM-ddTHH:mm");
+    string hoy = ((DateTime)ViewData["Ahora"]).ToString("yyyy-MM-dd");
+}
+<section class="statbox widget box box-shadow mb-4" id="sal-registros" aria-labelledby="sal-titulo"
+         data-alumno="@aluId" data-puede-editar="@(Model ? "true" : "false")" data-atendio="@atendio" data-hoy="@hoy" data-ahora="@ahora"
+         data-url-lista="@Url.Action("RegistrosAsync")" data-url-guardar="@Url.Action("GuardarRegistroAsync")" data-url-quitar="@Url.Action("QuitarRegistroAsync")">
+    <div class="widget-header">
+        <div class="row"><div class="col-12"><h4 id="sal-titulo">Vacunas, enfermería y medicación</h4></div></div>
+    </div>
+    <div class="widget-content widget-content-area">
+        <ul class="nav nav-tabs mb-3" role="tablist">
+            <li class="nav-item"><a class="nav-link active" id="sal-t-vacunas" data-toggle="tab" href="#sal-p-vacunas" role="tab" aria-controls="sal-p-vacunas" aria-selected="true">Vacunas <span class="badge outline-badge-primary ml-1" id="sal-n-vacunas">0</span></a></li>
+            <li class="nav-item"><a class="nav-link" id="sal-t-enfermeria" data-toggle="tab" href="#sal-p-enfermeria" role="tab" aria-controls="sal-p-enfermeria" aria-selected="false">Visitas a enfermería <span class="badge outline-badge-primary ml-1" id="sal-n-enfermeria">0</span></a></li>
+            <li class="nav-item"><a class="nav-link" id="sal-t-medicacion" data-toggle="tab" href="#sal-p-medicacion" role="tab" aria-controls="sal-p-medicacion" aria-selected="false">Medicación <span class="badge outline-badge-primary ml-1" id="sal-n-medicacion">0</span></a></li>
+        </ul>
+        <div class="tab-content">
+            <div class="tab-pane fade show active" id="sal-p-vacunas" role="tabpanel" aria-labelledby="sal-t-vacunas">
+                @if (Model) { <div class="mb-3"><button type="button" class="btn btn-primary" data-sal-nuevo="vacunas"><i class="bi bi-plus-lg mr-1" aria-hidden="true"></i> Agregar vacuna</button></div> }
+                <div class="table-responsive"><table class="table table-hover mb-0" id="sal-tabla-vacunas">
+                    <thead><tr><th>Vacuna</th><th>Dosis</th><th>Fecha</th><th>Lote</th><th>Notas</th><th class="text-right"><span class="sr-only">Acciones</span></th></tr></thead><tbody></tbody>
+                </table></div>
+            </div>
+            <div class="tab-pane fade" id="sal-p-enfermeria" role="tabpanel" aria-labelledby="sal-t-enfermeria">
+                @if (Model) { <div class="mb-3"><button type="button" class="btn btn-primary" data-sal-nuevo="enfermeria"><i class="bi bi-plus-lg mr-1" aria-hidden="true"></i> Registrar visita</button></div> }
+                <div class="table-responsive"><table class="table table-hover mb-0" id="sal-tabla-enfermeria">
+                    <thead><tr><th>Fecha y hora</th><th>Motivo</th><th>Atención</th><th>Avisó al encargado</th><th>Atendió</th><th class="text-right"><span class="sr-only">Acciones</span></th></tr></thead><tbody></tbody>
+                </table></div>
+            </div>
+            <div class="tab-pane fade" id="sal-p-medicacion" role="tabpanel" aria-labelledby="sal-t-medicacion">
+                @if (Model) { <div class="mb-3"><button type="button" class="btn btn-primary" data-sal-nuevo="medicacion"><i class="bi bi-plus-lg mr-1" aria-hidden="true"></i> Agregar medicación</button></div> }
+                <div class="table-responsive"><table class="table table-hover mb-0" id="sal-tabla-medicacion">
+                    <thead><tr><th>Medicamento</th><th>Dosis</th><th>Horario</th><th>Desde</th><th>Hasta</th><th>Autorizó</th><th class="text-right"><span class="sr-only">Acciones</span></th></tr></thead><tbody></tbody>
+                </table></div>
+            </div>
+        </div>
+    </div>
+</section>
+
+@if (Model)
+{
+    @* Una sola ventana; sus campos cambian según lo que se agrega (vacuna, visita o medicación). *@
+    <div class="modal fade" id="sal-modal" tabindex="-1" role="dialog" aria-labelledby="sal-modal-titulo" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="sal-modal-titulo"></h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+                </div>
+                <form id="sal-form" novalidate autocomplete="off">
+                    <div class="modal-body">
+                        <div class="alert alert-light-danger" id="sal-error" role="alert" hidden></div>
+                        <input type="hidden" id="sal-id" />
+
+                        <div class="form-row" data-sal-grupo="vacunas">
+                            <div class="col-md-6 form-group">
+                                <label for="v-vacuna">Vacuna</label>
+                                <input id="v-vacuna" class="form-control" list="v-vacunas-lista" maxlength="100" placeholder="Ej. Pentavalente" />
+                                <datalist id="v-vacunas-lista">
+                                    <option value="BCG"></option><option value="Hepatitis B"></option><option value="Pentavalente"></option><option value="Polio"></option>
+                                    <option value="Rotavirus"></option><option value="Neumococo"></option><option value="SRP (sarampión, rubéola y paperas)"></option>
+                                    <option value="DPT"></option><option value="Td (tétanos y difteria)"></option><option value="Influenza"></option>
+                                    <option value="VPH"></option><option value="COVID-19"></option>
+                                </datalist>
+                                <p class="text-danger small mb-0" data-error="Svc_Vacuna"></p>
+                            </div>
+                            <div class="col-md-3 form-group">
+                                <label for="v-dosis">Dosis</label>
+                                <input id="v-dosis" class="form-control" list="v-dosis-lista" maxlength="40" placeholder="Ej. 1.ª dosis" />
+                                <datalist id="v-dosis-lista"><option value="1.ª dosis"></option><option value="2.ª dosis"></option><option value="3.ª dosis"></option><option value="Refuerzo"></option><option value="Dosis única"></option></datalist>
+                                <p class="text-danger small mb-0" data-error="Svc_Dosis"></p>
+                            </div>
+                            <div class="col-md-3 form-group">
+                                <label for="v-fecha">Fecha</label>
+                                <input type="date" id="v-fecha" class="form-control" max="@hoy" />
+                                <p class="text-danger small mb-0" data-error="Svc_Fecha"></p>
+                            </div>
+                            <div class="col-md-4 form-group">
+                                <label for="v-lote">Lote <span class="text-muted">(opcional)</span></label>
+                                <input id="v-lote" class="form-control" maxlength="40" />
+                            </div>
+                            <div class="col-md-8 form-group">
+                                <label for="v-notas">Notas <span class="text-muted">(opcional)</span></label>
+                                <input id="v-notas" class="form-control" maxlength="300" />
+                            </div>
+                        </div>
+
+                        <div class="form-row" data-sal-grupo="enfermeria" hidden>
+                            <div class="col-md-4 form-group">
+                                <label for="e-fecha">Fecha y hora</label>
+                                <input type="datetime-local" id="e-fecha" class="form-control" max="@ahora" />
+                                <p class="text-danger small mb-0" data-error="Sen_FechaHora"></p>
+                            </div>
+                            <div class="col-md-8 form-group">
+                                <label for="e-motivo">Motivo de la visita</label>
+                                <input id="e-motivo" class="form-control" maxlength="300" placeholder="Ej. Dolor de cabeza, golpe en el recreo" />
+                                <p class="text-danger small mb-0" data-error="Sen_Motivo"></p>
+                            </div>
+                            <div class="col-12 form-group">
+                                <label for="e-atencion">Qué se hizo <span class="text-muted">(atención dada)</span></label>
+                                <textarea id="e-atencion" class="form-control" rows="3" maxlength="1000"></textarea>
+                            </div>
+                            <div class="col-md-5 form-group">
+                                <label for="e-atendio">Quién atendió</label>
+                                <input id="e-atendio" class="form-control" maxlength="100" />
+                                <p class="text-danger small mb-0" data-error="Sen_Atendio"></p>
+                            </div>
+                            <div class="col-md-7 form-group">
+                                <div class="custom-control custom-switch mb-2 mt-md-4">
+                                    <input type="checkbox" class="custom-control-input" id="e-aviso" />
+                                    <label class="custom-control-label" for="e-aviso">Se avisó al encargado</label>
+                                </div>
+                                <input id="e-aviso-detalle" class="form-control" maxlength="200" placeholder="A quién y cómo (ej. mamá, por llamada)" hidden />
+                            </div>
+                        </div>
+
+                        <div class="form-row" data-sal-grupo="medicacion" hidden>
+                            <div class="col-md-6 form-group">
+                                <label for="m-medicamento">Medicamento</label>
+                                <input id="m-medicamento" class="form-control" maxlength="100" />
+                                <p class="text-danger small mb-0" data-error="Smd_Medicamento"></p>
+                            </div>
+                            <div class="col-md-6 form-group">
+                                <label for="m-dosis">Dosis</label>
+                                <input id="m-dosis" class="form-control" maxlength="60" placeholder="Ej. 5 ml, 1 tableta" />
+                                <p class="text-danger small mb-0" data-error="Smd_Dosis"></p>
+                            </div>
+                            <div class="col-12 form-group">
+                                <label for="m-horario">Horario</label>
+                                <input id="m-horario" class="form-control" maxlength="100" placeholder="Ej. 12:00 después del almuerzo" />
+                                <p class="text-danger small mb-0" data-error="Smd_Horario"></p>
+                            </div>
+                            <div class="col-md-4 form-group">
+                                <label for="m-desde">Desde</label>
+                                <input type="date" id="m-desde" class="form-control" />
+                                <p class="text-danger small mb-0" data-error="Smd_Desde"></p>
+                            </div>
+                            <div class="col-md-4 form-group">
+                                <label for="m-hasta">Hasta <span class="text-muted">(opcional)</span></label>
+                                <input type="date" id="m-hasta" class="form-control" />
+                                <p class="text-danger small mb-0" data-error="Smd_Hasta"></p>
+                            </div>
+                            <div class="col-md-4 form-group">
+                                <label for="m-autoriza">Autorizado por</label>
+                                <input id="m-autoriza" class="form-control" maxlength="100" placeholder="Encargado o médico" />
+                                <p class="text-danger small mb-0" data-error="Smd_AutorizadoPor"></p>
+                            </div>
+                            <div class="col-12 form-group">
+                                <label for="m-notas">Notas <span class="text-muted">(opcional)</span></label>
+                                <input id="m-notas" class="form-control" maxlength="300" />
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn" data-dismiss="modal">Cancelar</button>
+                        <button type="submit" class="btn btn-primary" id="sal-guardar">Guardar</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+}

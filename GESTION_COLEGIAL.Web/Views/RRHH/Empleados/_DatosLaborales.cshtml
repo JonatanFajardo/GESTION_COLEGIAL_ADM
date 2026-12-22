@@ -1,0 +1,13 @@
+@* Tarjeta "Datos laborales" (fecha de ingreso, contrato, contacto de emergencia; salario y cuenta solo con permiso).
+   La rellena laboral.js desde /Empleados/LaboralAsync. Uso: <partial name="_DatosLaborales" model="empId" /> o sin modelo
+   y llamar Laboral.cargar(id) cuando se elija el empleado. *@
+@model int?
+<div class="statbox widget box box-shadow mb-4" id="laboral-card" data-url="@Url.Action("LaboralAsync", "Empleados")" data-emp="@(Model ?? 0)">
+    <div class="widget-header">
+        <div class="row"><div class="col-12"><h4><i class="bi bi-briefcase mr-1"></i> Datos laborales</h4></div></div>
+    </div>
+    <div class="widget-content widget-content-area">
+        <div id="laboral-cuerpo" class="text-muted small">Cargando...</div>
+    </div>
+</div>
+<script src="~/Content/js/pages/rrhh/laboral.js" defer></script>

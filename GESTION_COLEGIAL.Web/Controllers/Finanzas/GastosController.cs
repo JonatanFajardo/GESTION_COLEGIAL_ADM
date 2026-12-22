@@ -28,6 +28,8 @@ namespace GESTION_COLEGIAL.UI.Controllers
             PuedeRegistrar = PuedeRegistrar(),
             PuedeCerrarMes = PuedeCerrarMes(),
             VeNomina = Puede("Nomina Docentes"),
+            VeOtrosIngresos = Puede("Otros ingresos"),
+            PuedeRegistrarIngresos = Puede(OtrosIngresosController.PantallaRegistrar),
             Hoy = Hoy.ToString("yyyy-MM-dd"),
             Anio = Hoy.Year
         });

@@ -108,7 +108,7 @@
                     </div>
                     <div class="d-flex align-items-start mb-3">
                         <i class="bi bi-calendar2-heart text-primary mr-3 mt-1"></i>
-                        <div><p class="text-muted small mb-0">Fecha de Nacimiento</p><p class="font-weight-bold mb-0">@Model.Per_FechaNacimiento.ToString("dd/MM/yyyy")</p></div>
+                        <div><p class="text-muted small mb-0">Fecha de Nacimiento</p><p class="font-weight-bold mb-0">@(Model.Per_FechaNacimiento.Year < 1900 ? "—" : Model.Per_FechaNacimiento.ToString("dd/MM/yyyy"))</p></div>
                     </div>
                     <div class="d-flex align-items-start">
                         <i class="bi @sexoIcono text-primary mr-3 mt-1"></i>
@@ -180,7 +180,7 @@
                     <div>
                         <p class="text-muted small mb-0">Registrado por</p>
                         <p class="font-weight-bold mb-0">@(string.IsNullOrEmpty(Model.Per_UsuarioRegistraNombre) ? "—" : Model.Per_UsuarioRegistraNombre)</p>
-                        <p class="text-muted small mb-0"><i class="bi bi-clock mr-1"></i>@Model.Per_FechaRegistra.ToString("dd/MM/yyyy HH:mm")</p>
+                        <p class="text-muted small mb-0"><i class="bi bi-clock mr-1"></i>@(Model.Per_FechaRegistra.Year < 1900 ? "—" : Model.Per_FechaRegistra.ToString("dd/MM/yyyy HH:mm"))</p>
                     </div>
                 </div>
                 @if (Model.Per_FechaModifica.HasValue)
@@ -197,6 +197,8 @@
             </div>
         </div>
     </div>
+
+    <partial name="_DatosLaborales" model="(int?)Model.Emp_Id" />
 
 </div>
 
