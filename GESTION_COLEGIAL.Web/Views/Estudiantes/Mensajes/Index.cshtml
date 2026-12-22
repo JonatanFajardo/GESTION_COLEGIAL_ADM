@@ -1,124 +1,86 @@
 @{
     ViewBag.Title = "Mensajes a Encargados";
-    Layout = "~/Views/Shared/_Layout.cshtml";
+    string usuario = Session["Username"] as string ?? "anonimo";
 }
 @section Styles{
+    <link href="~/css/pages/estudiantes/estudiantes-extra.css" rel="stylesheet" asp-append-version="true" />
 }
-
 <div class="breadcrumb-wrapper-content">
     <nav class="breadcrumb-style-one" aria-label="breadcrumb">
         <ol class="breadcrumb">
             <li class="breadcrumb-item"><a href="/">Inicio</a></li>
-            <li class="breadcrumb-item active">Mensajes a Encargados</li>
+            <li class="breadcrumb-item">Alumnos</li>
+            <li class="breadcrumb-item active" aria-current="page">Mensajes a encargados</li>
         </ol>
     </nav>
 </div>
 
 <div class="d-flex flex-wrap align-items-center justify-content-between layout-top-spacing mb-4 widget encabezado-pagina">
     <div class="mr-3">
-        <h4 class="mb-1">Mensajes a Encargados</h4>
-        <p class="text-muted mb-0">Envie mensajes a los encargados de los alumnos</p>
+        <h4 class="mb-1">Mensajes a encargados</h4>
+        <p class="text-muted mb-0">Escriba a la familia de un alumno. Ellos lo leen y responden desde el portal de padres, y la conversación queda en un solo hilo.</p>
     </div>
     <div class="mt-2 mt-md-0">
-        <button class="btn btn-primary" data-toggle="modal" data-target="#modal-nuevo">
-            <i class="bi bi-plus-lg mr-1"></i> Nuevo Mensaje
-        </button>
+        <button class="btn btn-primary" type="button" id="men-nuevo"><i class="bi bi-plus-lg mr-1" aria-hidden="true"></i> Nuevo mensaje</button>
     </div>
 </div>
 
-<div class="fluid-container">
-    <div class="statbox widget box box-shadow">
-        <div class="widget-content widget-content-area">
-            <div class="table-responsive">
-                <table class="table table-hover nowrap" id="datatable-mensajes">
-                    <thead>
-                        <tr>
-                            <th>Alumno</th>
-                            <th>Asunto</th>
-                            <th>Resumen</th>
-                            <th>Fecha</th>
-                            <th>Estado</th>
-                            <th>Acciones</th>
-                        </tr>
-                    </thead>
-                </table>
-            </div>
+<section class="statbox widget box box-shadow mb-4">
+    <div class="widget-content widget-content-area">
+        <div class="custom-control custom-switch mb-3">
+            <input type="checkbox" class="custom-control-input" id="men-solo-sin-leer" />
+            <label class="custom-control-label" for="men-solo-sin-leer">Solo con respuestas de la familia sin leer</label>
         </div>
+        <div id="tabla-mensajes" data-usuario="@usuario" data-url-hilo="@Url.Action("Hilo")"></div>
     </div>
-</div>
+</section>
 
-<!-- Modal Nuevo Mensaje -->
-<div class="modal fade" id="modal-nuevo" tabindex="-1" role="dialog" data-backdrop="static">
+<div class="modal fade" id="men-modal" tabindex="-1" role="dialog" aria-labelledby="men-modal-titulo" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg" role="document">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title">Nuevo Mensaje</h5>
-                <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button>
+                <h5 class="modal-title" id="men-modal-titulo">Nuevo mensaje</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
             </div>
-            <form id="form-nuevo">
+            <form id="men-form" novalidate autocomplete="off">
+                @Html.AntiForgeryToken()
                 <div class="modal-body">
-                    <div>
-                        <div class="row">
-                            <div class="col-md-12 form-group">
-                                <label>Alumno *</label>
-                                <select name="Alu_Id" class="custom-select" required>
-                                    <option value="">-- Seleccione Alumno --</option>
-                                </select>
-                            </div>
-                            <div class="col-md-12 form-group">
-                                <label>Asunto *</label>
-                                <input type="text" name="Msg_Asunto" class="form-control"
-                                       maxlength="200" placeholder="Asunto del mensaje" required />
-                            </div>
-                            <div class="col-md-12 form-group">
-                                <label>Contenido *</label>
-                                <textarea name="Msg_Contenido" class="form-control"
-                                          rows="5" placeholder="Escriba el mensaje aqui..." required></textarea>
-                            </div>
-                        </div>
+                    <div class="alert alert-light-danger" id="men-error" role="alert" hidden></div>
+                    <div class="form-group">
+                        <label for="men-buscar">Alumno</label>
+                        <input type="search" id="men-buscar" class="form-control mb-2" placeholder="Escriba parte del nombre para buscar" />
+                        <select id="men-alumno" class="custom-select" size="5"></select>
+                        <p class="text-danger small mb-0" data-error="alumno"></p>
+                    </div>
+                    <div class="form-group">
+                        <label for="men-asunto">Asunto</label>
+                        <input id="men-asunto" class="form-control" maxlength="200" />
+                        <p class="text-danger small mb-0" data-error="asunto"></p>
+                    </div>
+                    <div class="form-group">
+                        <label for="men-contenido">Mensaje</label>
+                        <textarea id="men-contenido" class="form-control" rows="5" maxlength="4000"></textarea>
+                        <p class="text-danger small mb-0" data-error="contenido"></p>
+                    </div>
+                    <div class="form-group mb-0">
+                        <label for="men-archivos">Adjuntos <span class="text-muted">(opcional · PDF, JPG, PNG, DOCX o XLSX · máximo 5 MB cada uno)</span></label>
+                        <input type="file" id="men-archivos" class="form-control-file" multiple accept=".pdf,.jpg,.jpeg,.png,.docx,.xlsx" />
                     </div>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn" data-dismiss="modal">Cancelar</button>
-                    <button type="submit" class="btn btn-primary">Enviar</button>
+                    <button type="submit" class="btn btn-primary" id="men-enviar">Enviar</button>
                 </div>
             </form>
         </div>
     </div>
 </div>
 
-<!-- Modal Ver Mensaje -->
-<div class="modal fade" id="modal-ver" tabindex="-1" role="dialog">
-    <div class="modal-dialog modal-dialog-centered modal-lg" role="document">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="ver-asunto"></h5>
-                <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button>
-            </div>
-            <div class="modal-body">
-                <div>
-                    <p><strong>Alumno:</strong> <span id="ver-alumno"></span></p>
-                    <p><strong>Fecha:</strong> <span id="ver-fecha"></span></p>
-                    <p><strong>Estado:</strong> <span id="ver-estado"></span></p>
-                    <hr />
-                    <div id="ver-contenido" style="white-space: pre-wrap;"></div>
-                </div>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn" data-dismiss="modal">Cerrar</button>
-            </div>
-        </div>
-    </div>
-</div>
-
 @section Scripts{
-    <script src="~/Content/js/pages/estudiantes/mensajes.js"></script>
+    <partial name="_GcTabla" />
+    <script src="~/Content/js/pages/estudiantes/mensajes.js" asp-append-version="true"></script>
     <script>
-        Mensajes.init(
-            "@Url.Action("ListAsync")",
-            "@Url.Action("CreateAsync")",
-            "@Url.Action("DeleteAsync")",
-            "@Url.Action("DropdownsAsync")"
-        );
+        Mensajes.init({ urlHilos: "@Url.Action("HilosAsync")", urlAlumnos: "@Url.Action("AlumnosAsync")", urlNuevo: "@Url.Action("NuevoAsync")",
+                        urlSubir: "@Url.Action("SubirAsync", "Adjuntos")" });
     </script>
 }

@@ -36,17 +36,38 @@ var CentroAnuncios = (function () {
                 alert("Elija el grupo al que va dirigido el anuncio.");
                 return;
             }
+            var archivos = $("#anu-archivos")[0].files;
             $.post(urlCreate, $(this).serialize(), function (res) {
                 if (res && res.success) {
                     $("#modal-nuevo").modal("hide");
                     $("#form-nuevo")[0].reset();
                     reiniciarPublico();
                     llenarTipos();
-                    cargarAnuncios();
+                    // Sube los adjuntos al anuncio recién creado, uno por uno.
+                    var p = $.Deferred().resolve();
+                    $.each(archivos, function (_, f) {
+                        p = p.then(function () {
+                            var q = $.Deferred(), d = new FormData();
+                            d.append("entidad", "Anuncio"); d.append("id", res.anuId); d.append("archivo", f);
+                            $.ajax({ url: UrlSubirAdjunto, type: "POST", data: d, processData: false, contentType: false, dataType: "json" })
+                                .done(function () { q.resolve(); })
+                                .fail(function (xhr) {
+                                    var m = f.name; try { m += ": " + JSON.parse(xhr.responseText).message; } catch (e) { }
+                                    alert("No se adjuntó " + m); q.resolve();
+                                });
+                            return q;
+                        });
+                    });
+                    p.then(cargarAnuncios);
                 } else {
                     alert((res && res.message) || "No se pudo publicar el anuncio. Intente de nuevo.");
                 }
             });
+        });
+
+        $(document).on("click", ".btn-adjuntos-anuncio", function () {
+            Adjuntos.establecer("#adjuntos-anuncio", $(this).data("id"));
+            $("#modal-adjuntos-anuncio").modal("show");
         });
 
         $(document).on("click", ".btn-eliminar-anuncio", function () {
@@ -227,6 +248,9 @@ var CentroAnuncios = (function () {
                 +         diasHtml
                 +       '</div>'
                 +       '<div class="text-right mt-3">'
+                +         '<button type="button" class="btn btn-sm btn-outline-primary btn-adjuntos-anuncio mr-1" data-id="' + a.Anu_Id + '">'
+                +           '<i class="fa-solid fa-paperclip fa-xs mr-1"></i> Adjuntos'
+                +         '</button>'
                 +         '<button type="button" class="btn btn-sm btn-outline-danger btn-eliminar-anuncio" data-id="' + a.Anu_Id + '">'
                 +           '<i class="fa-solid fa-trash fa-xs mr-1"></i> Eliminar'
                 +         '</button>'

@@ -1,0 +1,78 @@
+@* Ventanas de Retirar y Reingresar un alumno (ficha del alumno y reporte de altas y bajas).
+   Las abre alumno-retiro.js desde cualquier botón con data-retirar="Alu_Id" o data-reingresar="Alu_Id".
+   Parámetros en ViewData: UrlRetirar, UrlReingresar. *@
+@Html.AntiForgeryToken()
+<div class="modal fade" id="modal-retiro" tabindex="-1" role="dialog" aria-labelledby="modal-retiro-titulo" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modal-retiro-titulo">Retirar alumno</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+            </div>
+            <form id="form-retiro" novalidate data-url="@ViewData["UrlRetirar"]">
+                <div class="modal-body">
+                    <p class="mb-3">Va a retirar a <strong id="retiro-nombre"></strong>. Pasará a estado <em>Retirado</em> y saldrá de las listas activas; su historial (notas, pagos, asistencia) se conserva y podrá reingresar después.</p>
+                    <div class="alert alert-light-danger" id="retiro-error" role="alert" hidden></div>
+                    <input type="hidden" id="retiro-alumno" />
+                    <div class="form-group">
+                        <label for="retiro-fecha">Fecha del retiro</label>
+                        <input type="date" id="retiro-fecha" class="form-control" required />
+                        <p class="text-danger small mb-0" data-error="fecha"></p>
+                    </div>
+                    <div class="form-group">
+                        <label for="retiro-motivo">Motivo</label>
+                        <select id="retiro-motivo" class="custom-select" required>
+                            <option value="">Elija un motivo</option>
+                            <option value="traslado">Traslado a otro centro</option>
+                            <option value="domicilio">Cambio de domicilio</option>
+                            <option value="economico">Motivo económico</option>
+                            <option value="otro">Otro motivo</option>
+                        </select>
+                        <p class="text-danger small mb-0" data-error="motivo"></p>
+                    </div>
+                    <div class="form-group mb-0">
+                        <label for="retiro-obs">Observación <span class="text-muted" id="retiro-obs-ayuda">(opcional)</span></label>
+                        <textarea id="retiro-obs" class="form-control" rows="3" maxlength="500" placeholder="Por ejemplo: a qué colegio se traslada"></textarea>
+                        <p class="text-danger small mb-0" data-error="observacion"></p>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn" data-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-danger" id="retiro-guardar">Retirar alumno</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="modal-reingreso" tabindex="-1" role="dialog" aria-labelledby="modal-reingreso-titulo" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modal-reingreso-titulo">Reingresar alumno</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+            </div>
+            <form id="form-reingreso" novalidate data-url="@ViewData["UrlReingresar"]">
+                <div class="modal-body">
+                    <p class="mb-3"><strong id="reingreso-nombre"></strong> volverá a estado <em>Activo</em>. Si su sección sigue abierta y tiene cupo, su inscripción del año se reactiva sola.</p>
+                    <div class="alert alert-light-danger" id="reingreso-error" role="alert" hidden></div>
+                    <input type="hidden" id="reingreso-alumno" />
+                    <div class="form-group">
+                        <label for="reingreso-fecha">Fecha del reingreso</label>
+                        <input type="date" id="reingreso-fecha" class="form-control" required />
+                        <p class="text-danger small mb-0" data-error="fecha"></p>
+                    </div>
+                    <div class="form-group mb-0">
+                        <label for="reingreso-obs">Observación <span class="text-muted">(opcional)</span></label>
+                        <textarea id="reingreso-obs" class="form-control" rows="3" maxlength="500"></textarea>
+                        <p class="text-danger small mb-0" data-error="observacion"></p>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn" data-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary" id="reingreso-guardar">Reingresar alumno</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

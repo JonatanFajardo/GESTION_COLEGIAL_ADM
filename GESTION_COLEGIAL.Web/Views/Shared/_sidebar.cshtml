@@ -186,7 +186,7 @@
             }
             *@
 
-            @if (tiene("Listado de alumnos") || tiene("Directorio de Contacto") || tiene("Pirámide de Matrícula") || tiene("Mensajes a Encargados") || tiene("Documentos alumno") || tiene("Matrícula nueva") || tiene("Fichas de salud") || tiene("Carnets y etiquetas") || tiene("Lista de espera") || tiene("Invitaciones al portal") || tiene("Solicitudes del portal"))
+            @if (tiene("Listado de alumnos") || tiene("Directorio de Contacto") || tiene("Pirámide de Matrícula") || tiene("Mensajes a Encargados") || tiene("Documentos alumno") || tiene("Matrícula nueva") || tiene("Fichas de salud") || tiene("Carnets y etiquetas") || tiene("Lista de espera") || tiene("Altas y bajas de alumnos") || tiene("Invitaciones al portal") || tiene("Solicitudes del portal"))
             {
                 <li class="menu">
                     <a href="#Alumnos" data-toggle="collapse" aria-expanded="false" class="dropdown-toggle">
@@ -218,8 +218,8 @@
                         @if (tiene("Solicitudes del portal") || esAdmin) { <li>@enlace("Solicitudes del portal",   "Index", "SolicitudesPortal")</li> }
                         @* Parentescos → consolidado en hub "Catálogos Comunes" (CatalogosComunes). Link suelto deshabilitado (test §7, ver TODO.md). Controller Parentescos sigue vivo: el hub lo reutiliza.
                         @if (tiene("Listado de parentescos"))    { <li>@Html.ActionLink("Parentescos",          "Index", "Parentescos")</li> } *@
-                        @* Mensajes a Encargados: deshabilitado temporalmente — hoy solo persiste en DB sin envío real; ver TODO.md para decisión de producto (SMTP vs portal encargados) *@
-                        @*@if (tiene("Mensajes a Encargados"))     { <li>@Html.ActionLink("Mensajes a Encargados","Index", "Mensajes")</li> }*@
+                        @if (tiene("Mensajes a Encargados") || esAdmin) { <li>@Html.ActionLink("Mensajes a encargados","Index", "Mensajes")</li> }
+                        @if (tiene("Altas y bajas de alumnos") || esAdmin) { <li>@Html.ActionLink("Altas y bajas","Index", "MovimientosAlumno")</li> }
                     </ul>
                 </li>
             }

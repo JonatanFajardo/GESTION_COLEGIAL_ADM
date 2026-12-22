@@ -26,6 +26,7 @@ namespace GESTION_COLEGIAL.UI.Controllers
         public const string PantallaMatricula = "Matrícula nueva";
 
         private readonly ListaEsperaService _service = new ListaEsperaService();
+        private readonly EstudiantesApiService _api = new EstudiantesApiService();
         private readonly AlumnosService _alumnos = new AlumnosService();
         private readonly ParentescosService _parentescos = new ParentescosService();
         private readonly AnioConexionService _anioConexion = new AnioConexionService();
@@ -82,6 +83,19 @@ namespace GESTION_COLEGIAL.UI.Controllers
 
         /// <summary>Aspirantes del año en el orden de la cola (para la tabla).</summary>
         [HttpGet]
+        /// <summary>Solicitudes que llegaron por el formulario público y Secretaría todavía no revisa.</summary>
+        public async Task<ActionResult> PendientesAsync() =>
+            Json(new { data = await _api.ListaAsync("Preinscripcion/PendientesAsync") });
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<ActionResult> RevisarAsync(int aspId)
+        {
+            if (!PuedeGestionar()) return Json(new { success = false, message = "No tiene permiso para gestionar la lista de espera." });
+            var r = await _api.PostAsync("Preinscripcion/RevisarAsync", new { Asp_Id = aspId, Usuario = GetUsuarioId() });
+            return r.Error ? Json(new { success = false, message = r.Mensaje }) : Json(new { success = true, message = "Solicitud marcada como revisada." });
+        }
+
         public async Task<ActionResult> ListAsync(int aniId) => AjaxResult(await _service.ListAsync(aniId));
 
         /// <summary>Cupo y demanda por grado del año (resumen y tarjetas).</summary>
