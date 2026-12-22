@@ -161,9 +161,19 @@ $(function () {
         $("#dep-fecha").val(HOY); $("#dep-monto").val(""); $("#dep-referencia").val(""); $("#dep-nota").val("");
         if ($("#dep-cuenta option").length > 1) $("#dep-cuenta").val("");
         error($("#dep-error"), ""); quitarConfirmacion(); pintarCaja();
+        modoRegistro(true);
+        if (window.Adjuntos) Adjuntos.establecer("#adjuntos-deposito", 0);
         $("#dep-modal").modal("show");
     });
     $("#dep-monto").on("input", function () { quitarConfirmacion(); pintarCaja(); });
+    // Registrado el depósito, la ventana se queda para adjuntar la boleta (un depósito no se corrige: se anula).
+    function modoRegistro(registro) {
+        $("#dep-guardar").toggle(registro);
+        $("#dep-modal-titulo").text(registro ? "Registrar depósito" : "Depósito registrado");
+        $("#dep-modal .form-control, #dep-modal .custom-select").prop("disabled", !registro);
+        $("#dep-modal [data-dismiss=modal]").first().text(registro ? "Cancelar" : "Cerrar");
+        if (registro) $("#dep-error").removeClass("text-success").addClass("text-danger");
+    }
     $("#dep-guardar").on("click", function () {
         var $b = $(this), $e = $("#dep-error");
         var datos = { Cba_Id: +$("#dep-cuenta").val() || 0, Dep_Fecha: $("#dep-fecha").val() || null, Dep_Monto: parseFloat($("#dep-monto").val()) || 0,
@@ -176,7 +186,15 @@ $(function () {
         error($e, "");
         $b.prop("disabled", true);
         enviar("/DepositosBanco/GuardarAsync", datos).done(function (r) {
-            if (r && r.success) { $("#dep-modal").modal("hide"); Caja.avisar("success", r.message); recargar(); cargarEfectivo(); cargarCuentas(); return; }
+            if (r && r.success) {
+                Caja.avisar("success", r.message); recargar(); cargarEfectivo(); cargarCuentas();
+                if (r.id && window.Adjuntos) {
+                    modoRegistro(false);
+                    Adjuntos.establecer("#adjuntos-deposito", r.id);
+                    $e.removeClass("text-danger").addClass("text-success").text("Registrado. Si tiene la boleta, adjúntela aquí; si no, cierre la ventana.").removeAttr("hidden");
+                } else { $("#dep-modal").modal("hide"); }
+                return;
+            }
             if (r && r.confirmar) $("#dep-confirmar-box").removeAttr("hidden");
             error($e, (r && r.message) || "No se pudo registrar el depósito.");
         }).fail(function (x) { error($e, Caja.errorDe(x)); }).always(function () { $b.prop("disabled", false); });
@@ -202,6 +220,7 @@ $(function () {
                     (x.Ehi_Detalle ? '<div class="small">' + esc(x.Ehi_Detalle) + "</div>" : "") + "</li>";
             }).join("") : '<li class="text-muted">Sin movimientos registrados.</li>');
         }).fail(function () { $h.html('<li class="text-danger">No se pudo cargar el historial.</li>'); });
+        if (window.Adjuntos) Adjuntos.establecer("#adjuntos-deposito-detalle", d.Dep_Id);
         $("#dep-modal-detalle").modal("show");
     });
     $("#tabla-depositos").on("click", ".dep-anular", function () {

@@ -22,6 +22,7 @@
     </div>
     <div class="mt-2 ml-auto acciones-cuenta d-none">
         <button type="button" class="btn btn-outline-primary mr-2 mb-1" id="btn-imprimir"><i class="bi bi-printer mr-1"></i> Imprimir</button>
+        <button type="button" class="btn btn-outline-primary mr-2 mb-1" id="btn-correo"><i class="bi bi-envelope mr-1"></i> Enviar por correo</button>
         @if (puedeCorregir)
         {
             <button type="button" class="btn btn-outline-primary mr-2 mb-1" data-accion="devolver" id="btn-devolver" disabled><i class="bi bi-arrow-counterclockwise mr-1"></i> Devolver dinero</button>
@@ -204,8 +205,11 @@
     </div>
 }
 
+<partial name="_EnviarCorreoCobro" />
+
 @section Scripts{
     <script src="~/Content/js/pages/finanzas/caja-comun.js" asp-append-version="true"></script>
+    <script src="~/Content/js/pages/finanzas/correo-cobro.js" asp-append-version="true"></script>
     <script src="~/Content/js/pages/finanzas/estadocuenta.js" asp-append-version="true"></script>
     <script>
         CuentaAlumno.init({

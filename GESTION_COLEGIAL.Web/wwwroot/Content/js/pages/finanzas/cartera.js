@@ -104,9 +104,81 @@ var Cartera = (function () {
         });
         $("#sc-btn-enviar").on("click", enviarSolicitud);
 
+        // Exportar a Excel / PDF lo que se ve en la pestaña activa
+        if (window.GcExportar) GcExportar.barra("#cartera-exportar", opcionesExportar);
+
         // Tab por defecto
         activarTab("nivel");
     };
+
+    // ─── Exportar (Excel / PDF) ──────────────────────────────────────────────────
+    function conSaldo() { return pendRows.filter(function (r) { return num(r.Cco_MontoPendiente) > 0; }); }
+    function diasDe(r) { var d = parseInt(r.DiasVencida, 10); return isNaN(d) ? 0 : d; }
+    function sumar(filas, col) { return filas.reduce(function (s, f) { return s + (parseFloat(f[col]) || 0); }, 0); }
+    function hoyTxt() { return new Date().toLocaleDateString("es-HN"); }
+
+    function pendFiltradas() {
+        var q = ($("#cartera-pend-buscar").val() || "").toLowerCase().trim();
+        var estado = $("#cartera-pend-estado").val();
+        var concepto = $("#cartera-pend-concepto").val();
+        return pendRows.filter(function (r) {
+            if (concepto && (r.Cpa_Descripcion || "") !== concepto) return false;
+            if (q && (r.Alu_NombreCompleto || "").toLowerCase().indexOf(q) < 0 && (r.Cpa_Descripcion || "").toLowerCase().indexOf(q) < 0) return false;
+            var dias = diasDe(r);
+            if (estado === "vencido" && dias <= 0) return false;
+            if (estado === "hoy" && dias !== 0) return false;
+            if (estado === "proximo" && !(dias < 0 && dias >= -7)) return false;
+            return true;
+        });
+    }
+
+    function opcionesExportar() {
+        var base = conSaldo(), filas, cols, titulo, archivo, total;
+        if (tabActiva === "aging") {
+            titulo = "Antigüedad de saldos"; archivo = "cartera-antiguedad";
+            cols = [{ t: "Alumno" }, { t: "Curso" }, { t: "Sección" }, { t: "Concepto" }, { t: "Tramo" }, { t: "Días vencida", num: true }, { t: "Saldo pendiente", dinero: true }];
+            filas = base.slice().sort(function (a, b) { return diasDe(b) - diasDe(a) || num(b.Cco_MontoPendiente) - num(a.Cco_MontoPendiente); }).map(function (r) {
+                var d = diasDe(r);
+                return [r.Alu_NombreCompleto || "", r.Cur_Nombre || "", r.Sec_Descripcion || "", r.Cpa_Descripcion || "", PEND_BUCKETS[aging5(d)], d > 0 ? d : 0, num(r.Cco_MontoPendiente)];
+            });
+            total = ["Total (" + filas.length + " cuentas)", "", "", "", "", "", sumar(filas, 6)];
+        } else if (tabActiva === "top") {
+            titulo = "Mayores deudores"; archivo = "cartera-mayores-deudores";
+            cols = [{ t: "N.º", num: true }, { t: "Alumno" }, { t: "Curso" }, { t: "Sección" }, { t: "Cuentas", num: true }, { t: "Días de mayor atraso", num: true }, { t: "Deuda total", dinero: true }];
+            var byAlu = {};
+            base.forEach(function (r) {
+                var o = byAlu[r.Alu_Id] || (byAlu[r.Alu_Id] = { n: r.Alu_NombreCompleto || "", cur: r.Cur_Nombre || "", sec: r.Sec_Descripcion || "", c: 0, dias: 0, deuda: 0 });
+                o.c++; o.deuda += num(r.Cco_MontoPendiente); if (diasDe(r) > o.dias) o.dias = diasDe(r);
+            });
+            var arr = Object.keys(byAlu).map(function (k) { return byAlu[k]; }).sort(function (a, b) { return b.deuda - a.deuda; });
+            filas = arr.map(function (o, i) { return [i + 1, o.n, o.cur, o.sec, o.c, o.dias, o.deuda]; });
+            total = ["", "Total (" + filas.length + " alumnos)", "", "", sumar(filas, 4), "", sumar(filas, 6)];
+        } else if (tabActiva === "pend") {
+            titulo = "Cuentas pendientes"; archivo = "cartera-pendientes";
+            cols = [{ t: "Alumno" }, { t: "Curso" }, { t: "Sección" }, { t: "Concepto" }, { t: "Estado" }, { t: "Original", dinero: true }, { t: "Pagado", dinero: true }, { t: "Pendiente", dinero: true }];
+            filas = pendFiltradas().filter(function (r) { return num(r.Cco_MontoPendiente) > 0; })
+                .sort(function (a, b) { return diasDe(b) - diasDe(a); }).map(function (r) {
+                    var d = diasDe(r);
+                    var est = d > 0 ? d + " días vencida" : (d === 0 ? "Vence hoy" : Math.abs(d) + " días por vencer");
+                    return [r.Alu_NombreCompleto || "", r.Cur_Nombre || "", r.Sec_Descripcion || "", r.Cpa_Descripcion || "", est, num(r.Cco_MontoOriginal), num(r.Cco_MontoTotal), num(r.Cco_MontoPendiente)];
+                });
+            total = ["Total (" + filas.length + " cuentas)", "", "", "", "", sumar(filas, 5), sumar(filas, 6), sumar(filas, 7)];
+        } else {
+            titulo = "Deuda por curso y sección"; archivo = "cartera-por-nivel";
+            cols = [{ t: "Curso" }, { t: "Sección" }, { t: "Alumno" }, { t: "Cuentas", num: true }, { t: "Días de mayor atraso", num: true }, { t: "Pendiente", dinero: true }, { t: "Vencido", dinero: true }];
+            var g = {};
+            base.forEach(function (r) {
+                var k = (r.Cur_Nombre || "Sin curso") + "|" + (r.Sec_Descripcion || "Sin sección") + "|" + r.Alu_Id;
+                var o = g[k] || (g[k] = { cur: r.Cur_Nombre || "Sin curso", sec: r.Sec_Descripcion || "Sin sección", n: r.Alu_NombreCompleto || "", c: 0, dias: 0, pend: 0, venc: 0 });
+                o.c++; o.pend += num(r.Cco_MontoPendiente); if (diasDe(r) > 0) o.venc += num(r.Cco_MontoPendiente); if (diasDe(r) > o.dias) o.dias = diasDe(r);
+            });
+            filas = Object.keys(g).map(function (k) { return g[k]; })
+                .sort(function (a, b) { return a.cur.localeCompare(b.cur) || a.sec.localeCompare(b.sec) || b.pend - a.pend; })
+                .map(function (o) { return [o.cur, o.sec, o.n, o.c, o.dias, o.pend, o.venc]; });
+            total = ["Total (" + filas.length + " alumnos)", "", "", sumar(filas, 3), "", sumar(filas, 5), sumar(filas, 6)];
+        }
+        return { archivo: archivo, titulo: titulo, subtitulo: "Cartera al " + hoyTxt(), columnas: cols, filas: filas, totales: total };
+    }
 
     // ─── Solicitar cobro (simulación de correo a encargados) ─────────────────────
     var scopeSel = "todos";

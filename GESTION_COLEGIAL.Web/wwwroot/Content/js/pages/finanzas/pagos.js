@@ -125,9 +125,14 @@ $(function () {
               accessorDownload: function (v, d) { return v || d.NumeroReferencia || ""; } },
             { title: "Concepto / nota", field: "Observaciones", minWidth: 140 },
             { title: "Cajero", field: "Usuario", width: 120 },
-            { title: "Acciones", field: "Acciones", headerSort: false, hozAlign: "center", width: 75, download: false,
+            { title: "Acciones", field: "Acciones", headerSort: false, hozAlign: "center", width: 135, download: false,
               formatter: function (c) {
-                  return '<button type="button" class="btn btn-sm btn-outline-primary recibo-btn" title="Imprimir recibo" aria-label="Imprimir recibo" data-id="' + c.getData().PagoId + '"><i class="bi bi-printer"></i></button>';
+                  var d = c.getData();
+                  return '<div class="d-flex justify-content-center">' +
+                      '<button type="button" class="btn btn-sm btn-outline-primary px-2 mr-1 recibo-btn" title="Imprimir recibo" aria-label="Imprimir recibo" data-id="' + d.PagoId + '"><i class="bi bi-printer"></i></button>' +
+                      '<button type="button" class="btn btn-sm btn-outline-primary px-2 mr-1 comprobante-btn" title="Comprobante adjunto (boleta, voucher)" aria-label="Comprobante adjunto" data-id="' + d.PagoId + '"><i class="bi bi-paperclip"></i></button>' +
+                      (anulado(d) ? '' : '<button type="button" class="btn btn-sm btn-outline-primary px-2 correo-btn" title="Enviar el recibo por correo al encargado" aria-label="Enviar por correo" data-id="' + d.PagoId + '" data-alumno="' + (d.AlumnoId || 0) + '"><i class="bi bi-envelope"></i></button>') +
+                      '</div>';
               } }
         ]
     });
@@ -158,5 +163,15 @@ $(function () {
     });
     $("#tabla-mov").on("click", ".recibo-btn", function () {
         window.open("/Pagos/Recibo?pagoId=" + $(this).data("id"), "_blank");
+    });
+    $("#tabla-mov").on("click", ".comprobante-btn", function () {
+        var id = +$(this).data("id");
+        var fila = t.tabla.getData().filter(function (r) { return r.PagoId === id; })[0] || {};
+        $("#pg-comprobante-texto").text((fila.NumeroRecibo || "Pago " + id) + (fila.Alumno ? " · " + fila.Alumno : "") + " · " + Caja.dinero(fila.MontoTotal));
+        Adjuntos.establecer("#adjuntos-pago", id);
+        $("#pg-modal-comprobante").modal("show");
+    });
+    $("#tabla-mov").on("click", ".correo-btn", function () {
+        CorreoCobro.abrir({ tipo: "recibo", pagoId: +$(this).data("id"), alumnoId: +$(this).data("alumno") });
     });
 });

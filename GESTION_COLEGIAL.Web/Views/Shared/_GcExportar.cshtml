@@ -1,0 +1,6 @@
+@* Librerías para exportar un reporte a Excel o PDF (GcExportar). Incluir dentro de @section Scripts:
+   <partial name="_GcExportar" />  — luego la pantalla llama a GcExportar.barra("#contenedor", function () { return {...}; }). *@
+<script src="~/Content/plugins/tabulator/exportar/xlsx.full.min.js"></script>
+<script src="~/Content/plugins/tabulator/exportar/jspdf.umd.min.js"></script>
+<script src="~/Content/plugins/tabulator/exportar/jspdf.plugin.autotable.min.js"></script>
+<script src="~/Content/js/components/gc-exportar.js" asp-append-version="true"></script>

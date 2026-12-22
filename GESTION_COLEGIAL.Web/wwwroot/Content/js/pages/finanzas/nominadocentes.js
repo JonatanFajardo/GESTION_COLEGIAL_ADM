@@ -126,6 +126,7 @@
         setVacio(false);
 
         state.filtered.forEach(function (n) { $cont.append(renderCard(n)); });
+        if (window.NominaPagos) NominaPagos.alRender();
     }
 
     function actualizarKpis() {
@@ -184,6 +185,8 @@
                   (n.HorasExtraMonto > 0 ? '<div class="d-flex justify-content-between"><span class="text-muted">+ Horas extra</span><b class="text-success">' + fmtL(n.HorasExtraMonto) + '</b></div>' : '') +
                   '<div class="d-flex justify-content-between"><span class="text-muted">− Deducciones</span><b class="text-danger">' + fmtL(n.TotalDeducciones) + '</b></div>' +
                 '</div>' +
+
+                '<div class="nd-extra small mb-3" data-emp="' + n.Emp_Id + '"></div>' +
 
                 '<button type="button" class="btn btn-sm btn-outline-primary btn-block mt-auto">' +
                   '<i class="bi bi-arrows-fullscreen mr-1"></i> Ver desglose completo' +

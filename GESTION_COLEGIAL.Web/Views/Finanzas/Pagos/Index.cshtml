@@ -114,8 +114,29 @@
     </div>
 </div>
 
+@* Comprobante adjunto del pago (boleta de depósito, voucher, captura de la transferencia) *@
+<div class="modal fade" id="pg-modal-comprobante" tabindex="-1" role="dialog" aria-labelledby="pg-comprobante-titulo" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="pg-comprobante-titulo">Comprobante del pago</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button>
+            </div>
+            <div class="modal-body">
+                <p class="text-muted small" id="pg-comprobante-texto"></p>
+                <partial name="_Adjuntos" model='new GESTION_COLEGIAL.UI.Models.AdjuntosModel { Entidad = "Pago", EntidadId = 0, Titulo = "Comprobante del pago" }' />
+            </div>
+            <div class="modal-footer"><button type="button" class="btn" data-dismiss="modal">Cerrar</button></div>
+        </div>
+    </div>
+</div>
+
+<partial name="_EnviarCorreoCobro" />
+
 @section Scripts{
     <partial name="_GcTabla" />
     <script src="~/Content/js/pages/finanzas/caja-comun.js" asp-append-version="true"></script>
+    <script src="~/Content/js/adjuntos.js" asp-append-version="true"></script>
+    <script src="~/Content/js/pages/finanzas/correo-cobro.js" asp-append-version="true"></script>
     <script src="~/Content/js/pages/finanzas/pagos.js" asp-append-version="true"></script>
 }

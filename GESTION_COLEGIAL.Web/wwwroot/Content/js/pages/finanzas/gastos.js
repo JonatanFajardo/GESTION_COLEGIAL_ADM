@@ -224,6 +224,7 @@ $(function () {
         $("#gas-referencia").val(d ? d.Gas_Referencia || "" : "");
         $("#gas-nota").val(d ? d.Gas_Nota || "" : "");
         pintarCaja(); pintarAyudaSalarios();
+        if (window.Adjuntos) Adjuntos.establecer("#adjuntos-gasto", d ? d.Gas_Id : 0);
         $m.modal("show");
     }
 
@@ -232,6 +233,7 @@ $(function () {
     $("#gas-monto").on("input", function () { quitarConfirmacion(); pintarCaja(); });
     $("#gas-categoria").on("change", pintarAyudaSalarios);
     $m.on("shown.bs.modal", function () { $("#gas-descripcion").trigger("focus"); });
+    $m.on("hidden.bs.modal", function () { $("#gas-error").removeClass("text-success").addClass("text-danger"); });
 
     $("#gas-guardar").on("click", function () {
         var $b = $(this), $e = $("#gas-error");
@@ -257,7 +259,19 @@ $(function () {
         error($e, "");
         $b.prop("disabled", true);
         enviar("/Gastos/GuardarAsync", datos).done(function (r) {
-            if (r && r.success) { $m.modal("hide"); Caja.avisar("success", r.message); recargarTodo(); return; }
+            if (r && r.success) {
+                Caja.avisar("success", r.message); recargarTodo();
+                if (!datos.Gas_Id && r.id && window.Adjuntos) {
+                    // Gasto nuevo: se queda abierta la ventana para adjuntar la factura (ya tiene número).
+                    $("#gas-id").val(r.id); estado.editando = null;
+                    $("#gas-modal-titulo").text("Gasto registrado");
+                    $("#gas-guardar").text("Guardar corrección");
+                    Adjuntos.establecer("#adjuntos-gasto", r.id);
+                    error($e, "");
+                    $e.removeClass("text-danger").addClass("text-success").text("Registrado. Si tiene la factura, adjúntela aquí; si no, cierre la ventana.").removeAttr("hidden");
+                } else { $m.modal("hide"); }
+                return;
+            }
             if (r && r.confirmar) $("#gas-confirmar-box").removeAttr("hidden");
             error($e, (r && r.message) || "No se pudo guardar el gasto.");
         }).fail(function (x) { error($e, Caja.errorDe(x)); }).always(function () { $b.prop("disabled", false); });
@@ -279,6 +293,7 @@ $(function () {
             par("Registró", (d.UsuarioRegistra || "—") + " · " + Caja.fechaHora(d.Gas_FechaRegistra)) +
             (d.Gas_FechaModifica ? par("Última corrección", (d.UsuarioModifica || "—") + " · " + Caja.fechaHora(d.Gas_FechaModifica)) : "") +
             (anulado(d) ? par("Anulado", (d.UsuarioAnula || "—") + " · " + Caja.fechaHora(d.Gas_FechaAnulacion) + " · " + (d.Gas_MotivoAnulacion || "")) : ""));
+        if (window.Adjuntos) Adjuntos.establecer("#adjuntos-gasto-detalle", d.Gas_Id);
         var $h = $("#gas-detalle-historial").html('<li class="text-muted">Cargando…</li>');
         $.getJSON("/Gastos/HistorialAsync", { id: d.Gas_Id }).done(function (r) {
             var filas = Caja.filas(r);

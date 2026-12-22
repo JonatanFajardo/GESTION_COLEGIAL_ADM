@@ -239,6 +239,7 @@
                     <label for="dep-nota">Nota</label>
                     <textarea id="dep-nota" class="form-control" rows="2" maxlength="2000" placeholder="Opcional"></textarea>
                 </div>
+                <partial name="_Adjuntos" model='new GESTION_COLEGIAL.UI.Models.AdjuntosModel { Entidad = "Deposito", EntidadId = 0, Titulo = "Boleta de depósito" }' />
                 <div class="custom-control custom-checkbox mt-2" id="dep-confirmar-box" hidden>
                     <input type="checkbox" class="custom-control-input" id="dep-confirmar" />
                     <label class="custom-control-label" for="dep-confirmar">El efectivo se contó y el monto es correcto</label>
@@ -263,6 +264,7 @@
             </div>
             <div class="modal-body">
                 <dl class="egr-datos mb-4" id="dep-detalle-datos"></dl>
+                <partial name="_Adjuntos" model='new GESTION_COLEGIAL.UI.Models.AdjuntosModel { Entidad = "Deposito", EntidadId = 0, Titulo = "Boleta de depósito", IdHtml = "adjuntos-deposito-detalle" }' />
                 <h6 class="font-weight-bold">Historial</h6>
                 <ul class="egr-historial" id="dep-detalle-historial"></ul>
             </div>
@@ -391,5 +393,6 @@
 @section Scripts{
     <partial name="_GcTabla" />
     <script src="~/Content/js/pages/finanzas/caja-comun.js" asp-append-version="true"></script>
+    <script src="~/Content/js/adjuntos.js" asp-append-version="true"></script>
     <script src="~/Content/js/pages/finanzas/depositos-banco.js" asp-append-version="true"></script>
 }

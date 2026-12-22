@@ -3,7 +3,7 @@ namespace GESTION_COLEGIAL.UI.Models
     /// <summary>Datos para el parcial Views/Shared/_Adjuntos.cshtml (adjuntos genéricos).</summary>
     public class AdjuntosModel
     {
-        /// <summary>Tipo de registro: Pago, Gasto, Deposito, Permiso, Anuncio, Mensaje o Tarea.</summary>
+        /// <summary>Tipo de registro: Pago, Gasto, Deposito, OtroIngreso, Permiso, Anuncio, Mensaje o Tarea.</summary>
         public string Entidad { get; set; }
 
         /// <summary>Id del registro. 0 = todavía no se guarda (el parcial pide guardar primero).</summary>

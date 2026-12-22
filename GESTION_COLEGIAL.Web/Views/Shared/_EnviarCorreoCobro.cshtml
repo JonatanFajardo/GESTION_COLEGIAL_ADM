@@ -1,0 +1,27 @@
+@* Ventana «Enviar por correo» del recibo de pago y del estado de cuenta (pieza compartida).
+   Uso: <partial name="_EnviarCorreoCobro" /> una vez en la página, el script ~/Content/js/pages/finanzas/correo-cobro.js
+   y, al pulsar el botón:  CorreoCobro.abrir({ tipo: "recibo", pagoId: 12, alumnoId: 5 })  o  { tipo: "estado", alumnoId: 5 }.
+   Solo se manda a los correos registrados de los encargados del alumno. *@
+@Html.AntiForgeryToken()
+<div class="modal fade" id="cc-modal" tabindex="-1" role="dialog" aria-labelledby="cc-titulo" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="cc-titulo">Enviar por correo</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar"><span aria-hidden="true">&times;</span></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-2" id="cc-texto">Se enviará a los encargados del alumno que tienen correo registrado.</p>
+                <div id="cc-lista" class="mb-2"><span class="text-muted small">Cargando…</span></div>
+                <div class="alert alert-light-warning small mb-0" id="cc-prueba" hidden>
+                    <i class="bi bi-info-circle mr-1"></i> Si el servidor de correo todavía no está configurado, el mensaje queda en <strong>Seguridad › Bandeja de correos</strong> en modo prueba y no sale.
+                </div>
+                <p class="small mb-0 mt-2" id="cc-resultado" hidden></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn" data-dismiss="modal" id="cc-cerrar">Cancelar</button>
+                <button type="button" class="btn btn-primary" id="cc-enviar" disabled><i class="bi bi-envelope mr-1"></i> Enviar</button>
+            </div>
+        </div>
+    </div>
+</div>

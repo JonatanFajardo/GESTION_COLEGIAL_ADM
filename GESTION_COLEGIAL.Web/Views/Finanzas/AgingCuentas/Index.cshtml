@@ -21,7 +21,7 @@
 
 <div class="statbox widget box box-shadow mb-4">
     <div class="widget-header">
-        <div class="row"><div class="col-12"><h4>Saldos por antigüedad</h4></div></div>
+        <div class="row"><div class="col-12 d-flex flex-wrap justify-content-between align-items-center"><h4>Saldos por antigüedad</h4><span id="exportar" class="pr-3"></span></div></div>
     </div>
     <div class="widget-content widget-content-area">
         <div class="table-responsive">
@@ -33,6 +33,7 @@
 </div>
 
 @section Scripts{
+    <partial name="_GcExportar" />
     <script src="~/Content/js/pages/finanzas/agingcuentas.js"></script>
     <script>
         AgingCuentas.init("@Url.Action("ListAsync")");

@@ -1,0 +1,142 @@
+@* Ventanas de la pestaña «Otros ingresos»: registrar o corregir, ver detalle e historial, anular y categorías. *@
+@model GESTION_COLEGIAL.UI.Models.GastosIndexViewModel
+
+<div class="modal fade" id="ing-modal" tabindex="-1" role="dialog" aria-labelledby="ing-modal-titulo" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="ing-modal-titulo">Registrar ingreso</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="ing-id" value="0" />
+                <div class="form-group">
+                    <label for="ing-descripcion">De qué es el ingreso <span class="text-danger">*</span></label>
+                    <input type="text" id="ing-descripcion" class="form-control" maxlength="255" placeholder="Ej.: alquiler de la cancha para el torneo" />
+                </div>
+                <div class="form-row">
+                    <div class="form-group col-md-4">
+                        <label for="ing-fecha">Fecha <span class="text-danger">*</span></label>
+                        <input type="date" id="ing-fecha" class="form-control" max="@Model.Hoy" />
+                    </div>
+                    <div class="form-group col-md-4">
+                        <label for="ing-monto">Monto (L) <span class="text-danger">*</span></label>
+                        <input type="number" id="ing-monto" class="form-control text-right" step="0.01" min="0.01" inputmode="decimal" placeholder="0.00" />
+                    </div>
+                    <div class="form-group col-md-4">
+                        <label for="ing-forma">Recibido con <span class="text-danger">*</span></label>
+                        <select id="ing-forma" class="custom-select"></select>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group col-md-6">
+                        <label for="ing-categoria">Tipo de ingreso <span class="text-danger">*</span></label>
+                        <select id="ing-categoria" class="custom-select"></select>
+                    </div>
+                    <div class="form-group col-md-6">
+                        <label for="ing-pagador">Quién pagó</label>
+                        <input type="text" id="ing-pagador" class="form-control" maxlength="150" placeholder="Persona o empresa (opcional)" />
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="ing-referencia">Referencia <span class="text-danger" id="ing-ref-req" hidden>*</span></label>
+                    <input type="text" id="ing-referencia" class="form-control" maxlength="100" />
+                    <small class="form-text text-muted">Número de cheque, transferencia o voucher (obligatoria si no es efectivo).</small>
+                </div>
+                <div class="form-group mb-2">
+                    <label for="ing-nota">Nota</label>
+                    <textarea id="ing-nota" class="form-control" rows="2" maxlength="2000" placeholder="Opcional"></textarea>
+                </div>
+                <partial name="_Adjuntos" model='new GESTION_COLEGIAL.UI.Models.AdjuntosModel { Entidad = "OtroIngreso", EntidadId = 0, Titulo = "Comprobante o recibo" }' />
+                <p class="text-danger small mb-0 mt-2" id="ing-error" hidden></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn" data-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-primary" id="ing-guardar">Registrar ingreso</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="ing-modal-detalle" tabindex="-1" role="dialog" aria-labelledby="ing-detalle-titulo" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="ing-detalle-titulo">Ingreso</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button>
+            </div>
+            <div class="modal-body">
+                <dl class="egr-datos mb-4" id="ing-detalle-datos"></dl>
+                <partial name="_Adjuntos" model='new GESTION_COLEGIAL.UI.Models.AdjuntosModel { Entidad = "OtroIngreso", EntidadId = 0, Titulo = "Comprobante o recibo", IdHtml = "adjuntos-otroingreso-detalle" }' />
+                <h6 class="font-weight-bold">Historial</h6>
+                <ul class="egr-historial" id="ing-detalle-historial"></ul>
+            </div>
+            <div class="modal-footer"><button type="button" class="btn" data-dismiss="modal">Cerrar</button></div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="ing-modal-anular" tabindex="-1" role="dialog" aria-labelledby="ing-anular-titulo" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="ing-anular-titulo">Anular ingreso</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button>
+            </div>
+            <div class="modal-body">
+                <p id="ing-anular-texto" class="mb-3"></p>
+                <div class="form-group mb-0">
+                    <label for="ing-anular-motivo">Motivo <span class="text-danger">*</span></label>
+                    <textarea id="ing-anular-motivo" class="form-control" rows="2" maxlength="300" placeholder="Ej.: se registró dos veces"></textarea>
+                </div>
+                <p class="text-danger small mb-0 mt-2" id="ing-anular-error" hidden></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn" data-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-danger" id="ing-anular-ok">Anular ingreso</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="ing-modal-cats" tabindex="-1" role="dialog" aria-labelledby="ing-cats-titulo" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="ing-cats-titulo">Categorías de ingreso</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button>
+            </div>
+            <div class="modal-body">
+                <p class="text-muted small">Una categoría con ingresos no se borra: se desactiva y deja de aparecer al registrar.</p>
+                <div class="table-responsive mb-3">
+                    <table class="table table-hover mb-0">
+                        <thead><tr><th>Categoría</th><th class="text-right">Ingresos @Model.Anio</th><th class="text-right">Monto @Model.Anio</th><th>Estado</th><th class="text-center">Acciones</th></tr></thead>
+                        <tbody id="ing-cats-filas"><tr><td colspan="5" class="text-center text-muted py-4">Cargando…</td></tr></tbody>
+                    </table>
+                </div>
+                <div class="border rounded p-3">
+                    <h6 class="font-weight-bold" id="ing-cat-form-titulo">Nueva categoría</h6>
+                    <input type="hidden" id="ing-cat-id" value="0" />
+                    <div class="form-row">
+                        <div class="form-group col-md-5">
+                            <label for="ing-cat-nombre">Nombre <span class="text-danger">*</span></label>
+                            <input type="text" id="ing-cat-nombre" class="form-control" maxlength="80" />
+                        </div>
+                        <div class="form-group col-md-7">
+                            <label for="ing-cat-descripcion">Qué incluye</label>
+                            <input type="text" id="ing-cat-descripcion" class="form-control" maxlength="200" />
+                        </div>
+                    </div>
+                    <div class="custom-control custom-checkbox mb-2">
+                        <input type="checkbox" class="custom-control-input" id="ing-cat-activa" checked />
+                        <label class="custom-control-label" for="ing-cat-activa">Activa (aparece al registrar ingresos)</label>
+                    </div>
+                    <button type="button" class="btn btn-primary btn-sm" id="ing-cat-guardar">Guardar categoría</button>
+                    <button type="button" class="btn btn-sm" id="ing-cat-cancelar">Limpiar</button>
+                    <p class="text-danger small mb-0 mt-2" id="ing-cat-error" hidden></p>
+                </div>
+            </div>
+            <div class="modal-footer"><button type="button" class="btn" data-dismiss="modal">Cerrar</button></div>
+        </div>
+    </div>
+</div>

@@ -306,6 +306,9 @@ var CuentaAlumno = (function () {
             $("#btn-imprimir").on("click", function () {
                 window.print();
             });
+            $("#btn-correo").on("click", function () {
+                if (alumnoId) CorreoCobro.abrir({ tipo: "estado", alumnoId: alumnoId });
+            });
             if (cfg.puedeCorregir) {
                 $(document).on("click", "[data-accion]", function () { abrirAccion($(this).data("accion"), $(this)); });
                 $("#form-accion").on("submit", guardar);

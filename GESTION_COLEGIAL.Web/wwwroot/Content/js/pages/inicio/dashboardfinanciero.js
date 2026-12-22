@@ -75,6 +75,13 @@ var DashboardFinanciero = (function () {
         setText('kpi-cobrado',   GCDash.dineroCorto(k.TotalCobradoMes));
         var n = k.CantidadPagosMes || 0;
         setText('kpi-cobrado-label', n ? 'Cobrado · ' + fmtNum(n) + (n === 1 ? ' pago' : ' pagos') : 'Cobrado del mes');
+        // Otros ingresos (alquileres, donaciones…): no son cobranza, así que no entran al % de cobranza; se avisan aparte.
+        var otros = Number(k.OtrosIngresosMes || 0);
+        var lbl = document.getElementById('kpi-cobrado-label');
+        if (lbl) {
+            if (otros > 0) { lbl.title = 'Además entraron ' + GCDash.dineroCorto(otros) + ' de otros ingresos (no son cobranza).'; lbl.textContent += ' · +' + GCDash.dineroCorto(otros) + ' otros ingresos'; }
+            else lbl.removeAttribute('title');
+        }
         setText('kpi-pct-cobranza', k.TotalFacturadoMes ? Number(k.PorcentajeCobranza || 0).toFixed(1) + '%' : '—');
         setText('kpi-pendiente', GCDash.dineroCorto(k.TotalPendiente));
         setText('kpi-mora',      GCDash.dineroCorto(k.TotalMora));

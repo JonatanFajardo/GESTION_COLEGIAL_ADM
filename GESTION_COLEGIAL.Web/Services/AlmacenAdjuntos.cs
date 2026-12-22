@@ -23,6 +23,7 @@ namespace GESTION_COLEGIAL.UI.Services
                 ["Pago"]     = ("Listado de pagos|Punto de cobro", "Crear pagos|Editar pagos"),
                 ["Gasto"]    = ("Gastos|Registrar gastos", "Registrar gastos"),
                 ["Deposito"] = ("Depósitos al banco|Administrar depósitos", "Registrar depósitos|Administrar depósitos"),
+                ["OtroIngreso"] = ("Otros ingresos|Registrar otros ingresos", "Registrar otros ingresos"),
                 ["Permiso"]  = ("Control de vacaciones", "Control de vacaciones"),
                 ["Anuncio"]  = ("Centro de anuncios", "Centro de anuncios"),
                 ["Mensaje"]  = ("Mensajes a encargados", "Mensajes a encargados"),

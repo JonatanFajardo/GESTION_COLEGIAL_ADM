@@ -19,6 +19,23 @@ $(function () {
     function vacio(texto) { return '<tr><td colspan="7" class="text-center text-muted py-4">' + esc(texto) + "</td></tr>"; }
     function pct(v) { return v === null || v === undefined ? "—" : (+v).toLocaleString("es-HN", { maximumFractionDigits: 1 }) + " %"; }
 
+    var TXT_ESTADO = { "excedido": "Excedido", "alerta": "Cerca del límite", "ok": "Dentro del plan", "cumplido": "Meta cumplida", "en-curso": "En curso", "anual": "Presupuesto del año", "sin-presupuesto": "Sin presupuesto" };
+    // Excel / PDF de lo que se está viendo: presupuestado, real, diferencia y % por categoría y concepto.
+    function opcionesExportar() {
+        var periodo = trim() ? TXT_TRIM[trim()] + " de " + anio() : "Año " + anio();
+        var filas = estado.filas.map(function (f) {
+            var gasto = f.Pre_Tipo === "G";
+            return [gasto ? "Gasto" : "Ingreso", f.Nombre, f.TienePresupuesto ? +f.Presupuestado : "", +f.RealMonto,
+                    f.TienePresupuesto ? (gasto ? +f.Presupuestado - +f.RealMonto : +f.RealMonto - +f.Presupuestado) : "",
+                    f.PorcentajeUsado === null || f.PorcentajeUsado === undefined ? "" : (+f.PorcentajeUsado).toFixed(1) + " %", TXT_ESTADO[f.Estado] || ""];
+        });
+        return { archivo: "presupuesto-" + anio() + (trim() ? "-t" + trim() : ""), titulo: "Presupuesto contra lo real", subtitulo: periodo,
+                 columnas: [{ t: "Tipo" }, { t: "Categoría o concepto" }, { t: "Presupuestado", dinero: true }, { t: "Real (gastado o cobrado)", dinero: true },
+                            { t: "Disponible (gasto) / sobre la meta (ingreso)", dinero: true }, { t: "% usado o cobrado", num: true }, { t: "Estado" }],
+                 filas: filas };
+    }
+    if (window.GcExportar) GcExportar.barra("#pre-exportar", opcionesExportar);
+
     var ESTADOS = {
         "excedido": '<span class="badge badge-danger">Excedido</span>',
         "alerta": '<span class="badge badge-warning">Cerca del límite</span>',
