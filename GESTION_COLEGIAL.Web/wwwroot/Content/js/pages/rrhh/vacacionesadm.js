@@ -1,6 +1,6 @@
 var VacacionesAdm = (function () {
     var obj = {};
-    var urlList, urlCreate, urlApprove, urlSaldo;
+    var urlList, urlCreate, urlApprove, urlSaldo, urlCalendario;
     var table;
     var saldoActual = null;        // saldo del empleado seleccionado
     var solicitudesEmpleado = [];  // rangos existentes del empleado (para solapamiento)
@@ -10,6 +10,8 @@ var VacacionesAdm = (function () {
 
     function fmtFecha(val) {
         if (!val) return "—";
+        var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(val);
+        if (m) return m[3] + "/" + m[2] + "/" + m[1];
         var d = new Date(val);
         if (isNaN(d)) return val;
         var dd = ("0" + d.getDate()).slice(-2);
@@ -200,14 +202,90 @@ var VacacionesAdm = (function () {
         return true;
     }
 
-    obj.init = function (ul, uc, ua, urlDropdowns, us) {
-        urlList = ul; urlCreate = uc; urlApprove = ua; urlSaldo = us;
+    function abrirJustificante(id, nombre, recienCreada) {
+        $("#just-titulo").text("Justificante" + (nombre ? " · " + nombre : "") + " (solicitud #" + id + ")");
+        $("#just-ayuda").text(recienCreada
+            ? "Solicitud guardada. Si tiene el justificante (constancia médica, carta, etc.), adjúntelo ahora; también puede hacerlo después con el clip de la lista."
+            : "Documento que respalda la solicitud (constancia médica, carta, etc.).");
+        Adjuntos.establecer("#adjuntos-permiso", id);
+        $("#modal-justificante").modal("show");
+    }
+
+    // ───── Calendario mensual de ausencias ─────
+    var calAnio, calMes, MESES = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+    var CLASE_TIPO = { V: "badge-info", P: "badge-success", I: "badge-danger" };
+
+    function iso(d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
+
+    function pintarCalendario(filas) {
+        var primero = new Date(calAnio, calMes - 1, 1);
+        var desfase = (primero.getDay() + 6) % 7;          // lunes = 0
+        var diasMes = new Date(calAnio, calMes, 0).getDate();
+        var hoy = iso(new Date());
+        var html = "", dia = 1 - desfase;
+        while (dia <= diasMes) {
+            html += "<tr>";
+            for (var c = 0; c < 7; c++, dia++) {
+                var f = new Date(calAnio, calMes - 1, dia);
+                var dentro = dia >= 1 && dia <= diasMes;
+                var clases = (dentro ? "" : "vac-fuera ") + (iso(f) === hoy ? "vac-hoy " : "") + (c >= 5 ? "vac-finde" : "");
+                var celda = "";
+                if (dentro) {
+                    var ausentes = filas.filter(function (r) { return r.Vac_FechaInicio.substring(0, 10) <= iso(f) && r.Vac_FechaFin.substring(0, 10) >= iso(f); });
+                    celda = '<span class="vac-dia">' + dia + "</span>";
+                    ausentes.slice(0, 3).forEach(function (r) {
+                        var t = (r.Vac_Tipo || "").charAt(0).toUpperCase();
+                        celda += '<span class="badge ' + (CLASE_TIPO[t] || "badge-secondary") + '" title="' + $("<div>").text(r.Nombre + " · " + (TIPO_LABEL[t] || "") + (r.Vac_Motivo ? " · " + r.Vac_Motivo : "")).html() + '">' + $("<div>").text(r.Nombre).html() + "</span>";
+                    });
+                    if (ausentes.length > 3) celda += '<span class="vac-mas">+' + (ausentes.length - 3) + " más</span>";
+                }
+                html += '<td class="' + clases + '">' + celda + "</td>";
+            }
+            html += "</tr>";
+        }
+        $("#cal-cuerpo").html(html);
+
+        var lista = filas.map(function (r) {
+            var t = (r.Vac_Tipo || "").charAt(0).toUpperCase();
+            return '<div class="list-group-item px-0 d-flex flex-wrap align-items-center justify-content-between">' +
+                '<div><span class="font-weight-bold">' + $("<div>").text(r.Nombre).html() + '</span> <small class="text-muted">' + $("<div>").text(r.Car_Descripcion).html() + "</small></div>" +
+                '<div><span class="badge ' + (CLASE_TIPO[t] || "badge-secondary") + ' mr-2">' + (TIPO_LABEL[t] || "") + "</span>" +
+                fmtFecha(r.Vac_FechaInicio) + " al " + fmtFecha(r.Vac_FechaFin) + "</div></div>";
+        }).join("");
+        $("#cal-lista").html(lista || '<div class="text-muted small">Nadie está ausente este mes.</div>');
+        $("#cal-conteo").text(filas.length ? "(" + filas.length + ")" : "");
+    }
+
+    function cargarCalendario() {
+        $("#cal-titulo").text(MESES[calMes - 1].charAt(0).toUpperCase() + MESES[calMes - 1].slice(1) + " " + calAnio);
+        $.getJSON(urlCalendario, { anio: calAnio, mes: calMes, carId: $("#cal-cargo").val() || "" }, function (res) {
+            pintarCalendario(Array.isArray(res) ? res : (res.data || []));
+        }).fail(function () {
+            $("#cal-cuerpo").html('<tr><td colspan="7" class="text-danger">No se pudo cargar el calendario.</td></tr>');
+        });
+    }
+
+    function initCalendario() {
+        var h = new Date(); calAnio = h.getFullYear(); calMes = h.getMonth() + 1;
+        function mover(n) { calMes += n; if (calMes < 1) { calMes = 12; calAnio--; } if (calMes > 12) { calMes = 1; calAnio++; } cargarCalendario(); }
+        $("#cal-ant").on("click", function () { mover(-1); });
+        $("#cal-sig").on("click", function () { mover(1); });
+        $("#cal-hoy").on("click", function () { var n = new Date(); calAnio = n.getFullYear(); calMes = n.getMonth() + 1; cargarCalendario(); });
+        $("#cal-cargo").on("change", cargarCalendario);
+        $("#link-calendario").one("shown.bs.tab", cargarCalendario);
+    }
+
+    obj.init = function (ul, uc, ua, urlDropdowns, us, ucal) {
+        urlList = ul; urlCreate = uc; urlApprove = ua; urlSaldo = us; urlCalendario = ucal;
 
         if (urlDropdowns) {
             $.getJSON(urlDropdowns, function (data) {
                 var sel = $("select[name='Emp_Id']");
                 $.each(data.empleados, function (_, e) {
                     sel.append('<option value="' + e.id + '">' + e.texto + '</option>');
+                });
+                $.each(data.cargos || [], function (_, c) {
+                    $("#cal-cargo").append('<option value="' + c.id + '">' + $("<div>").text(c.texto).html() + '</option>');
                 });
             });
         }
@@ -222,10 +300,11 @@ var VacacionesAdm = (function () {
                 { data: "Vac_DiasTotal", className: "text-center" },
                 { data: "Vac_Estado", render: badgeEstado },
                 { data: null, orderable: false, render: function (r) {
+                    var html = '<button class="btn btn-sm btn-outline-secondary btn-justificante" data-id="' + r.Vac_Id + '" data-nombre="' + $("<div>").text(r.NombreEmpleado || "").html() + '" title="Justificante adjunto"><i class="bi bi-paperclip"></i></button> ';
                     if ((r.Vac_Estado || "").charAt(0).toUpperCase() === "P")
-                        return '<button class="btn btn-sm btn-success btn-aprobar" data-id="' + r.Vac_Id + '">Aprobar</button> ' +
+                        html += '<button class="btn btn-sm btn-success btn-aprobar" data-id="' + r.Vac_Id + '">Aprobar</button> ' +
                                '<button class="btn btn-sm btn-danger btn-rechazar" data-id="' + r.Vac_Id + '">Rechazar</button>';
-                    return "";
+                    return html;
                 }}
             ],
             language: { url: "https://cdn.datatables.net/plug-ins/1.13.6/i18n/es-ES.json" }
@@ -276,20 +355,34 @@ var VacacionesAdm = (function () {
             }
             // No enviar los campos de hora crudos al backend (no existen en el API)
             data = data.filter(function (f) { return f.name !== "Vac_HoraInicio" && f.name !== "Vac_HoraFin"; });
+            var empCreada = $("select[name='Emp_Id']").val();
             $.post(urlCreate, $.param(data), function (res) {
-                if (res && res.success) { $("#modal-nueva").modal("hide"); table.ajax.reload(); }
+                if (res && res.success) {
+                    $("#modal-nueva").modal("hide"); table.ajax.reload();
+                    // Ofrecer adjuntar el justificante de la solicitud recién creada (la de mayor Id del empleado).
+                    $.getJSON(urlList + "?Emp_Id=" + empCreada, function (lista) {
+                        var rows = Array.isArray(lista) ? lista : (lista.data || []);
+                        var nueva = rows.reduce(function (m, r) { return r.Vac_Id > m ? r.Vac_Id : m; }, 0);
+                        if (nueva) abrirJustificante(nueva, rows.length ? rows[0].NombreEmpleado : "", true);
+                    });
+                }
                 else { showError("No se pudo guardar la solicitud. Intente de nuevo."); }
             });
         });
 
-        $(document).on("click", ".btn-aprobar", function () {
-            $.post(urlApprove, { Vac_Id: $(this).data("id"), Vac_Estado: "Aprobado" },
-                function () { table.ajax.reload(); });
+        function decidir(id, estado) {
+            $.post(urlApprove, { Vac_Id: id, Vac_Estado: estado }, function (res) {
+                table.ajax.reload();
+                if (res && res.aviso && window.toastr) toastr.info(res.aviso, "Aviso al empleado");
+            });
+        }
+        $(document).on("click", ".btn-aprobar", function () { decidir($(this).data("id"), "Aprobado"); });
+        $(document).on("click", ".btn-rechazar", function () { decidir($(this).data("id"), "Rechazado"); });
+        $(document).on("click", ".btn-justificante", function () {
+            abrirJustificante($(this).data("id"), $(this).data("nombre"), false);
         });
-        $(document).on("click", ".btn-rechazar", function () {
-            $.post(urlApprove, { Vac_Id: $(this).data("id"), Vac_Estado: "Rechazado" },
-                function () { table.ajax.reload(); });
-        });
+
+        initCalendario();
     };
 
     return obj;
