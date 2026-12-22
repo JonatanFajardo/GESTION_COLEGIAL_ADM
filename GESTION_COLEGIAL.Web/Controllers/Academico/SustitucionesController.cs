@@ -191,6 +191,45 @@ namespace GESTION_COLEGIAL.UI.Controllers
             });
         }
 
+        /// <summary>
+        /// La semana (lunes a domingo) de una fecha para la tira de días: por día, docentes ausentes, clases
+        /// sin cubrir y cubiertas. Fines de semana, vacaciones y cierres salen como "sin clases" sin consultar.
+        /// </summary>
+        [HttpGet]
+        public async Task<ActionResult> SemanaAsync(string fecha)
+        {
+            DateTime? dia = LeerFecha(fecha);
+            if (!dia.HasValue) return Json(Error("La fecha no es válida."));
+            int? alcance = Alcance();
+            DateTime lunes = dia.Value.AddDays(-(((int)dia.Value.DayOfWeek + 6) % 7));
+            var ciclos = await CiclosAsync();
+
+            async Task<object> UnDia(DateTime d)
+            {
+                bool finDeSemana = d.DayOfWeek == DayOfWeek.Saturday || d.DayOfWeek == DayOfWeek.Sunday;
+                if (finDeSemana || !EnCiclo(d, ciclos))
+                    return new { fecha = d.ToString("yyyy-MM-dd"), sinClases = true, ausentes = 0, sinCubrir = 0, cubiertas = 0 };
+                var cierreTask = _calendario.CierreEnFechaAsync(d, null, null);
+                var filasTask = _service.DiaAsync(d, alcance);
+                await Task.WhenAll(cierreTask, filasTask);
+                if (cierreTask.Result != null && cierreTask.Result.Cerrado)
+                    return new { fecha = d.ToString("yyyy-MM-dd"), sinClases = true, ausentes = 0, sinCubrir = 0, cubiertas = 0 };
+                var filas = filasTask.Result ?? new List<SustitucionDiaViewModel>();
+                var clases = filas.Where(f => f.Hor_Id.HasValue).ToList();
+                return new
+                {
+                    fecha = d.ToString("yyyy-MM-dd"),
+                    sinClases = false,
+                    ausentes = filas.Select(f => f.Emp_IdAusente).Distinct().Count(),
+                    sinCubrir = clases.Count(c => !c.Sus_Id.HasValue && string.IsNullOrEmpty(c.Cierre)),
+                    cubiertas = clases.Count(c => c.Sus_Id.HasValue)
+                };
+            }
+
+            object[] dias = await Task.WhenAll(Enumerable.Range(0, 7).Select(i => UnDia(lunes.AddDays(i))));
+            return Json(new { success = true, lunes = lunes.ToString("yyyy-MM-dd"), dias });
+        }
+
         /// <summary>Suplentes posibles para una clase en una fecha (solo quien asigna).</summary>
         [HttpGet]
         public async Task<ActionResult> SugerenciasAsync(int horId, string fecha)
